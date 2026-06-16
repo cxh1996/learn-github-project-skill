@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 课 · 参考实现:抽出可复用的最小骨架</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 780px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+  .must { color:#b91c1c; font-weight:600; } .skip { color:#6b7280; }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 12 课 / 共 12 课 · Part D 进化与落地(完结)</div>
+  <h1>参考实现:抽出可复用的最小骨架</h1>
+
+  <div class="mission">
+    关联 Mission:这是终极目标——参考实现一个类似项目。前 11 课是"读懂",这一课把所有设计决策抽象成一条<strong>最小骨架</strong>,并明确哪些必须保留、哪些可按你的场景简化。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>画出最小"agent 分析系统"骨架图,标注每个环节对应哪一课。</li>
+      <li>分清<strong>必须保留</strong>(架构地基)vs<strong>可简化</strong>(场景化扩展)。</li>
+      <li>给出一个针对"你的领域"的落地取舍清单。</li>
+    </ul>
+  </div>
+
+  <h2>1. 最小骨架:把 11 课压成一条主线</h2>
+  <pre><code>用户问题 + 数据(trace/日志/指标)
+   │
+   ▼
+【编排层】IOrchestrator 合约 + 单一工具源(McpToolRegistry)      ← L2
+   │   (先单 runtime 即可;留好接口日后可多 SDK)
+   ▼
+【知识层】声明式分析单元(YAML skill / 查询+解读)               ← L3
+   │   + 场景剧本(strategy: keywords 路由 + 阶段编排)         ← L8
+   │   + 厂商/环境特化(override,可选)                          ← L9
+   ▼
+【产出层】统一数据信封(meta/data/display,自描述)              ← L4
+   │
+   ▼
+【结论层】结构化结论契约(结论 + 聚类 + Claim + 证据引用)        ← L5
+   │
+   ▼
+【可信层】确定性回验 + 有限反思重试(Claim supportLevel)         ← L6
+   │
+   ▼
+【交付层】质量闸门 + 多出口(报告/快照/聊天,分开表面)          ← L7
+   │
+   ▼ (可选,后期)
+【进化层】self-improve L1(失败 pattern 注入,性价比最高)        ← L11
+【深化层】知识库 RAG + code-aware(差分修复,杀手锏)            ← L10</code></pre>
+
+  <h2>2. 必须保留 vs 可简化(核心取舍表)</h2>
+  <table>
+    <tr><th>设计</th><th>判定</th><th>理由</th></tr>
+    <tr><td>编排合约 + 单一工具源(runtime-agnostic)</td><td><span class="must">必须保留(接口)</span></td><td>即使先单 runtime,留好 <code>IOrchestrator</code>+工具注册表,日后换 provider 不重写</td></tr>
+    <tr><td>声明式分析单元(YAML/配置而非硬编码)</td><td><span class="must">必须保留</span></td><td>热插拔 + 可回归 + 领域专家可维护,这是能"长大"的前提</td></tr>
+    <tr><td>统一数据信封(自描述)</td><td><span class="must">必须保留</span></td><td>多出口消费同一份,新增字段零改动</td></tr>
+    <tr><td>结论契约 + 每条断言带证据引用</td><td><span class="must">必须保留</span></td><td>这是"evidence-backed"区别于"AI 自由发挥"的根本</td></tr>
+    <tr><td>确定性回验 + 质量闸门</td><td><span class="must">必须保留(哪怕精简版)</span></td><td>可信度 + 诚实降级,否则报告会误导</td></tr>
+    <tr><td>多 runtime(4 个 SDK)</td><td><span class="skip">可简化:先 1 个</span></td><td>合约留好,实现先单 SDK</td></tr>
+    <tr><td>海量领域 skill(146 个)</td><td><span class="skip">可简化:先少量核心</span></td><td>骨架先行,skill 逐步加(你的领域也只需你的)</td></tr>
+    <tr><td>厂商 override / 多场景</td><td><span class="skip">可简化:按需加</span></td><td>机制照抄,内容按你的设备/场景</td></tr>
+    <tr><td>code-aware(符号反查+diff)</td><td><span class="skip">可简化:先只要 RAG</span></td><td>差异化杀手锏但重;先 RAG 原理,代码级后加</td></tr>
+    <tr><td>self-improve L2/L3(自动改)</td><td><span class="skip">可简化:后期再加</span></td><td>风险高、需观察期;<strong>L1 失败 pattern 注入性价比最高,优先做</strong></td></tr>
+  </table>
+
+  <h2>3. 一个建议的落地顺序(MVP → 增强)</h2>
+  <pre><code>MVP(能跑通"问题→可信结论"):
+  1. IOrchestrator 合约骨架 + 单 runtime + 工具注册表        ← L2
+  2. 3-5 个声明式分析单元(YAML)+ 一个场景剧本              ← L3,L8
+  3. 数据信封 + 简版结论契约(结论 + Claim + 证据引用)      ← L4,L5
+  4. 确定性回验(哪怕只回验数值类 Claim)+ 质量闸门          ← L6,L7
+  5. 一份 HTML 报告出口                                      ← L7
+
+增强(差异化 + 进化):
+  6. 场景/厂商扩展机制 + 更多 skill                         ← L8,L9
+  7. self-improve L1(失败 pattern 注入)                    ← L11(性价比最高)
+  8. RAG 知识库(原理检索)                                  ← L10
+  9. code-aware(符号反查 + 三态 diff)                      ← L10(杀手锏)
+ 10. 多 runtime / self-improve L2-L3                        ← L2,L11(最后)</code></pre>
+
+  <h2>4. 三条贯穿始终的设计原则(送给你的 build)</h2>
+  <ol>
+    <li><strong>判官与被告分离</strong>:产出结论的是 agent,判定真假的用确定性回验 + 数据对质,不让模型既当裁判又当运动员(L5/L6)。</li>
+    <li><strong>诚实降级优于硬凑</strong>:证据不足就标 partial / unverified / symbol_only_low_confidence,绝不假装全知(L6/L7/L10)。</li>
+    <li><strong>内容与机制分离</strong>:分析逻辑、场景剧本、厂商特化、误诊规则都是"内容"(YAML/MD),不硬编码在代码里——可热插拔、可回归、领域专家可改(L3/L8/L9)。</li>
+  </ol>
+  <p class="src">综合:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/CLAUDE.md">CLAUDE.md</a>(output contract / 不硬编码规则)、<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a>、各课引用文档。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(也是整门课的成果):</b>你现在有一张<strong>最小 agent 分析系统骨架图</strong>、一份<strong>必须保留 vs 可简化</strong>取舍表、和一个<strong>MVP→增强</strong>的落地顺序。
+    拿着它们,你可以开始画自己项目的架构,并清楚知道:哪些直接抄 SmartPerfetto 的设计,哪些按你的场景简化。这就是"读懂 → 能复刻"的闭环。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 你的资源只够做 MVP,以下哪个应该最先实现?</q>
+    <ol>
+      <li>多 runtime 支持</li>
+      <li>编排合约 + 单一工具源 + 声明式分析单元 + 简版结论契约 + 确定性回验</li>
+      <li>self-improve L3 自动 patch</li>
+      <li>code-aware 符号反查</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。MVP 要先打通"问题→可信结论"的主线。多 runtime / 自动 patch / code-aware 都是增强项,后期再加。合约+工具源+声明式单元+结论契约+回验是地基。</div>
+    </details>
+
+    <q>2. 哪个原则解释了"为什么 SmartPerfetto 的结论比一般 AI 可信"?</q>
+    <ol>
+      <li>用了最强的模型</li>
+      <li>判官与被告分离:agent 产出结论,但真假由确定性回验用数据对质,且证据不足诚实降级</li>
+      <li>skill 数量多</li>
+      <li>报告做得漂亮</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。可信来自架构,不来自模型大小。判官/被告分离 + 数据对质 + 诚实降级,这三条是可信的地基(第 5/6/7 课)。</div>
+    </details>
+
+    <q>3. 如果要做 self-improve,哪层性价比最高、应该优先?</q>
+    <ol>
+      <li>L4 Skill SQL 自动 patch</li>
+      <li>L3 Strategy 自动 patch</li>
+      <li>L1 失败 pattern 注入(闭合断链)</li>
+      <li>L2 全套后台 review agent</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。L1 风险最低、收益直接(把已知失败/SQL 踩坑注入 prompt,避免重犯)。L4 永久推迟(SQL 正确性敏感风险太高),L2/L3 风险递增需观察期。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    🎓 <b>整门课到这里就结束了!</b>接下来你可以:
+    <ul style="margin:.4rem 0 0">
+      <li>挑你最关心的 2-3 课,我们深入走读对应源码(我可以带你逐文件读)。</li>
+      <li>把你的目标场景告诉我,我们一起用第 12 课的骨架画出你的项目架构。</li>
+      <li>对任一课的任一细节继续追问——这些设计背后都有"为什么",我很乐意展开。</li>
+    </ul>
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(整门课的总纲):</b>
+     <a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a> +
+     <a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/CLAUDE.md">CLAUDE.md</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/minimal-agent-pipeline.html">最小骨架图</a> ·
+     <a class="src" href="../reference/build-vs-skip-checklist.html">必须保留 vs 可简化清单</a></p>
+  <div class="nav">
+    <a class="btn" href="0011-self-improve.html">← 第 11 课 self-improve</a>
+    <span>🎉 全 12 课完结</span>
+  </div>
+</article></body></html>

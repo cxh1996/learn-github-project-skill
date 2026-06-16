@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 课 · 知识库与 code-aware 修复:从结论到 file:line + diff</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 10 课 / 共 12 课 · Part C 领域适配(你的问题③)</div>
+  <h1>知识库与 code-aware 修复:从结论到 file:line + diff</h1>
+
+  <div class="mission">
+    关联 Mission(你的问题③):"能否结合知识库给出专业、深入的修复建议?"——<strong>能,这正是 codebase-aware 分析功能</strong>。这课讲它如何把性能现象映射到 file:line + 源码 + 可落地 diff,这是你 build-similar 时最有差异化价值的能力。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>区分两套机制:RAG 知识库(原理)与 code-aware 分析(代码级修复)。</li>
+      <li>解释 SymbolResolver 如何把混淆/符号反查到 file:line,以及 propose_patch 的三态 patchStatus。</li>
+      <li>说清为什么有"LLM 永不回显源码原文"的隐私护栏,以及无 build_id 时如何降级。</li>
+    </ul>
+  </div>
+
+  <h2>1. 先回答:能,而且分两套机制</h2>
+  <p>SmartPerfetto 的"知识 + 修复"能力来自两套叠加的系统:</p>
+  <table>
+    <tr><th>系统</th><th>回答什么</th><th>产出</th></tr>
+    <tr><td><strong>RAG 知识库</strong>(Plan 55)</td><td>"这个现象的原理是什么?"</td><td>原理性知识(AOSP/博客/OEM SDK 摘录)——指导 agent 推理</td></tr>
+    <tr><td><strong>code-aware 分析</strong></td><td>"具体是哪行代码、怎么改?"</td><td>file:line + 源码摘录 + diff 修复建议</td></tr>
+  </table>
+  <p>原来的能力链有个缺口:结论能说"DrawFrameTask::run() 慢",但<strong>给不出 AOSP 哪一行、app 哪个方法、怎么改</strong>。code-aware 就是补这个缺口的。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/features/codebase-aware-analysis/README.md">docs/features/codebase-aware-analysis/README.md</a>(读过全文,含完整用户故事与架构)。</p>
+
+  <h2>2. RAG 知识库:原理级检索</h2>
+  <p>Plan 55 已索引多源知识:<code>androidperformance.com</code> 博客 / AOSP / OEM SDK;Plan 44/54 把 project_memory / case_library 也暴露为 RAG 源。
+  agent 通过 MCP 工具检索:</p>
+  <pre><code>lookup_knowledge / lookup_blog_knowledge   # 查性能原理博客
+lookup_aosp_source                          # 查 AOSP framework/native 源码
+lookup_oem_sdk                              # 查厂商 SDK
+lookup_app_source / lookup_kernel_source    # code-aware 的源码检索(见下)
+
+RagSourceKind = aosp | blog | oem_sdk | app_source | kernel_source | ...  # 6 元 union</code></pre>
+  <p>RAG 提供的是<strong>原理与背景</strong>,帮 agent 把"现象"讲清楚"为什么"。但根因和代码之间还隔一层——这就是 code-aware 要补的。</p>
+  <p class="src">来源:<code>services/rag/</code>(aospSourceIngester / appSourceIngester / kernelSourceIngester / oemSdkKnowledgeIngester / blogKnowledgeIngester)、<code>ragStore.ts</code>。</p>
+
+  <h2>3. code-aware:四类"一等公民"源码库</h2>
+  <table>
+    <tr><th>代码库</th><th>用途</th><th>符号源</th></tr>
+    <tr><td><strong>App 源码</strong>(用户项目)</td><td>App 调用栈反查 / 业务热路径</td><td>R8 mapping.txt(含 inline frame)</td></tr>
+    <tr><td><strong>AOSP framework+native</strong></td><td>调度 / HWUI / SurfaceFlinger 根因</td><td>AOSP build-id + symbols.zip / DWARF</td></tr>
+    <tr><td><strong>Linux kernel</strong>(含 vendor fork)</td><td>binder / scheduler / mm / io 根因</td><td>kallsyms / System.map / vmlinux build-id</td></tr>
+    <tr><td><strong>OEM/芯片 SDK</strong></td><td>MTK/Qualcomm/华为 BSP/HAL 策略</td><td>厂商提供 symbols(可选)</td></tr>
+  </table>
+  <p>用户在 <strong>Codebase Config Panel</strong> 配置这些库(每条都必经 dry-run preview),上传 trace 后 agent 就能按需访问。</p>
+
+  <h2>4. SymbolResolver:从符号/地址到 file:line</h2>
+  <pre><code>trace 里的调用栈/PC → TraceSymbolContext 取 build-id / module / PC
+                      ↓
+                  SymbolResolver:
+                    App 混淆 a.b.c.d()  → R8 retrace → com.myapp.X.foo:34(含 inline)
+                    Native PC + build-id → DWARF/breakpad → file:line
+                    Kernel addr + vendor → kallsyms/vmlinux → symbol
+                      ↓
+                  lookup_app_source / lookup_aosp_source / lookup_kernel_source
+                  → 拉对应源码 chunk</code></pre>
+  <p>这样"RenderThread 卡在某 native 帧"就能定位到 <strong>AOSP 具体哪一行</strong>,App 混淆栈能反查到<strong>真实业务方法</strong>。</p>
+  <p class="src">来源:<code>services/symbol/symbolResolver.ts</code>、<code>traceSymbolContext.ts</code>、<code>services/codebase/</code>。</p>
+
+  <h2>5. propose_patch:三态修复建议(关键)</h2>
+  <p>用户问"给个修复建议"时,agent 调 <code>propose_patch</code>,PatchProposer 生成 diff,但<strong>有三态</strong>,不是无脑给:</p>
+  <table>
+    <tr><th>patchStatus</th><th>条件</th><th>UI 呈现</th></tr>
+    <tr><td><strong>verified</strong></td><td>通过强约束链:prior-lookup 校验 + diff hunk 落在 chunk lineRange 内 + 目标根 <code>git apply --check</code> 通过</td><td>给<strong>可复制 diff</strong></td></tr>
+    <tr><td><strong>sketch</strong></td><td>通不过完整校验,但能给出修复思路</td><td>只显示 rationale,<strong>不给 Copy 按钮</strong></td></tr>
+    <tr><td><strong>unverified</strong></td><td>证据不足</td><td>隐藏 patch</td></tr>
+  </table>
+  <p>这是"专业修复建议"的<strong>可信度分级</strong>——不给用户一个没验证过的 diff 让他乱改。配合第 5 课 conclusionContract 的 <code>nextSteps</code>,建议也是结构化、可追溯的。</p>
+  <p class="src">来源:<code>services/codebase/patchProposer.ts</code>、<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/features/codebase-aware-analysis/README.md">codebase-aware README §2.1 主故事</a>。</p>
+
+  <h2>6. 隐私护栏:LLM 永不回显源码原文</h2>
+  <blockquote>code-aware 的核心纪律:最终回答/报告/snapshot/export <strong>只允许出现 <code>chunkId + file:line + symbol + lineRange</code></strong>,<strong>禁止出现源码文本</strong>。</blockquote>
+  <p>这是多重防线(fail-closed):</p>
+  <ul>
+    <li><strong>服务端 LLMEchoOutputFilter</strong>:token 流出前用本 turn 的 ephemeral snippet registry 做 exact/line/substr 匹配,命中源码就替换成 <code>CodeRef</code> 或 redacted placeholder(主防线)。</li>
+    <li><strong>dual-payload sidecar</strong>:MCP 返回时同时写 sidecar,持久化路径只取 sidecar(namespaced + fail-closed)。</li>
+    <li><strong>PathSecurityGate</strong>:allowlist / <code>path.relative()</code> 边界 / exclude / size cap / dry-run。</li>
+    <li><strong>UI 点"查看代码"</strong>走 RBAC 拉 excerpt,但不落任何持久化。</li>
+  </ul>
+  <p>所以报告里看到的是 <code>HomeFragment.onScroll:88</code> 这种<strong>引用</strong>,不是源码原文——既给定位,又不泄漏/不污染。</p>
+
+  <h2>7. 降级:trace 没有 build_id 怎么办</h2>
+  <pre><code>resolve_symbol(frame_only_module)
+  → { resolution: 'symbol_only_low_confidence',
+      symbol?, file: undefined, line: undefined,
+      unsupportedReason: 'build_id_missing_cannot_pin_codebase' }</code></pre>
+  <p>老设备 trace 只有 module 名、没 build_id 时,无法定位代码。agent 必须<strong>诚实告知"无 build_id,无法定位"</strong>,禁止后续 file:line/patch;verifier 检测到此降级就不强制 code reference completeness。<strong>这是"诚实降级"而非硬凑</strong>——和第 6/7 课的 partial 思路一脉相承。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/features/codebase-aware-analysis/README.md">codebase-aware README §2.4 降级故事 + §6 隐私纪律</a>(读过全文)。非目标明确:不自动 apply patch / 不推 PR。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能完整回答"能否给专业修复建议"——<strong>能:RAG 给原理,code-aware 用 SymbolResolver 反查到 file:line,propose_patch 给三态 diff(verified 才可复制),全程 LLM 不回显源码,无 build_id 诚实降级</strong>。
+    这是 SmartPerfetto 最有差异化价值的能力,也是你 build-similar 时的杀手锏。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. RAG 知识库和 code-aware 分析分别回答什么?</q>
+    <ol>
+      <li>都一样,都是查代码</li>
+      <li>RAG 回答"原理是什么"(AOSP/博客);code-aware 回答"哪行代码、怎么改"(file:line + diff)</li>
+      <li>RAG 查代码,code-aware 查原理</li>
+      <li>只有 code-aware 有用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。RAG 是原理级检索(帮推理),code-aware 是代码级定位+修复(补"根因到代码"的缺口)。两者叠加才完整。</div>
+    </details>
+
+    <q>2. propose_patch 生成的 diff 没通过 <code>git apply --check</code>,UI 会怎样?</q>
+    <ol>
+      <li>照样给可复制 diff</li>
+      <li>降级为 sketch——只显示修复思路(rationale),不给 Copy 按钮</li>
+      <li>报错中断分析</li>
+      <li>自动改到能 apply 为止</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。patchStatus 三态:强约束链(含 git apply --check)不过 → sketch,只给思路不给可复制 diff;更弱的 → unverified 隐藏。这是可信度分级,不把没验证的 diff 推给用户乱改。</div>
+    </details>
+
+    <q>3. 为什么最终报告里只出现 <code>file:line + symbol</code>,而不出现源码原文?</q>
+    <ol>
+      <li>省 token</li>
+      <li>隐私/安全纪律:服务端 LLMEchoOutputFilter 在 token 流出前拦截源码,只留 CodeRef 引用;UI 看代码走 RBAC 临时拉且不持久化</li>
+      <li>前端不支持显示代码</li>
+      <li>源码太长</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这是 fail-closed 的多重护栏:既给定位又防泄漏/污染。省 token 是附带好处,不是主因。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"我自己做的话,code-aware 太重,能不能只要 RAG?"——能,第 12 课会讲哪些必须保留、哪些可简化。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/features/codebase-aware-analysis/README.md">codebase-aware-analysis/README.md</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/code-aware-pipeline.html">知识库→符号反查→diff 三态 流程</a></p>
+  <div class="nav">
+    <a class="btn" href="0009-vendor-adaptation.html">← 第 9 课 厂商适配</a>
+    <a class="btn" href="0011-self-improve.html">第 11 课 自我改进闭环 →</a>
+  </div>
+</article></body></html>

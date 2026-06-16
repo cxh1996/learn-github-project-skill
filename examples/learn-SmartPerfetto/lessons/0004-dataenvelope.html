@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 分层结果与 DataEnvelope:自描述信封</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 4 课 / 共 12 课 · Part B 输出管线</div>
+  <h1>分层结果与 DataEnvelope:自描述信封</h1>
+
+  <div class="mission">
+    关联 Mission:agent 的大脑和 skill 的知识,最终都落地成统一的"信封"。这课讲清楚结果<strong>从原料到包装</strong>的全过程——这是"结果可被各种出口消费"的地基。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>解释 L1-L4 分层结果为什么这么切。</li>
+      <li>讲清 <code>skillAnalysisAdapter</code> 如何把 layered 结果"解包 + 归一化"成统一 DisplayResult。</li>
+      <li>逐段讲透 DataEnvelope 的 <code>meta / data / display</code>,解释 ColumnDefinition 为什么让前端"不再硬编码字段"。</li>
+    </ul>
+  </div>
+
+  <h2>1. 分层结果 L1-L4:对应用户的认知递进</h2>
+  <p>SmartPerfetto 的 skill 产出不是一坨平铺数据,而是<strong>分层</strong>的——这正好对应性能分析时"从总览到深挖根因"的递进:</p>
+  <pre><code>L1 overview  → 总览(帧统计/掉帧率/概览指标)         "整体怎么样?"
+L2 list      → 明细列表(每帧/每个事件)              "具体哪些有问题?"
+L3 session   → 会话级(一段时间区间聚合)              "这段时间发生了什么?"
+L4 deep      → 深度根因(调用栈/阻塞链/因果)          "根因到底是什么?"</code></pre>
+  <p>这个分层不是装饰——它驱动前端<strong>从粗到细</strong>渲染,也让结论能引用"哪一层的哪一条证据"(第 5 课的 Claim references)。
+  <code>DisplayLayer</code> 就是信封里 <code>display.layer</code> 的取值。</p>
+
+  <h2>2. 解包与归一化:skillAnalysisAdapter 的活</h2>
+  <p>这里有个<strong>非显然的落地细节</strong>(容易踩坑):在 strategy 的 layered 流程里,<code>stepType: 'skill'</code> 可能<strong>包裹</strong>了真实的 displayResults。
+  <code>skillAnalysisAdapter.ts</code> 要先<strong>解包嵌套结果</strong>,再做统一的 DisplayResult 转换:</p>
+  <pre><code>LayeredResult
+  → skillAnalysisAdapter.extractLayerStepData        # 解包嵌套
+  → extractColumnDefinitions(display.columns)        # 提取列定义
+  → sections(columnDefinitions)                      # 组装
+  → SSE skill_layered_result                          # 流出(第 7 课)
+  → frontend normalizeColumnDefinitions              # 前端归一化
+  → SqlResultTable format(ms) + navigate_range(ns)   # 渲染 + 点击跳转</code></pre>
+  <p>还有个<strong>时间单位双轨契约</strong>:展示层统一 <code>ms</code>(<code>type: duration</code> + <code>format: duration_ms</code>),
+  但<strong>跳转链路保留 <code>ns</code></strong>(原始 timestamp/duration 仍标 <code>unit: ns</code>)用于精确定位时间区间。
+  <strong>点击跳转依赖的列即便默认隐藏也不能删</strong>——否则跳转失效。这是个真实的坑。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md · "2026-02-11 落地补充"段</a>(逐字读过)。
+     源码:<code>services/skillEngine/skillAnalysisAdapter.ts</code>、<code>services/agentResultNormalizer.ts</code>。</p>
+
+  <h2>3. DataEnvelope:一个自描述的"信封"</h2>
+  <p>所有数据(无论来自 skill / SQL / AI / 诊断)都装进同一种信封传输。信封自带<strong>如何渲染</strong>的信息,前端不用猜:</p>
+  <pre><code>interface DataEnvelope {
+  meta: {                              // 元信息
+    type: DataType;                    // skill_result | sql_result | ai_response | diagnostic | ...
+    version: string;                   // schema 版本,兼容性检查
+    source: DataSource;                // skill_executor | trace_processor | ai_service | ...
+    timestamp: number;
+    skillId?: string; sessionId?: string;
+  };
+  data: T;                             // 实际数据(如 { columns, rows })
+  display: {                           // 显示配置(自描述)
+    layer: DisplayLayer;               // overview | list | session | deep
+    format: DisplayFormat;             // table | metric | chart | text | summary | timeline
+    title: string;
+    columns?: ColumnDefinition[];      // 列定义(关键)
+    highlights?: HighlightRule[];      // 高亮规则
+  };
+}</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md · "Universal Data Envelope"段</a>(逐字读过)。</p>
+
+  <h2>4. ColumnDefinition:为什么前端不再硬编码字段</h2>
+  <pre><code>interface ColumnDefinition {
+  field: string;        // 对应 data 里的 key
+  label: string;        // 显示名
+  type: ColumnType;     // number | timestamp | duration | percent | severity | ...
+  clickable?: boolean;
+  clickAction?: 'navigate_time' | 'expand_detail' | 'open_link';
+  format?: { precision?: number; unit?: string; style?: 'number'|'percent'|'duration'|'bytes' };
+}</code></pre>
+  <p>老做法:前端写死 <code>layer_name</code>、<code>process_name</code> 等字段名,后端加个字段前端就得改代码。
+  新做法:<strong>列定义随数据一起传</strong>,前端按 <code>ColumnDefinition</code> 动态渲染、格式化、决定哪些列可点击跳转。<strong>新增字段只改 YAML,前端零改动。</strong></p>
+
+  <h2>5. 这个契约解决了哪 5 个老问题</h2>
+  <table>
+    <tr><th>老问题</th><th>信封怎么解</th></tr>
+    <tr><td>类型定义分散(后端 DisplayResult / 前端 SqlQueryResult 不一致)</td><td>Single Source of Truth:统一 DataEnvelope</td></tr>
+    <tr><td>字段名硬编码</td><td>ColumnDefinition 自描述,前端不写死</td></tr>
+    <tr><td>事件类型混乱(skill_data ↔ skill_layered_result)</td><td>统一 SSE 事件格式(data/progress/error/complete)</td></tr>
+    <tr><td>缺少验证</td><td>YAML 加载时校验 display 配置;runtime validateEnvelope()</td></tr>
+    <tr><td>扩展困难</td><td>新增字段通过 meta.version 控制,向后兼容</td></tr>
+  </table>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md · 问题陈述 + 设计目标</a>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能回答"为什么加一个新指标列,前端不用改代码"——<strong>因为列定义(ColumnDefinition)随 DataEnvelope 一起传,前端按定义动态渲染</strong>。
+    这就是"自描述信封"的价值,也是你 build-similar 时第二个该抄的设计(第一个是第 2 课的 runtime-agnostic)。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 为什么时间字段要有"ms / ns 双轨"?删掉 ns 只保留 ms 会怎样?</q>
+    <ol>
+      <li>没问题,ms 精度足够</li>
+      <li>会破坏点击跳转的精确定位(跳转 range 需要 ns 原始值),即使该列默认隐藏也不能删</li>
+      <li>只影响表格排序</li>
+      <li>会让 DataEnvelope 校验失败</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。展示用 ms(人读),跳转用 ns(精确 range 定位)。跳转依赖列即便隐藏也要保留值。这是 DATA_CONTRACT_DESIGN 明确的"时间单位双轨契约"。</div>
+    </details>
+
+    <q>2. 前端要渲染一个新 skill 的表格,需要改前端代码吗?</q>
+    <ol>
+      <li>需要,每个新 skill 都要前端加一个渲染分支</li>
+      <li>不需要,前端按 DataEnvelope.display.columns 动态渲染</li>
+      <li>需要,但要重新编译</li>
+      <li>只有 metric 格式需要改</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这正是 ColumnDefinition 自描述的目的——列定义随数据传,前端通用渲染器按定义画表,新增字段零前端改动。</div>
+    </details>
+
+    <q>3. <code>skillAnalysisAdapter</code> 在 layered 流程里要做的"非显然"一步是什么?</q>
+    <ol>
+      <li>直接把 raw SQL 结果转 JSON</li>
+      <li>先解包 <code>stepType: 'skill'</code> 可能包裹的嵌套 displayResults,再统一转 DisplayResult</li>
+      <li>把所有结果压成一行</li>
+      <li>丢弃 deep 层数据</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。layered 流程里 skill step 可能包裹真实结果,必须先 extractLayerStepData 解包,否则后面转换拿不到真实数据。这是落地代码里真实的细节。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"DataEnvelope 和第 5 课的 ConclusionContract 是什么关系?"(信封是传输单元,结论契约是最终汇总形态——下课见。)</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/data-shapes.html">数据形状速查(DataEnvelope/ConclusionContract/Claim)</a></p>
+  <div class="nav">
+    <a class="btn" href="0003-skill-system-design.html">← 第 3 课 Skill 系统</a>
+    <a class="btn" href="0005-conclusion-contract.html">第 5 课 结论契约 ConclusionContract →</a>
+  </div>
+</article></body></html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课 · 结论契约 ConclusionContract:最终结果的字面结构</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 5 课 / 共 12 课 · Part B 输出管线</div>
+  <h1>结论契约 ConclusionContract:"最终输出结果"的字面结构</h1>
+
+  <div class="mission">
+    关联 Mission:你最开始问的就是"Trace 最终输出结果"。这课讲它<strong>到底长什么样</strong>——<code>conclusionContract.ts</code> 是最终结果形态的字面定义。读懂它,就读懂了"一个分析结论由什么构成"。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>逐字段讲透 <code>conclusionContract.ts</code>(conclusions / clusters / evidenceChain / claims / uncertainties / nextSteps)。</li>
+      <li>解释一条 Claim 的 <code>kind</code> 与 <code>references</code>(artifactId / rowIndex / rowSelector / sourceToolCallId)。</li>
+      <li>区分 claim 的两种来源:模型显式产出 vs 从叙述反推匹配。</li>
+    </ul>
+  </div>
+
+  <h2>1. 全景:一个 ConclusionContract 的结构</h2>
+  <pre><code>interface ConclusionContract {
+  schemaVersion: 'conclusion_contract_v1';   // 契约版本
+  mode: ConclusionOutputMode;                 // initial_report | focused_answer | need_input
+  conclusions: ConclusionContractConclusionItem[];   // 排好序的结论条目
+  clusters: ConclusionContractClusterItem[];         // 帧/问题聚类
+  evidenceChain: ConclusionContractEvidenceItem[];   // 证据链
+  claims?: ConclusionContractClaimItem[];            // 可验证断言(★ 核心)
+  uncertainties: string[];                           // 不确定项
+  nextSteps: string[];                               // 下一步/优化建议
+  metadata?: ConclusionContractMetadata;             // 置信度/轮次/scene/claim 派生方式...
+}</code></pre>
+  <p>一个结论 = <strong>有序结论条目</strong> + <strong>问题聚类</strong> + <strong>证据链</strong> + <strong>可验证断言</strong> + <strong>不确定项</strong> + <strong>下一步建议</strong>。
+  这比一段自由文本强得多——它是<strong>结构化、可校验、可追溯</strong>的。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/src/agent/core/conclusionContract.ts">backend/src/agent/core/conclusionContract.ts</a>(逐字读过全文)。配套文档:<a href="https://github.com/Gracker/SmartPerfetto/tree/main/docs/features/evidence-contract-v1">docs/features/evidence-contract-v1/</a>。</p>
+
+  <h2>2. 结论条目与聚类</h2>
+  <pre><code>interface ConclusionContractConclusionItem {
+  rank: number;                 // 排序(最重要的在前)
+  statement: string;            // 结论陈述
+  confidencePercent?: number;   // 置信度
+  trigger?: string;             // 触发条件
+  supply?: string; amplification?: string;
+}
+interface ConclusionContractClusterItem {
+  cluster: string; description?: string;
+  frames?: number; percentage?: number;   // 这类问题占多少帧/比例
+  frameRefs?: string[]; omittedFrameRefs?: number;
+}</code></pre>
+  <p>聚类把同类帧/问题归到一起(如"workload_heavy 占 42%"),并给出比例与代表帧引用。这让结论不只是"有掉帧",而是"哪类掉帧占多少、代表帧是哪些"。</p>
+
+  <h2>3. Claim:可验证断言(本课核心)</h2>
+  <p>这是 SmartPerfetto 区别于"AI 自由发挥"的根本。<strong>每条结论断言都拆成可独立校验的 Claim,且必须带证据引用</strong>:</p>
+  <pre><code>interface ConclusionContractClaimItem {
+  text: string;                        // 断言文本,如 "主线程被 binder 阻塞 18ms"
+  kind?: ConclusionClaimKind;          // numeric | categorical | time_range | identity
+                                       //   | causal | comparison | inference | recommendation
+  references: ConclusionContractClaimReference[];   // ★ 证据引用(必须能回溯)
+  supportLevel?: ConclusionClaimSupportLevel;       // 模型自评(仅供参考,可见判决来自 verifier)
+}
+
+interface ConclusionContractClaimReference {
+  evidenceRefId?: string;              // 证据链里的 id
+  rowIndex?: number;                   // 指向某 DataEnvelope 的某行
+  rowSelector?: Record<...>;           // 按字段值选行
+  column?: string; value?: ...;        // 具体单元格
+  sourceToolCallId?: string;           // 哪次工具调用产出的
+  artifactId?: string;                 // Artifact Store 里的紧凑引用(第 6/7 课)
+}</code></pre>
+  <p><code>supportLevel</code>(verified / partial / inference / unsupported)只是<strong>模型自评的提示</strong>;
+  真正可见的判决由第 6 课的 verifier 用 trace 数据回验后给出。</p>
+
+  <h2>4. claim 从哪来:两种派生方式</h2>
+  <pre><code>metadata.claimDerivation:
+  - 'explicit_model_contract'         # 模型按契约显式产出 claims
+  - 'narrative_evidence_match'        # 从最终叙述文本反推,匹配已捕获的 DataEnvelope 单元格
+
+metadata.derivedFromNarrativeEvidenceMatch?: boolean</code></pre>
+  <p>这是个聪明的<strong>兜底</strong>:理想情况模型显式产出结构化 claim;但如果模型只给了一段叙述,<code>conclusionGenerator</code> 会<strong>把叙述文本和已捕获的证据单元格做匹配</strong>,反推出 claim 并补上引用。
+  这样即使模型"没按契约填表",结论也能尽量保证<strong>每条断言可追溯</strong>。metadata 会诚实标注它是反推来的(<code>claimVerificationScope: 'sampled_narrative_evidence'</code>)。</p>
+
+  <h2>5. 为什么这样设计(给你的 build-similar 启示)</h2>
+  <ul>
+    <li><strong>结构化优于自由文本</strong>:conclusions/clusters/claims 是字段,能被校验、被引用、被对比(多 trace 对比),不像一段 markdown 只能给人看。</li>
+    <li><strong>每条断言带证据引用</strong>:这是"evidence-backed"的落地点——第 6 课 verifier 就靠这些 reference 去回验。</li>
+    <li><strong>诚实标注不确定性</strong>:<code>uncertainties</code> + <code>claimDerivation</code> 让系统不假装全知。</li>
+    <li><strong>双轨派生</strong>:显式产出为主、叙述反推为辅,提升鲁棒性。</li>
+  </ul>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能复述"一个 SmartPerfetto 结论由什么构成"——<strong>有序结论 + 聚类(带比例)+ 证据链 + 可验证 Claim(带证据引用)+ 不确定项 + 下一步建议</strong>。
+    而且你能指出:Claim 的可信判决不在模型自评,而在第 6 课的 verifier。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. Claim 的 <code>supportLevel</code> 字段是模型自评的。那用户最终看到的"已验证/未验证"判决来自哪里?</q>
+    <ol>
+      <li>就是模型的 supportLevel,直接展示</li>
+      <li>来自 verifier 用 trace 原始数据回验后的输出;supportLevel 只是提示</li>
+      <li>来自前端随机</li>
+      <li>来自 strategy 模板</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。源码注释明确:支持程度判决来自 verifier 输出,<code>supportLevel</code> 只是模型提示。把"判官"和"被告"分开,是可信度的关键。</div>
+    </details>
+
+    <q>2. 模型这次只给了一段叙述、没按契约填 claims。系统会怎样?</q>
+    <ol>
+      <li>直接报错,要求重跑</li>
+      <li>conclusionGenerator 把叙述与已捕获的 DataEnvelope 单元格匹配,反推 claim 并补引用,metadata 标注为 narrative_evidence_match</li>
+      <li>丢弃这段叙述</li>
+      <li>把叙述原样当 claim,不带引用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这是双轨派生的兜底:显式为主、叙述反推为辅,并诚实标注派生方式与校验范围,保证尽量可追溯且不假装全知。</div>
+    </details>
+
+    <q>3. 一条 Claim 的 <code>references</code> 为什么要带 <code>rowIndex / rowSelector / sourceToolCallId</code>?</q>
+    <ol>
+      <li>为了前端好看</li>
+      <li>让 verifier 能精确定位"这条断言的数值来自哪次工具调用的哪一行哪个单元格",从而回验真假</li>
+      <li>为了排序</li>
+      <li>只是统计用途</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。reference 是"证据指针":指回某次工具调用产出的具体单元格,verifier 才能拿原始数据核对断言真伪。没有它,回验无从下手。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"references 里的 artifactId 是什么?"——是 Artifact Store 把 skill 结果缓存成的紧凑引用,第 6/7 课讲它如何省 token。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/src/agent/core/conclusionContract.ts">conclusionContract.ts</a> + <a class="src" href="https://github.com/Gracker/SmartPerfetto/tree/main/docs/features/evidence-contract-v1">evidence-contract-v1/</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/data-shapes.html">数据形状速查</a></p>
+  <div class="nav">
+    <a class="btn" href="0004-dataenvelope.html">← 第 4 课 DataEnvelope</a>
+    <a class="btn" href="0006-evidence-verification.html">第 6 课 证据闭环 + 4 层校验 →</a>
+  </div>
+</article></body></html>

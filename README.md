@@ -20,7 +20,6 @@ npx skills add cxh1996/learn-github-project-skill -g -a claude-code -y
 npx skills add cxh1996/learn-github-project-skill --all
 ```
 
-> 把 `cxh1996` 换成本仓库的 GitHub 用户名。
 > **无需 `npm publish`**——`npx skills add` 直接从 GitHub 拉取仓库，与 npm registry 无关。
 
 安装后 skill 位于 `~/.claude/skills/learn-github-project/`（或对应 agent 的 skills 目录），在对话里说「用课本式教我 X 项目」即可触发。
@@ -45,11 +44,15 @@ skill 本体（6 个文件）：`SKILL.md` + `assets/`（lesson / mission / outl
 
 ## Examples（范例，**不会被安装**）
 
-仓库里的 [`examples/learn-html-presentation/`](examples/learn-html-presentation/) 是用这个 skill 跑出来的**完整范例**：15 个「内容 → HTML 呈现」开源项目（Mermaid / Reveal.js / Slidev / AntV Infographic / LIDA / html-video / Hyperframes / Open Design 等）的课本式课程，外加 8 个可复用 HTML 模板。
+仓库里的 [`examples/`](examples/) 是用这个 skill 跑出来的**完整范例**，正好覆盖两种模式：
+
+| 范例 | 模式 | 对象 | 产物 |
+|---|---|---|---|
+| [`examples/learn-html-presentation/`](examples/learn-html-presentation/) | `use`（学会怎么用） | 15 个「内容 → HTML 呈现」开源项目（Mermaid / Reveal.js / Slidev / AntV Infographic / LIDA / html-video / Hyperframes / Open Design …） | 15 门课程 + 8 个可复用 HTML 模板（共 154 文件） |
+| [`examples/learn-SmartPerfetto/`](examples/learn-SmartPerfetto/) | `internals`（读懂内部实现） | [`Gracker/SmartPerfetto`](https://github.com/Gracker/SmartPerfetto) —— AI 驱动的 Android Perfetto trace 分析工具 | 12 课 internals 课程（系统全景 / agent 编排设计 / 输出管线 / self-improve / code-aware）+ 8 张速查表（共 25 文件） |
 
 > ⚠️ **这些 examples 仅供浏览，`npx skills add` 安装时不会带入。**
 > `skills` CLI 只复制 `skills/` 下的 skill 文件夹；`examples/` 与 `skills/` 物理隔离，在源码层面不可能被复制。
-> （除非用户显式加 `--full-depth` 并指向 examples 子路径——正常安装不会发生。）
 
 ---
 
@@ -58,12 +61,13 @@ skill 本体（6 个文件）：`SKILL.md` + `assets/`（lesson / mission / outl
 ```
 learn-github-project-skill/
 ├── skills/
-│   └── learn-github-project/   # ← 安装的就是这个（6 文件）
+│   └── learn-github-project/        # ← 安装的就是这个（6 文件）
 │       ├── SKILL.md
 │       ├── assets/
 │       └── references/
-├── examples/                    # ← 浏览用，不安装
-│   └── learn-html-presentation/
+├── examples/                         # ← 浏览用，不安装
+│   ├── learn-html-presentation/     # use 模式范例
+│   └── learn-SmartPerfetto/         # internals 模式范例
 ├── README.md
 ├── LICENSE
 └── package.json

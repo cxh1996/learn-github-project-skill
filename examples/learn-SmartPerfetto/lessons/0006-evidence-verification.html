@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课 · 证据闭环与 4 层校验:结论为什么可信</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 6 课 / 共 12 课 · Part B 输出管线</div>
+  <h1>证据闭环与 4 层校验:结论为什么可信</h1>
+
+  <div class="mission">
+    关联 Mission:没有这一层,"evidence-backed" 就是空话。这课讲 SmartPerfetto 如何把"AI 说得像不像真的"变成"每条断言能不能被数据证伪"。这是结论可信度的来源,也是 build-similar 时<strong>最该原样抄</strong>的设计。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清 4 层校验(启发式 / 计划 / 假设 / LLM)各查什么、挡掉什么。</li>
+      <li>解释 deterministicClaimVerifier 如何用 trace 数据回验每条 Claim 并打出 supportLevel。</li>
+      <li>解释"最多 2 次反思重试"的权衡,以及 verifier 误诊规则为何来自 strategy frontmatter。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么要校验:LLM 会"编"听起来很真的结论</h2>
+  <p>性能分析有个致命风险:LLM 能把不存在的因果讲得头头是道(如"binder 阻塞导致掉帧",但实际 binder_overlap_ms=0)。
+  如果直接信模型,报告就会<strong>误导</strong>。SmartPerfetto 的解法:结论里的每条 Claim 都必须能被<strong>独立回验</strong>,验证不过就触发重试或降级。</p>
+
+  <h2>2. Verifier 的 4 层校验</h2>
+  <table>
+    <tr><th>层</th><th>查什么</th><th>挡掉什么</th></tr>
+    <tr><td><strong>① 启发式</strong></td><td>结构/格式/必要字段是否齐全</td><td>缺结论、缺报告标题、结构残缺</td></tr>
+    <tr><td><strong>② 计划完整性</strong></td><td>submit_plan 声明的阶段是否都落地</td><td>"计划说要深钻但实际没钻"</td></tr>
+    <tr><td><strong>③ 假设落地</strong></td><td>submit_hypothesis 的假设是否被证据支持/推翻</td><td>假设悬空、未被验证就下结论</td></tr>
+    <tr><td><strong>④ LLM 复核</strong></td><td>用轻量模型(CLAUDE_LIGHT_MODEL)复核结论与证据一致性</td><td>逻辑不自洽、误诊</td></tr>
+  </table>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto#architecture">README · "Verifier (4-layer) + Reflection Retry"</a>。
+     源码:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/src/agentv3/claudeVerifier.ts">agentv3/claudeVerifier.ts</a>。</p>
+
+  <h2>3. 确定性 Claim 回验:deterministicClaimVerifier</h2>
+  <p>第 4 层是 LLM 复核,但 LLM 也不一定可靠。所以还有一道<strong>确定性</strong>的硬回验——这是"evidence-backed"真正的落地点:</p>
+  <pre><code>对 ConclusionContract 里每条 Claim:
+  → 拿 Claim.references 指向的原始单元格(rowIndex/rowSelector/artifactId)
+  → 用 trace_processor 的真实数据核对断言的数值/事实
+  → 打出 supportLevel:
+      verified    数据完全支持
+      partial     数据部分支持
+      inference   只是推断,数据未直接支持
+      unsupported 数据不支持(证伪)</code></pre>
+  <p>关键是"确定性":<strong>不靠 LLM 判断真假,而是拿原始数据当庭对质</strong>。一条 Claim 说"binder 阻塞 18ms",回验就去 artifact 里查那行数据是不是真 18ms。<code>unsupported</code> 的 claim 会被标记,结论可信度随之下降。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · "Final Result 与质量产物"</a>("claim verification ... 依赖 Skill/DataEnvelope 中的结构化证据")。
+     源码:<code>services/verifier/deterministicClaimVerifier.ts</code>、<code>claimVerificationRunner.ts</code>、<code>types/claimVerification.ts</code>。文档:<a href="https://github.com/Gracker/SmartPerfetto/tree/main/docs/features/deterministic-claim-verifier">docs/features/deterministic-claim-verifier/</a>。</p>
+
+  <h2>4. 反思重试:最多 2 次的权衡</h2>
+  <p>校验不达标时,verifier 会把"哪里不达标、缺什么证据"反馈给 agent,让它<strong>反思重试</strong>(reflection retry),但<strong>最多 2 次</strong>。为什么不是无限重试?</p>
+  <ul>
+    <li><strong>成本/延迟</strong>:每次重试都是一轮完整 agent 调用,token 和时间线性增长。</li>
+    <li><strong>边际收益递减</strong>:2 次还修不好,往往是 trace 数据本身不足,再试也没用。</li>
+    <li><strong>兜底</strong>:2 次后仍不达标,进入第 7 课的<strong>质量闸门</strong>——标记 partial,不当正常完成交付,诚实告知"证据不足"。</li>
+  </ul>
+
+  <h2>5. 误诊规则为什么不硬编码,而来自 strategy frontmatter?</h2>
+  <blockquote>verifier 已知误诊规则来自 strategy frontmatter 的 <code>verifier_misdiagnosis_patterns</code>:运行时按 scene 载入匹配规则,global 规则可跨 scene 共享,regex 必须通过 <code>validate:strategies</code> 编译校验,severity 只允许 warning 或 info。</blockquote>
+  <p>这是第 3 课"不硬编码"原则的延续:<strong>误诊知识也是"内容",应该和场景策略放一起、可单独维护校验</strong>,而不是写死在 verifier 代码里。改一条误诊规则不用改代码、不用重新部署。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · "Final Result 与质量产物"</a>。策略文件:<code>backend/strategies/verifier-misdiagnosis.strategy.md</code>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能用一句话讲清 SmartPerfetto 结论为什么可信——<strong>每条断言都带证据指针,由确定性回验用原始数据当庭对质,4 层校验 + 最多 2 次反思,过不了就诚实降级</strong>。
+    这套"判官与被告分离 + 数据对质"的设计,是你 build-similar 时最该原样抄的。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 为什么要有"确定性 Claim 回验",而不只靠 LLM 复核?</q>
+    <ol>
+      <li>因为 LLM 复核太慢</li>
+      <li>因为 LLM 本身也会"看起来很真地"误判;确定性回验用原始数据当庭对质,把真假判断从"模型主观"变成"数据客观"</li>
+      <li>因为确定性回验更便宜</li>
+      <li>因为 LLM 不懂数据</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。LLM 复核是第 4 层,但它仍可能被"听起来很真"的假因果骗过;确定性回验直接拿 artifact 原始单元格核对数值,是 hard 的事实判断,不依赖模型主观。</div>
+    </details>
+
+    <q>2. 反思重试为什么设上限(最多 2 次),而不是一直试到过?</q>
+    <ol>
+      <li>代码写不下更多</li>
+      <li>权衡成本/延迟与边际收益;2 次仍不过往往是数据不足,再试无用,且 2 次后由质量闸门诚实降级</li>
+      <li>防止 LLM 学会作弊</li>
+      <li>法规限制</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。重试是完整 agent 轮次,成本线性增长且边际递减;数据不足时重试无效。上限 + 质量闸门降级是诚实的工程取舍。</div>
+    </details>
+
+    <q>3. verifier 的已知误诊规则放在哪?为什么?</q>
+    <ol>
+      <li>硬编码在 claudeVerifier.ts 里,因为性能更好</li>
+      <li>在 strategy frontmatter(verifier_misdiagnosis_patterns),因为误诊知识是"内容",应可单独维护校验、按 scene 载入</li>
+      <li>在前端配置</li>
+      <li>在数据库里</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。延续"不硬编码"原则:误诊规则随场景策略走,regex 经 validate:strategies 校验,改规则不动代码、不重新部署。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"supportLevel=unsupported 的 claim 会怎么处理?"——会被标记并拉低结论置信度,严重时进第 7 课的质量闸门标 partial。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/tree/main/docs/features/deterministic-claim-verifier">docs/features/deterministic-claim-verifier/</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/data-shapes.html">数据形状速查</a></p>
+  <div class="nav">
+    <a class="btn" href="0005-conclusion-contract.html">← 第 5 课 结论契约</a>
+    <a class="btn" href="0007-output-gate-delivery.html">第 7 课 输出闸门 + 多交付出口 →</a>
+  </div>
+</article></body></html>

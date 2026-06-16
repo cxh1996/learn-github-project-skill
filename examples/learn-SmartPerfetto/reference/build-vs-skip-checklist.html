@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · 必须保留 vs 可简化 清单</title>
+<style>
+  body{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#1a1a1a;background:#eceff1;margin:0;padding:1.5rem 1rem 3rem;line-height:1.6}
+  .card{max-width:840px;margin:0 auto;background:#fff;padding:1.6rem 1.8rem;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 40px rgba(0,0,0,.06)}
+  h1{font-size:1.3rem;margin:.2rem 0 .8rem} h2{font-size:1.02rem;margin-top:1.2rem;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:.2rem}
+  code{background:#eef2f7;padding:.1rem .3rem;border-radius:3px;color:#be185d;font-size:.82em;font-family:Consolas,Menlo,monospace}
+  table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.5rem 0} th,td{border:1px solid #e5e7eb;padding:.34rem .45rem;text-align:left;vertical-align:top} th{background:#f8f9fa}
+  .must{color:#b91c1c;font-weight:700} .skip{color:#6b7280}
+  .crumb{font-size:.78rem;color:#6b7280} .nav{margin-top:1.4rem;font-size:.8rem} .nav a{color:#3b82f6;text-decoration:none}
+  .src{font-size:.78rem;color:#6b7280} .src a{color:#3b82f6;text-decoration:none}
+</style></head><body><div class="card">
+  <div class="crumb">SmartPerfetto 学习课程 · 速查表(第 12 课配套)</div>
+  <h1>必须保留 vs 可简化(build-similar 取舍清单)</h1>
+
+  <h2>🔴 必须保留(架构地基,精简也要留)</h2>
+  <table>
+    <tr><th>设计</th><th>理由</th><th>课</th></tr>
+    <tr><td class="must">编排合约 + 单一工具源(runtime-agnostic 接口)</td><td>留好接口,日后换 provider 不重写</td><td>L2</td></tr>
+    <tr><td class="must">声明式分析单元(配置而非硬编码)</td><td>热插拔 + 可回归 + 领域专家可维护</td><td>L3</td></tr>
+    <tr><td class="must">统一数据信封(自描述)</td><td>多出口消费同一份,新增字段零改动</td><td>L4</td></tr>
+    <tr><td class="must">结论契约 + 每条断言带证据引用</td><td>"evidence-backed"区别于"AI 自由发挥"</td><td>L5</td></tr>
+    <tr><td class="must">确定性回验 + 质量闸门(哪怕精简版)</td><td>可信度 + 诚实降级,否则报告误导</td><td>L6, L7</td></tr>
+  </table>
+
+  <h2>⚪ 可简化(按场景裁剪)</h2>
+  <table>
+    <tr><th>设计</th><th>怎么简化</th><th>课</th></tr>
+    <tr><td class="skip">多 runtime(4 SDK)</td><td>先 1 个,合约留好</td><td>L2</td></tr>
+    <tr><td class="skip">海量领域 skill(146)</td><td>先少量核心,逐步加</td><td>L3</td></tr>
+    <tr><td class="skip">厂商 override / 多场景</td><td>机制照抄,内容按你的设备/场景</td><td>L8, L9</td></tr>
+    <tr><td class="skip">code-aware(符号反查+diff)</td><td>先只要 RAG 原理,代码级后加</td><td>L10</td></tr>
+    <tr><td class="skip">self-improve L2/L3(自动改)</td><td>后期再加;<b>L1 失败 pattern 注入优先做</b></td><td>L11</td></tr>
+  </table>
+
+  <h2>一句话决策树</h2>
+  <p>· 资源有限 → MVP 五件套(编排+工具源 / 声明式单元 / 信封 / 结论契约+证据 / 回验+闸门+报告)。<br>
+     · 想差异化 → 先上 code-aware(L10),它最难被复制。<br>
+     · 想越用越准 → 先上 self-improve L1(L11),性价比最高、风险最低。<br>
+     · 多 provider 需求明确 → 再补多 runtime(L2 接口早已留好)。</p>
+
+  <p class="src">综合各课取舍表(见 <a href="../lessons/0012-build-similar-skeleton.html">第 12 课</a>)</p>
+  <p class="nav"><a href="minimal-agent-pipeline.html">← 最小骨架图</a></p>
+</div></body></html>

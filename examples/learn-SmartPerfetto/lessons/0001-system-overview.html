@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 系统全景:SmartPerfetto 的完整地图</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 760px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 1 课 / 共 12 课</div>
+  <h1>系统全景:SmartPerfetto 的完整地图</h1>
+
+  <div class="mission">
+    关联 Mission:你要参考 SmartPerfetto 实现一个类似项目。这一课的目标——先建立<strong>全局坐标系</strong>:
+    把所有子系统画在一张图上,用"一次分析请求的生命周期"串起来。后面 11 课读的每个文件,都要能挂回这张图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>画出三层结构(Frontend 插件 / Backend Express / trace_processor_shell 池),并指出"结果"在哪几处被产生与交付。</li>
+      <li>用编号步骤复述一次分析请求从 <code>POST /analyze</code> 到最终交付的完整生命周期。</li>
+      <li>把每个架构组件对应到真实的 <code>backend/src/</code> 目录。</li>
+    </ul>
+  </div>
+
+  <h2>1. 边界:SmartPerfetto 在 Perfetto 之上加了什么</h2>
+  <p>先划清边界,后面才不晕。<strong>Perfetto</strong> 是 Google 的系统级 trace 采集与可视化工具,
+  <code>trace_processor_shell</code> 是它自带的 SQL 查询引擎——SmartPerfetto <strong>不改 Perfetto 本体</strong>,
+  而是在它之上加了一层"AI 分析能力":自然语言问题 → 自动选场景 → 跑 SQL/技能 → 推理根因 → 校验 → 出结构化结论与报告。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto#architecture">README · Architecture 段</a>、
+     <a href="https://github.com/Gracker/SmartPerfetto/blob/main/CLAUDE.md">CLAUDE.md</a>("pre-built Perfetto UI, Express backend, AI runtimes, YAML Skills, Markdown strategies, and a trace_processor_shell pool")</p>
+
+  <h2>2. 三层架构</h2>
+  <pre><code>┌─────────────────────────────────────────────────────────────────┐
+│  Frontend  ·  Perfetto UI @ :10000                              │
+│  插件: com.smartperfetto.AIAssistant                           │
+│   - AI 面板(提问 / 看结果)   - 时间线联动(点击跳转)        │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │  SSE / HTTP
+┌───────────────────────────▼─────────────────────────────────────┐
+│  Backend  ·  Express @ :3000                                    │
+│   ┌──────────────────────────────────────────────────────────┐ │
+│   │  agentv3 Runtime                                         │ │
+│   │   ClaudeRuntime(编排器)                                  │ │
+│   │    ├─ Scene Classifier(关键词路由, &lt;1ms)               │ │
+│   │    ├─ System Prompt Builder(动态, 按场景)               │ │
+│   │    ├─ Claude Agent SDK(MCP 协议)                        │ │
+│   │    ├─ SSE Bridge(SDK 流 → 前端事件)                     │ │
+│   │    └─ Verifier(4 层) + Reflection Retry                 │ │
+│   │   MCP Server(20 工具: 9 常驻 + 11 按需)                │ │
+│   └──────────────────────────────────────────────────────────┘ │
+│   Skill Engine(146 YAML 技能)  ·  RAG / code-aware 知识库     │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │  HTTP RPC(端口池 9100–9900)
+┌───────────────────────────▼─────────────────────────────────────┐
+│  trace_processor_shell(每个 trace 一个进程,内存里跑 SQL)      │
+└─────────────────────────────────────────────────────────────────┘</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto#architecture">README · Architecture 图</a>。
+     端口与"trace_processor 进程池"见 <a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">docs/architecture/agent-runtime.md</a>。</p>
+
+  <p>三个要点:</p>
+  <ul>
+    <li><strong>Frontend 是 fork 的 Perfetto UI</strong>,只加了一个插件面板(AI Assistant),通过 SSE/HTTP 跟 Backend 说话。</li>
+    <li><strong>Backend 是真正的"大脑"所在</strong>:agent 编排、工具、技能、知识库、校验、报告都在这里。</li>
+    <li><strong>trace_processor_shell 是被当作黑盒 RPC 用的</strong>:Backend 给它 SQL,它返回行数据。SmartPerfetto 不碰它的内部。</li>
+  </ul>
+
+  <h2>3. 一次分析请求的生命周期(核心)</h2>
+  <p>这是整门课的主线。用"分析这段滑动卡顿"举例,编号走一遍:</p>
+  <pre><code>① POST /api/agent/v1/analyze  { traceFile, query: "分析滑动卡顿" }
+   └─→ AgentAnalyzeSessionService.prepareSession()
+   └─→ createAgentOrchestrator()   ← 选 runtime(见第 2 课)
+
+② ClaudeRuntime.analyze()
+   ├─ Scene Classifier  按 query 关键词("滑动/卡顿")路由 → scene: scrolling
+   ├─ System Prompt Builder  按 scene 拼 system prompt(含 phase_hints)
+   └─ 进入 Agent SDK 循环 ↓
+
+③ Agent 反复调用 MCP 工具(20 个,见下),典型调用链:
+   ├─ execute_sql       → trace_processor_shell(查帧/SF/CPU 原始数据)
+   ├─ invoke_skill      → Skill Engine(跑一条 YAML 流水线,如 scrolling_analysis)
+   ├─ lookup_knowledge  → RAG 知识库(查 AOSP/博客原理)
+   ├─ detect_architecture → 判定 HWUI/Flutter/Compose/WebView
+   └─ submit_plan / submit_hypothesis  → 声明计划与假设
+
+④ 每一步都经 SSE Bridge 实时推给前端(8 类事件,见第 7 课)
+
+⑤ Verifier(4 层校验)+ 最多 2 次反思重试 → 确保证据闭环(见第 6 课)
+
+⑥ 归一化输出链(所有 runtime 共享):
+   runtime result
+     → agentResultNormalizer        统一成 AnalysisResult
+     → finalReportContractGate      检查结论契约完整性
+     → 证据 / claim 校验 / identity 解析
+     → HTML 报告 / CLI 文件 / 分析快照
+     → 前端可见投影
+
+⑦ analysis_completed  ← 终态 SSE 事件,报告已生成</code></pre>
+  <p class="src">来源:入口与归一化链见
+     <a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a>(HTTP 主路径 + "Final Result 与质量产物"段);
+     API 端点见 <a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/reference/api.md">docs/reference/api.md</a>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>现在你能在上面这张生命周期图上,用手指指出
+    <strong>"一次滑动卡顿分析"经过的组件链</strong>:Scene Classifier → System Prompt → SDK+MCP(execute_sql / invoke_skill)→ SSE Bridge → Verifier → 归一化链 → analysis_completed。
+    后面每一课,都是在放大这张图的某一段。
+  </div>
+
+  <h2>4. 源码地图(组件 → 真实目录)</h2>
+  <p>架构图里每个组件都要能落到真实文件,否则图是空的:</p>
+  <pre><code>backend/src/
+├── agentRuntime/        # runtime 选择 / 注册(IOrchestrator 合约)         ← 第 2 课
+├── agentv3/             # Claude Agent SDK 编排器(ClaudeRuntime / verifier / SSE)  ← 第 2,6,7 课
+│   └── selfImprove/     # 自我改进四层闭环                                   ← 第 11 课
+├── agentOpenAI/         # OpenAI Agents SDK 编排器
+├── agent/core/          # 结论契约 / 结论生成器(conclusionContract)        ← 第 5 课
+├── services/
+│   ├── skillEngine/     # Skill 执行引擎(skillAnalysisAdapter)             ← 第 3,4 课
+│   ├── verifier/        # 确定性 Claim 校验                                 ← 第 6 课
+│   ├── codebase/        # code-aware 分析(patchProposer)                   ← 第 10 课
+│   ├── rag/             # RAG 知识库 ingester                              ← 第 10 课
+│   └── htmlReportGenerator.ts  # HTML 报告                                 ← 第 7 课
+├── routes/              # HTTP 端点(agentRoutes / analysisResultRoutes ...)
+└── strategies/ 与 skills/  # 见下
+backend/skills/          # 146 个 YAML 技能 + vendors/(8 厂商 override)    ← 第 3,9 课
+backend/strategies/      # 21 个场景策略(*.strategy.md)+ 模板              ← 第 8 课</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto#project-structure">README · Project Structure</a> + 仓库目录树。</p>
+
+  <h2>5. 一个值得记住的设计取舍(ADR 级)</h2>
+  <p>整门课最重要的一个架构决策,先在这里埋下,第 2 课展开:</p>
+  <blockquote style="border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151;">
+    <strong>SmartPerfetto 把"模型 SDK"与"分析能力"分层。</strong>HTTP/CLI 会话层只依赖统一的
+    <code>IOrchestrator</code> 合约;具体 runtime(Claude / OpenAI / Pi / OpenCode)由 Provider 或 env 选择——
+    但<strong>四个 runtime 的输出都被归一化成同一组 SSE 事件、AnalysisResult 和 HTML 报告</strong>。
+  </blockquote>
+  <p>为什么这是非显然的取舍?直觉做法是"直接在业务代码里调 Claude SDK"。但那样做,你的分析工具、提示词、工具、报告全部会和"某一个 SDK"绑死,换 LLM 就要重写。<strong>分层 + 单一工具源(<code>McpToolRegistry</code>)</strong>
+  让你换 provider 不换分析能力。这是你 build-similar 时最该抄的架构决策(第 2 课深入)。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · 开头 + "工具层"段</a></p>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。本课是 internals 模式,考的是"为什么 / 会怎样",不是"是什么"。</p>
+
+    <q>1. 为什么 SmartPerfetto 把"模型 SDK"和"分析能力"分层(用 <code>IOrchestrator</code> 合约),而不是直接在业务代码里调 Claude SDK?</q>
+    <ol>
+      <li>TypeScript 不支持同时集成多个 LLM SDK</li>
+      <li>为了让多个 LLM SDK(Claude/OpenAI/Pi/OpenCode)共用同一套分析工具与产品合约,provider 可替换</li>
+      <li>分层架构能让分析跑得更快</li>
+      <li>Claude Agent SDK 不能在 Node.js 里直接调用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。核心动机是"解耦":<code>IOrchestrator</code> 合约让会话层不关心底层是哪个 SDK,
+      四个 runtime 输出都归一化成同一组 SSE/AnalysisResult/HTML,所以换 provider 不用重写分析能力。
+      A 错(TS 能集成多个 SDK);C 错(分层是为了可替换,不是性能,反而多一层间接);D 错(SDK 本来就能在 Node 用)。</div>
+    </details>
+
+    <q>2. 用户上传 trace 后,agent 要查"某一帧的 RenderThread 耗时",这条 SQL 查询最终由谁执行?</q>
+    <ol>
+      <li>ClaudeRuntime 自己执行 SQL</li>
+      <li>Skill Engine 直接执行 SQL</li>
+      <li><code>execute_sql</code> MCP 工具把它转发给 trace_processor_shell 进程池执行</li>
+      <li>由前端 Perfetto UI 在浏览器里执行</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。Backend 不自己解析 trace;
+      agent 调 <code>execute_sql</code> 工具 → MCP Server → trace_processor_shell(端口池 9100–9900 的某个进程)执行 SQL 返回行数据。
+      A/B 都没有 SQL 引擎(它们是编排和流水线,不是查询引擎);D 错(前端只负责展示和联动,不跑分析 SQL)。</div>
+    </details>
+
+    <q>3. CLAUDE.md 规定 "final conclusions / reports / snapshots / CLI output / frontend chat projection" 是 separate surfaces。如果为了让聊天更干净,把报告里的证据 provenance 字段删掉,会发生什么?</q>
+    <ol>
+      <li>没问题,聊天和报告本来就是独立的两份数据</li>
+      <li>会破坏快照/CLI/报告复用 provenance 的能力,并违反 AI output contract(投影不能删交付物的溯源)</li>
+      <li>只影响前端聊天显示,其它不变</li>
+      <li>会导致 SSE 连接断流</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这些"出口"是分开的表面,但<strong>共享同一份 provenance</strong>。
+      前端可以为了可读性对聊天做噪音过滤,但不能删掉报告/快照/CLI 需要的溯源——否则 resume、报告导出、跨 trace 对比都会失去证据可追溯性。
+      这是 CLAUDE.md 明确的 output contract。C 低估了影响;D 与 SSE 无关。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:
+    "SSE 的 8 类事件分别什么时候发?" 或 "如果我只想复刻最小版本,上面哪些组件可以先不要?"
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">docs/architecture/agent-runtime.md</a>
+     —— 官方 Agent Runtime 架构,是后面多课的总纲。</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/architecture-overview.html">全景架构图 + 请求生命周期</a> ·
+     <a class="src" href="../reference/source-map.html">源码地图</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-agent-orchestration-design.html">第 2 课:Agent 编排设计 →</a>
+  </div>
+
+</article>
+</body>
+</html>

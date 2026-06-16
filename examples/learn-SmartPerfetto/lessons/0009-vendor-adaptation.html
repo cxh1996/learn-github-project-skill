@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 课 · 厂商适配:荣耀/某厂商手机使用时要注意什么</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 9 课 / 共 12 课 · Part C 领域适配(你的问题①)</div>
+  <h1>厂商适配:荣耀/某厂商手机使用时要注意什么</h1>
+
+  <div class="mission">
+    关联 Mission(你的问题①):不同厂商(尤其国产 MagicOS/ColorOS/MIUI/OriginOS)有专属优化引擎、调度策略、Trace tag 和基线阈值。不针对厂商适配,结论会误判。这课用<strong>荣耀做案例</strong>,讲 vendor override 机制。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>解释 vendor override 机制(extends / vendor_detection / additional_steps / thresholds_override)。</li>
+      <li>说出荣耀手机使用时要关注什么(TurboX 引擎、专属阈值、MagicOS Trace tag)。</li>
+      <li>知道运行时如何自动探测厂商,以及如何为新厂商加 override。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么要厂商适配</h2>
+  <p>各厂商在 Android 之上加了各自的优化层:荣耀的 TurboX/GPUTurbo、联发科的 CorePilot、高通的调度、各家不同的冷启动基线。
+  这些会<strong>改变 trace 的信号特征和性能基线</strong>。如果不适配:</p>
+  <ul>
+    <li>把厂商加速引擎的耗时误判成 app 问题;</li>
+    <li>用通用阈值评判,导致"在某厂商上正常"被判成"卡顿"(或反之);</li>
+    <li>漏掉厂商专属的 Trace tag,分析不全面。</li>
+  </ul>
+  <p>SmartPerfetto 的解法:<strong>vendor override</strong>——在基础 skill 之上叠加厂商专属步骤与阈值。</p>
+
+  <h2>2. Vendor Override 机制</h2>
+  <p>位置:<code>backend/skills/vendors/&lt;oem&gt;/&lt;scene&gt;.override.yaml</code>。8 个厂商:<code>pixel / qualcomm / mtk / samsung / honor / oppo / vivo / xiaomi</code>。
+  一个 override 继承一个基础 skill,叠加厂商特化:</p>
+  <pre><code>extends: composite/startup_analysis        # 继承基础 skill(必须指向已注册 skill_id)
+version: "1.0.0"
+meta: { vendor: honor, os: MagicOS }
+
+vendor_detection:                          # ★ 运行时探测厂商
+  signatures:
+    - { pattern: "*MagicOS*", confidence: high }
+    - { pattern: "*TurboX*",   confidence: high }
+    - { pattern: "*Honor*",    confidence: high }
+    - { pattern: "*Magic*",    confidence: medium }
+
+additional_steps:                          # ★ 厂商专属 SQL 步骤(必须 ≥1)
+  - id: honor_turbo_engine
+    sql: "SELECT ... WHERE name GLOB '*TurboX*' OR '*GPUTurbo*' OR '*LinkTurbo*' ..."
+
+thresholds_override:                       # ★ 厂商专属阈值
+  cold_start_time:
+    levels:
+      excellent: { max: 420 }
+      good:      { min: 420, max: 850 }
+      warning:   { min: 850, max: 1400 }
+      critical:  { min: 1400 }
+
+additional_diagnostics:                    # ★ 厂商专属诊断规则
+  - id: turbo_not_active
+    condition: "honor_turbo_engine.count == 0"
+    severity: info
+    suggestions: ["检查应用是否支持 GPU Turbo", ...]</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/skills/vendors/honor/startup.override.yaml">skills/vendors/honor/startup.override.yaml</a>(读过全文) +
+     <a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/skills/_template/vendor_override_template.yaml">_template/vendor_override_template.yaml</a>(读过全文,含运行时合同与 Lint rule 5)。</p>
+
+  <h2>3. 运行时怎么工作(自动探测,无需手动指定)</h2>
+  <pre><code>① SkillRegistry.loadVendorOverrides()   启动时加载所有 override,按 extends 索引
+② claudeRuntime.detectVendor()           分析时探测 trace 的厂商 → 缓存 vendorCache
+③ claudeMcpServer.ts (invoke_skill)      探测命中时,在响应里挂 vendorOverrideHint
+                                          把 additional_steps 作为 hint ID 推给 Claude
+④ 守卫:空 additional_steps 静默跳过(别加空文件!)</code></pre>
+  <p>所以<strong>用户不用告诉系统"我是荣耀"</strong>——系统从 trace metadata 自动探测(MagicOS/TurboX 等特征),命中就把荣耀专属步骤作为 hint 喂给 agent。</p>
+  <p><strong>Lint rule 5(skill-vendor-override-runtime-conformant)</strong>强制:<code>additional_steps ≥ 1</code>、每步有 id+name+sql、extends 指向已注册 skill、signatures ≥ 1。配合 <code>validate:skills</code> 校验。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/skills/_template/vendor_override_template.yaml">vendor_override_template.yaml · "运行时合同"段</a>。</p>
+
+  <h2>4. 案例:荣耀手机使用时要注意什么</h2>
+  <table>
+    <tr><th>关注点</th><th>细节</th></tr>
+    <tr><td><strong>系统</strong></td><td>荣耀跑 <strong>MagicOS</strong>(不是原生 Android)</td></tr>
+    <tr><td><strong>优化引擎</strong></td><td><strong>TurboX / GPUTurbo / LinkTurbo</strong>——要检测是否生效(未生效可能是优化未启用,而非 app 问题)</td></tr>
+    <tr><td><strong>系统服务</strong></td><td>Honor 系统服务 binder 调用(server_process GLOB *honor*/*magic*)</td></tr>
+    <tr><td><strong>冷启动基线</strong></td><td>荣耀专属阈值:<strong>excellent &lt;420ms / good 420-850 / warning 850-1400 / critical &gt;1400ms</strong>(不要用通用基线)</td></tr>
+    <tr><td><strong>专属 Trace tag</strong></td><td><code>MagicOS.*</code> / <code>TurboX.*</code> / <code>GPUTurbo</code> / <code>LinkTurbo</code> / <code>Honor.*</code> / <code>Magic*</code></td></tr>
+  </table>
+  <p>一个典型误判:荣耀设备启动慢,如果<strong>不检 TurboX</strong>,可能把"TurboX 未生效/初始化耗时"误归因到 app。override 的 <code>turbo_not_active</code> 诊断就是防这个。</p>
+
+  <h2>5. 如何为新厂商加 override</h2>
+  <pre><code>① 用模板起步:cp skills/_template/vendor_override_template.yaml \
+              skills/vendors/&lt;oem&gt;/&lt;scene&gt;.override.yaml
+② 填 extends(指向已注册 base skill,如 composite/startup_analysis)
+③ 填 vendor_detection.signatures(该厂商在 trace 里的特征 tag + confidence)
+④ 填 additional_steps(≥1,该厂商专属信号的 SQL——必须查真实存在的 tag)
+⑤ 按需填 thresholds_override / additional_diagnostics
+⑥ cd backend && npm run validate:skills   # Lint rule 5 + 结构校验
+⑦ npm run test:scene-trace-regression     # 回归</code></pre>
+  <p class="src">参考实现:<code>skills/vendors/mtk/startup.override.yaml</code>(模板注释里指定的参考)。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能回答"荣耀手机分析要注意什么"——<strong>系统自动探测 MagicOS/TurboX,关注 TurboX/GPUTurbo/LinkTurbo 是否生效、Honor 系统服务、用荣耀专属冷启动阈值(420/850/1400ms),别用通用基线误判</strong>。
+    而且你知道这是 vendor override 机制,能给任何新厂商照着加。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 荣耀设备启动慢,系统怎么知道该用荣耀专属分析,而不是通用 startup_analysis?</q>
+    <ol>
+      <li>用户在前端手动选"荣耀"</li>
+      <li>claudeRuntime.detectVendor() 从 trace metadata 探测到 MagicOS/TurboX 特征,自动匹配 honor override</li>
+      <li>按 IP 地址判断</li>
+      <li>每次都问 LLM</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。vendor_detection.signatures 是 GLOB 模式,运行时自动探测 trace 厂商特征并缓存,命中即挂 vendorOverrideHint。无需用户指定,也不靠 LLM。</div>
+    </details>
+
+    <q>2. 为什么荣耀的冷启动阈值要 override 成 420/850/1400ms,而不是沿用通用基线?</q>
+    <ol>
+      <li>为了显得荣耀更快</li>
+      <li>因为各厂商系统优化程度不同,通用基线会误判——荣耀用专属阈值才能准确区分 excellent/good/warning/critical</li>
+      <li>因为法规</li>
+      <li>没有区别,沿用通用即可</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。厂商优化层改变了性能基线;用通用阈值会把"某厂商正常"误判为卡顿,或反之。thresholds_override 让评判贴合该厂商实际。</div>
+    </details>
+
+    <q>3. 你给某厂商写了一个 override,但 additional_steps 是空的。会发生什么?</q>
+    <ol>
+      <li>正常工作</li>
+      <li>Lint rule 5 / validate:skills 会拦(必须 ≥1);即便侥幸加载,运行时空 steps 也会被静默跳过——所以别加空文件</li>
+      <li>系统崩溃</li>
+      <li>自动生成步骤</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。模板注释和 Lint rule 5 明确:additional_steps 必须 ≥1,每步要有 id+name+sql。空文件在运行时也会被守卫静默跳过(line 708)。正确做法是写真实的厂商专属 SQL。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"我们公司自研 OS(非这 8 个厂商),怎么加?"——照模板建 vendors/&lt;yourOS&gt;/,填你的专属 tag 和阈值即可。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/skills/_template/vendor_override_template.yaml">vendor_override_template.yaml</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/scene-vendor-extension.html">场景新增 + 厂商 override 流程</a></p>
+  <div class="nav">
+    <a class="btn" href="0008-scene-system.html">← 第 8 课 场景系统</a>
+    <a class="btn" href="0010-knowledge-code-aware.html">第 10 课 知识库 + code-aware 修复 →</a>
+  </div>
+</article></body></html>

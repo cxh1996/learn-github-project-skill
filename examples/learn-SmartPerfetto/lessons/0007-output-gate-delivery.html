@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 课 · 输出闸门与多交付出口:结果怎么落到用户手里</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 7 课 / 共 12 课 · Part B 输出管线</div>
+  <h1>输出闸门与多交付出口:结果怎么落到用户手里</h1>
+
+  <div class="mission">
+    关联 Mission:这是结果"真正落到用户手里"的最后一段。理解"闸门 + 多出口",你才知道"最终结果"不是一个对象,而是一组<strong>各司其职的交付物</strong>。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>解释 <code>finalResultQualityGate</code> 如何识别"降级文本"并标 <code>partial</code>。</li>
+      <li>讲透 <code>claudeSseBridge</code> 如何把 SDK stream 转 8 类 SSE 事件。</li>
+      <li>说清为什么报告/快照/CLI/聊天是<strong>分开的表面</strong>,以及 <code>htmlReportGenerator</code> 如何复用 DataEnvelope。</li>
+    </ul>
+  </div>
+
+  <h2>1. 质量闸门:别把"降级文本"当正常结论交付</h2>
+  <p>有时 provider 没真正产出结论,而是吐了一段"计划摘要""过程旁白"或 OpenAI 的 plan 兜底文本。如果直接当结果交付,用户会以为分析完了——其实没有。
+  <code>finalResultQualityGate</code> 就是拦这种情况的闸门:</p>
+  <pre><code>// 质量闸门识别的降级信号(issue code)
+empty_conclusion              // 结论为空
+plan_summary_fallback         // 只是计划摘要,没真结论
+process_narration_conclusion  // "现在我要进入 Phase 2…" 这类过程旁白
+missing_final_report_heading  // 缺最终报告标题
+sparse_unverified_conclusion  // 稀疏且未验证的结论
+scene_contract_incomplete     // 场景契约(final_report_contract)不完整
+kernel_blocking_claim_boundary// 内核阻塞断言越界</code></pre>
+  <p>命中任一 → 标 <strong>partial</strong>,明确提示"provider 没有产出可独立交付的完整结论,避免把降级文本当作正常完成"。
+  判定逻辑很细:比如用正则识别"现在完成/进入 Phase N"这类旁白句式、统计证据引用(art-ID / data:xxx)与具体指标数量来判定"稀疏未验证"。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/src/services/finalResultQualityGate.ts">services/finalResultQualityGate.ts</a>(读过全文前半,含 issue code 枚举与判定函数)。</p>
+
+  <h2>2. 实时输出:SSE 的 8 类事件</h2>
+  <p>所有 runtime 都向路由层发同一类 streaming update,由 <code>claudeSseBridge</code> 把 SDK 的原始流翻译成这 8 类事件:</p>
+  <table>
+    <tr><th>事件</th><th>含义</th></tr>
+    <tr><td><code>progress</code></td><td>阶段变化</td></tr>
+    <tr><td><code>thought</code></td><td>中间推理 / 阶段提示</td></tr>
+    <tr><td><code>agent_task_dispatched</code></td><td>工具调用开始</td></tr>
+    <tr><td><code>agent_response</code></td><td>工具结果返回</td></tr>
+    <tr><td><code>answer_token</code></td><td>最终答案 token 流式</td></tr>
+    <tr><td><code>conclusion</code></td><td>SDK 结论已到达</td></tr>
+    <tr><td><code>analysis_completed</code></td><td>终态:HTML 报告已生成</td></tr>
+    <tr><td><code>error</code></td><td>错误</td></tr>
+  </table>
+  <p>关键:<code>analysis_completed</code> 由 route 层在<strong>生成报告后</strong>发出,所以报告链路不关心底层是哪个 SDK——又一个 runtime-agnostic 的体现。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · "SSE 事件"段</a>。源码:<code>agentv3/claudeSseBridge.ts</code>。端点:<code>GET /api/agent/v1/:id/stream</code>。</p>
+
+  <h2>3. 多交付出口:分开的表面(separate surfaces)</h2>
+  <blockquote>CLAUDE.md:"final conclusions, evidence/claim verification, identity resolution, reports, snapshots, CLI output, and frontend chat projection are <strong>separate surfaces</strong>. Keep chat readable without deleting report/snapshot provenance."</blockquote>
+  <p>同一个分析结果,会派生出<strong>多个各司其职的交付物</strong>:</p>
+  <pre><code>runtime result
+  → agentResultNormalizer          统一 AnalysisResult
+  → finalReportContractGate        结论契约完整性
+  → 证据 / claim 校验 / identity 解析
+  → HTML 报告          (htmlReportGenerator,可独立分享/存档)
+  → CLI turn 文件      (终端输出)
+  → 分析结果快照       (analysisResultSnapshot,供 resume / 对比)
+  → 前端可见聊天投影   (可读性优先,可做噪音过滤)</code></pre>
+  <p>为什么分开?因为<strong>受众和用途不同</strong>:聊天要简洁,报告要完整可溯源,快照要可 resume 和跨 trace 对比,CLI 要终端友好。
+  重要约束:前端聊天可以为了可读性过滤噪音,但<strong>不能删掉报告/快照/CLI 需要的 provenance</strong>——否则 resume、导出、对比都会丢证据。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · "Final Result 与质量产物"</a>、<a href="https://github.com/Gracker/SmartPerfetto/blob/main/CLAUDE.md">CLAUDE.md</a>。
+     源码:<code>services/htmlReportGenerator.ts</code>、<code>analysisResultSnapshotPipeline.ts</code>、<code>services/finalReportContractGate.ts</code>。</p>
+
+  <h2>4. HTML 报告:复用同一套 DataEnvelope</h2>
+  <p><code>htmlReportGenerator</code> 不是另写一套渲染,而是<strong>复用 DataEnvelope 的 display 配置</strong>:按 layer(overview/list/deep)组织 sections,每个 envelope 用和前端一样的 ColumnDefinition 渲染成 HTML 表格/指标。
+  好处:报告和前端<strong>渲染一致</strong>(同一份 display 配置两处用),且报告可脱离前端独立存档/分享。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md · "HTML 报告设计"段</a>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能复述"最终结果"不是一个对象,而是<strong>质量闸门把关后,由一组各司其职的交付物(报告/CLI/快照/聊天投影)分别产出</strong>,
+    它们共享 provenance 但服务不同受众。Part B(输出管线)到此完整:信封(L4)→ 结论契约(L5)→ 证据闭环(L6)→ 闸门+多出口(L7)。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. provider 返回了一段"现在我要进入 Phase 2 执行剩余阶段",质量闸门会怎么判?</q>
+    <ol>
+      <li>正常完成,展示给用户</li>
+      <li>识别为 process_narration_conclusion,标记 partial,提示这不是可交付的完整结论</li>
+      <li>报错中断</li>
+      <li>触发 verifier 重试 5 次</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这种"过程旁白"被 process_narration_conclusion 规则识别(正则匹配"现在/接下来…Phase N"句式),标 partial,避免把降级文本当正常完成。这是诚实交付的关键。</div>
+    </details>
+
+    <q>2. 为什么聊天投影不能为了简洁而删掉报告里的证据 provenance?</q>
+    <ol>
+      <li>因为聊天和报告是同一份数据,删了就都没了</li>
+      <li>因为多个出口共享 provenance;删了会破坏 resume / 报告导出 / 跨 trace 对比的证据可追溯,违反 output contract</li>
+      <li>因为前端没权限改</li>
+      <li>因为会影响 SSE 传输</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。各出口是"分开的表面"但共享 provenance。聊天可过滤噪音,但 provenance 是报告/快照/CLI 的共同依据,删了连锁破坏可追溯性。A 错(不是同一份,是分别投影)。</div>
+    </details>
+
+    <q>3. <code>analysis_completed</code> 事件由谁、在什么时机发出?</q>
+    <ol>
+      <li>SDK 一返回就发</li>
+      <li>route 层在生成 HTML 报告之后才发——所以报告链路不关心底层是哪个 SDK</li>
+      <li>前端收到 conclusion 后发</li>
+      <li>verifier 通过后才发</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。终态事件由 route 层在报告生成后发,屏蔽了底层 SDK 差异——这是 runtime-agnostic 在交付层的体现。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。Part B 到此结束。下节课进入 Part C(领域适配),直接回答你"荣耀要注意什么""怎么加场景""怎么给修复建议"三个问题。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a>(SSE + Final Result 段)</p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/data-shapes.html">数据形状速查</a></p>
+  <div class="nav">
+    <a class="btn" href="0006-evidence-verification.html">← 第 6 课 证据闭环</a>
+    <a class="btn" href="0008-scene-system.html">第 8 课 场景系统 →</a>
+  </div>
+</article></body></html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · Skill 系统设计:声明式 YAML 分析流水线</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 3 课 / 共 12 课 · Part A 架构骨架</div>
+  <h1>Skill 系统设计:声明式 YAML 分析流水线</h1>
+
+  <div class="mission">
+    关联 Mission:Skill 是 agent 的"知识单元"。理解它的设计,你才知道怎么把自己领域(trace / 你的数据)的分析能力喂给 agent,而不是每次改代码。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>读懂一个 skill YAML 的结构(steps / sql / display / fragments)。</li>
+      <li>解释四类 taxonomy——atomic / composite / pipeline / deep——各自定位与组合关系。</li>
+      <li>说清 modules / vendors / fragments / <code>_template</code> 的组合机制,并论证"为什么用 YAML 而不硬编码 TS"。</li>
+    </ul>
+  </div>
+
+  <h2>1. Skill 是什么:一条声明式分析流水线</h2>
+  <p>一个 skill 就是 <code>backend/skills/</code> 下的一个 YAML 文件,定义"针对某类问题的 SQL + 解读"。
+  agent 通过 <code>invoke_skill</code> 工具按需调用。关键是<strong>声明式</strong>:它描述"查什么、怎么展示",由 Skill Engine 执行,不写过程代码。</p>
+  <pre><code># 一个 skill 的典型结构(简化)
+id: scrolling_analysis
+steps:
+  - id: frame_summary
+    sql: "SELECT ... FROM android_frame_timeline ..."
+    display:
+      layer: overview          # L1-L4 分层(第 4 课)
+      format: metric
+      title: "帧统计概览"
+      columns:                 # 自描述列定义(DataEnvelope,第 4 课)
+        - { field: jank_rate, label: "掉帧率", type: percent }
+  - id: jank_detail
+    sql: "SELECT ..."
+    display: { layer: deep, format: table }</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md · "Skill YAML → DataEnvelope"段</a>(含真实列定义示例)、
+     <a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/reference/skill-system.md">docs/reference/skill-system.md</a>。</p>
+
+  <h2>2. 四类 taxonomy:146 个 skill 怎么分层</h2>
+  <table>
+    <tr><th>类型</th><th>数量</th><th>定位</th><th>例子</th></tr>
+    <tr><td><strong>atomic</strong></td><td>87</td><td>单步原子检测——一个 SQL 查一个信号</td><td><code>binder_blocking_in_range</code>、<code>present_fence_timing</code></td></tr>
+    <tr><td><strong>composite</strong></td><td>29</td><td>多步组合分析——编排多个 atomic 成一个场景分析</td><td><code>scrolling_analysis</code>、<code>startup_analysis</code></td></tr>
+    <tr><td><strong>pipelines</strong></td><td>28</td><td>渲染管线检测——判定 HWUI/Flutter/Compose/WebView 等</td><td><code>flutter_textureview</code>、<code>compose_standard</code></td></tr>
+    <tr><td><strong>deep</strong></td><td>2</td><td>深度因果——调用栈/符号级根因</td><td><code>callstack_analysis</code>、<code>cpu_profiling</code></td></tr>
+  </table>
+  <p>组合关系:<strong>atomic 是乐高积木,composite 把积木拼成"分析一个场景",pipelines 先判定走哪条渲染链路,deep 做最深层的因果下钻。</strong>
+  这正好对应从"概览 → 深挖根因"的认知递进(L1→L4,第 4 课)。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto#architecture">README · "146 Analysis Skills"</a> + <code>backend/skills/</code> 目录树。</p>
+
+  <h2>3. 组合机制:modules / vendors / fragments</h2>
+  <ul>
+    <li><strong>modules/</strong>(app/framework/hardware/kernel):按"子系统"组织的可复用模块配置,可被多个 skill 引用。</li>
+    <li><strong>vendors/</strong>(pixel/qualcomm/mtk/samsung/honor/oppo/vivo/xiaomi):厂商 override,在基础 skill 上加 OEM 专属步骤与阈值(第 9 课详讲)。</li>
+    <li><strong>fragments/</strong>:可复用 SQL 片段(如 <code>vsync_config.sql</code>、<code>target_threads.sql</code>),多个 skill <code>include</code> 复用,避免 SQL 重复。</li>
+    <li><strong>_template/</strong>:新建 skill 的模板(atomic/composite/vendor override 各一套),配合 <code>npm run validate:skills</code> 做契约校验。</li>
+  </ul>
+  <p>组合的运行时合同:<code>SkillRegistry</code> 加载所有 YAML 并建立索引;厂商 override 通过 <code>extends</code> 指向基础 skill;fragment 通过 include 注入(见 <code>agentv3/sqlIncludeInjector.ts</code>)。</p>
+
+  <h2>4. 设计取舍:为什么是 YAML,不是 TS?</h2>
+  <blockquote>CLAUDE.md 明确:"Do not hardcode prompt content in TypeScript. Use <code>backend/strategies/</code> and <code>backend/skills/</code>."</blockquote>
+  <p>把分析逻辑放进 YAML 而非硬编码 TS,带来三个实在好处——这也是你 build-similar 时该抄的决策:</p>
+  <ol>
+    <li><strong>可热插拔</strong>:加一个 skill 只加一个 YAML 文件,不重新编译、不重启就能让 agent 用上(配合 <code>validate:skills</code> 校验)。</li>
+    <li><strong>可单独回归</strong>:每个 skill 能被 <code>npm run test:scene-trace-regression</code>(6 条 canonical trace)单独验证,保证改一个不炸一片。</li>
+    <li><strong>非 TS 开发者也能改</strong>:性能工程师懂 SQL 和性能,不一定懂 TS;YAML 让领域专家直接维护分析逻辑。</li>
+  </ol>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/CLAUDE.md">CLAUDE.md · Must-Follow Rules</a>、<a href="https://github.com/Gracker/SmartPerfetto#testing">README · Testing 段</a>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能说清"要给 agent 加一个新分析能力,该改哪":<strong>写一个 YAML skill</strong>(atomic 起步,需要的话 composite 编排),
+    跑 <code>validate:skills</code> + <code>test:scene-trace-regression</code>,然后 agent 就能通过 <code>invoke_skill</code> 调用它——不动一行 TS。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 你想分析"启动时主线程 binder 阻塞",应该优先复用哪类 skill?</q>
+    <ol>
+      <li>写一个新的 pipeline skill</li>
+      <li>用已有的 atomic skill(如 <code>startup_main_thread_binder_blocking_in_range</code>),需要时由 composite 编排</li>
+      <li>只能改 TS 代码</li>
+      <li>必须先写一个 deep skill</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。atomic 是"单信号原子检测",正好覆盖"主线程 binder 阻塞";composite 再把多个 atomic 编排成完整场景分析。
+      pipeline 是判定渲染链路的,deep 是符号级下钻,都不对位。C 违背声明式设计。</div>
+    </details>
+
+    <q>2. 两个 skill 都要查 vsync 配置,SmartPerfetto 怎么避免 SQL 重复?</q>
+    <ol>
+      <li>各自复制粘贴一份 SQL</li>
+      <li>用 <code>fragments/</code> 里的可复用 SQL 片段,通过 include 注入</li>
+      <li>把 SQL 写进 TS 公共函数</li>
+      <li>交给 agent 临场写 SQL</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>fragments/</code>(如 <code>vsync_config.sql</code>)就是为复用而设的;运行时 <code>sqlIncludeInjector</code> 注入。A 会漂移,C 违背声明式,D 不稳定。</div>
+    </details>
+
+    <q>3. 把分析逻辑硬编码进 TS(而不是 YAML skill),会丢掉哪个关键能力?</q>
+    <ol>
+      <li>代码运行速度</li>
+      <li>热插拔 + 单 skill 回归 + 非 TS 开发者可维护</li>
+      <li>类型安全</li>
+      <li>SQL 的正确性</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。CLAUDE.md 禁止把 prompt/分析逻辑硬编码在 TS,正是为了这三点。硬编码 TS 不会提升 SQL 正确性或类型安全,反而失去热插拔与可回归性。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"我的领域不是 Android,这套 skill 设计能照搬到别处吗?"(能——skill = 声明式查询+解读,与领域无关。)</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/reference/skill-system.md">docs/reference/skill-system.md</a> + <a class="src" href="https://github.com/Gracker/SmartPerfetto/tree/main/backend/skills/_template">skills/_template/</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/scene-vendor-extension.html">场景与厂商扩展(第 8-9 课)</a></p>
+  <div class="nav">
+    <a class="btn" href="0002-agent-orchestration-design.html">← 第 2 课 Agent 编排</a>
+    <a class="btn" href="0004-dataenvelope.html">第 4 课 分层结果 + DataEnvelope →</a>
+  </div>
+</article></body></html>

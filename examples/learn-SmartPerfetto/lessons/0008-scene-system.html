@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 课 · 场景系统:覆盖哪些场景 + 如何新增一个场景</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 8 课 / 共 12 课 · Part C 领域适配(你的问题②)</div>
+  <h1>场景系统:覆盖哪些场景 + 如何新增一个场景</h1>
+
+  <div class="mission">
+    关联 Mission(你的问题②):你的应用有自己的性能场景(直播、IM、地图导航…)。学会"场景"怎么组织、怎么新增,你才能让分析覆盖你的业务,而不是只用现成的 21 个。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>列出当前 21 个场景,理解它们如何被 <code>sceneClassifier</code> 用 keywords 路由。</li>
+      <li>读懂 <code>scrolling.strategy.md</code> 的结构(frontmatter + phase_hints + final_report_contract)。</li>
+      <li><strong>照着写一个新场景的 <code>.strategy.md</code></strong>,并知道怎么校验和回归。</li>
+    </ul>
+  </div>
+
+  <h2>1. 场景是什么:一份"分析剧本"</h2>
+  <p>一个场景(scene)= <code>backend/strategies/&lt;scene&gt;.strategy.md</code>。它是<strong>针对某类性能问题的"分析剧本"</strong>:告诉 agent 该场景该按什么阶段分析、每阶段必须调哪些 skill、最终报告必须包含哪些部分。
+  agent 拿到用户问题后,先做 scene 路由选一个剧本。</p>
+
+  <h2>2. 当前覆盖的 21 个场景</h2>
+  <pre><code>anr · game · general · interaction · io · linux · media · memory ·
+network · overview · pipeline · power · runtime-correctness ·
+scroll-response · scrolling · smart · startup · teaching ·
+touch-tracking · multi-trace-result-comparison · verifier-misdiagnosis</code></pre>
+  <p>注意几个<strong>特殊场景</strong>:<code>overview</code>(总览兜底)、<code>general</code>(通用)、<code>smart</code>(智能场景重建,把混合 trace 切成场景区间)、<code>teaching</code>(教学模式)、<code>verifier-misdiagnosis</code>(校验器误诊规则,见第 6 课)。</p>
+  <p class="src">来源:<code>backend/strategies/*.strategy.md</code> 目录(已列全,共 21 个)。</p>
+
+  <h2>3. 一个场景策略的结构(以 scrolling 为例)</h2>
+  <p>每个 <code>.strategy.md</code> = <strong>YAML frontmatter(配置)+ markdown body(剧本正文)</strong>。frontmatter 三个关键字段:</p>
+  <pre><code>---
+scene: scrolling
+priority: 3
+effort: medium
+required_capabilities: [frame_rendering, cpu_scheduling]
+optional_capabilities: [binder_ipc, gpu, thermal_throttling, ...]
+keywords:                       # ★ sceneClassifier 用这些做关键词路由
+  - 滑动 · 卡顿 · 掉帧 · jank · scroll · fps · 列表 · fling · swipe ...
+
+final_report_contract:          # ★ 驱动第 7 课的质量门(报告必须含哪些段)
+  required_sections:
+    - id: root_cause_distribution
+      label: 全帧根因分布
+      pattern_groups: [['全帧根因分布','root[-\s]?cause distribution', ...]]
+    - id: representative_frames ...
+    - id: peak_and_semantic_metrics ...
+
+phase_hints:                    # ★ 阶段编排:agent 到这个阶段该做什么
+  - id: overview
+    keywords: ['概览','frame','统计']
+    constraints: '必须调用 scrolling_analysis 获取全帧统计。注意区分 buffer_stuffing...'
+    critical_tools: ['scrolling_analysis']
+  - id: root_cause_drill
+    critical: true              # 关键阶段
+    constraints: '对占比 >15% 且帧数 >3 的 reason_code,必须选最严重帧深钻...'
+    critical_tools: ['jank_frame_detail','frame_blocking_calls','blocking_chain_analysis','lookup_knowledge']
+  ...
+---
+(markdown body: 给 agent 看的详细剧本)</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/strategies/scrolling.strategy.md">backend/strategies/scrolling.strategy.md</a>(读过 frontmatter + 全部 phase_hints)。</p>
+
+  <h2>4. 三大字段的作用与协作</h2>
+  <table>
+    <tr><th>字段</th><th>作用</th><th>被谁用</th></tr>
+    <tr><td><code>keywords</code></td><td>用户问题里的词命中 → 路由到本场景</td><td>sceneClassifier(<strong>关键词路由,&lt;1ms</strong>)</td></tr>
+    <tr><td><code>phase_hints</code></td><td>该场景分几个阶段、每阶段必须调哪些 skill、约束</td><td>system prompt builder + agent 循环</td></tr>
+    <tr><td><code>final_report_contract</code></td><td>最终报告必须包含哪些段(及其匹配模式)</td><td>finalReportContractGate(第 7 课质量门)</td></tr>
+  </table>
+  <p>这三者闭环:<strong>keywords 决定"用哪个剧本" → phase_hints 决定"怎么演" → final_report_contract 决定"演完得交哪些作业"</strong>。</p>
+
+  <h2>5. 如何新增一个场景(实操步骤)</h2>
+  <p>假设你要加"直播推流卡顿"场景:</p>
+  <pre><code>① 复制最近的同类策略:cp backend/strategies/scrolling.strategy.md \
+                        backend/strategies/live-streaming.strategy.md
+
+② 改 frontmatter:
+   - scene: live-streaming
+   - keywords: 加 "直播/推流/编码/码率/帧率波动/直播卡顿/live/rtmp"
+   - required_capabilities: 按需加 media_codec / encoding
+   - phase_hints: 定义你的阶段(编码耗时?码率?网络抖动?),每阶段 critical_tools
+     指向已有 skill(如 media_codec_activity)或第 3 课新写的 skill
+   - final_report_contract: 定义报告必含段(如"编码耗时分布""码率/丢帧")
+
+③ 写 markdown body 剧本(给 agent 的领域指引)
+
+④ 校验 + 回归:
+   cd backend
+   npm run validate:strategies        # 校验 frontmatter + regex 编译
+   npm run validate:skills            # 如果也加了 skill
+   npm run test:scene-trace-regression # 6 条 canonical trace 回归</code></pre>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/.claude/rules/prompts.md">.claude/rules/prompts.md</a>、<a href="https://github.com/Gracker/SmartPerfetto#testing">README · Testing</a>、<code>backend/skills/docs/*.sop.md</code>(标准操作流程范本)。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能说出"给系统加一个新性能场景的全流程"——<strong>写一个 <code>&lt;scene&gt;.strategy.md</code>(keywords 路由 + phase_hints 编排 + final_report_contract 质量门),配必要的 skill,跑 validate + 回归</strong>。全程不写 TS(除非要新 skill 的执行逻辑,那也是 YAML)。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 用户问"为什么滑动掉帧",系统怎么知道用 scrolling 场景而不是 startup?</q>
+    <ol>
+      <li>用 LLM 做意图分类</li>
+      <li>sceneClassifier 用 scrolling.strategy.md 的 keywords("滑动/掉帧/jank"…)做关键词路由,命中即选</li>
+      <li>按 trace 文件名猜</li>
+      <li>随机选</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。sceneClassifier 是关键词路由(&lt;1ms),命中场景策略里的 keywords 就选该剧本。不用 LLM(快、确定、可测)。</div>
+    </details>
+
+    <q>2. <code>final_report_contract.required_sections</code> 是给谁用的?</q>
+    <ol>
+      <li>给前端渲染用</li>
+      <li>给 finalReportContractGate 做质量门——检查最终报告是否包含这些必需段落(按 pattern_groups 匹配)</li>
+      <li>给 sceneClassifier 路由用</li>
+      <li>给 verifier 回验 claim 用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。它驱动第 7 课的质量闸门:报告缺必需段 → scene_contract_incomplete → 标 partial。pattern_groups 是匹配正则组,过 validate:strategies 编译校验。</div>
+    </details>
+
+    <q>3. 新增一个场景后,为什么必须跑 <code>test:scene-trace-regression</code>?</q>
+    <ol>
+      <li>因为法律法规要求</li>
+      <li>因为场景策略/skill 改动可能影响其它场景的分析行为;6 条 canonical trace 回归保证没炸一片</li>
+      <li>为了性能测试</li>
+      <li>为了生成报告</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这是 CLAUDE.md 强制的"每改动必过回归"——6 条 canonical trace 覆盖主要场景,改一个策略/skill 后全跑,防止回归。声明式设计的好处之一就是"可单独回归"。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"我的场景很特殊,关键词会和别的场景冲突怎么办?"——priority 字段 + optional_capabilities 就是为此设计的,可以追问。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/strategies/scrolling.strategy.md">scrolling.strategy.md</a>(完整范本)</p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/scene-vendor-extension.html">场景新增 + 厂商 override 流程</a></p>
+  <div class="nav">
+    <a class="btn" href="0007-output-gate-delivery.html">← 第 7 课 输出闸门</a>
+    <a class="btn" href="0009-vendor-adaptation.html">第 9 课 厂商适配(荣耀)→</a>
+  </div>
+</article></body></html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · 数据形状(DataEnvelope / ConclusionContract / Claim)</title>
+<style>
+  body{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#1a1a1a;background:#eceff1;margin:0;padding:1.5rem 1rem 3rem;line-height:1.6}
+  .card{max-width:840px;margin:0 auto;background:#fff;padding:1.6rem 1.8rem;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 40px rgba(0,0,0,.06)}
+  h1{font-size:1.3rem;margin:.2rem 0 .8rem} h2{font-size:1.02rem;margin-top:1.2rem;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:.2rem}
+  pre{background:#0d1117;color:#e6edf3;padding:.8rem;border-radius:6px;overflow:auto;font-size:.72rem;line-height:1.5;font-family:Consolas,Menlo,monospace}
+  code{background:#eef2f7;padding:.1rem .3rem;border-radius:3px;color:#be185d;font-size:.82em;font-family:Consolas,Menlo,monospace}
+  table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.5rem 0} th,td{border:1px solid #e5e7eb;padding:.32rem .45rem;text-align:left} th{background:#f8f9fa}
+  .src{font-size:.78rem;color:#6b7280} .src a{color:#3b82f6;text-decoration:none}
+  .crumb{font-size:.78rem;color:#6b7280} .nav{margin-top:1.4rem;font-size:.8rem} .nav a{color:#3b82f6;text-decoration:none}
+  .ok{color:#16a34a;font-weight:600}
+</style></head><body><div class="card">
+  <div class="crumb">SmartPerfetto 学习课程 · 速查表(第 4-6 课配套)</div>
+  <h1>数据形状三件套:信封 / 结论契约 / 断言</h1>
+
+  <h2>① DataEnvelope —— 统一传输信封(第 4 课)</h2>
+  <pre>DataEnvelope {
+  meta:   { type, version, source, timestamp, skillId?, sessionId? }
+  data:   T                              // 实际数据(如 {columns, rows})
+  display:{ layer, format, title, columns?, highlights? }
+}
+  layer  = overview | list | session | deep     (L1→L4)
+  format = table | metric | chart | text | summary | timeline
+  ColumnDefinition { field, label, type, clickable?, clickAction?, format? }</pre>
+  <p><b>要点</b>:自描述——列定义随数据传,前端不再硬编码字段;新增字段零前端改动。时间双轨:展示用 ms,跳转用 ns(跳转依赖列即使隐藏也不能删)。</p>
+
+  <h2>② ConclusionContract —— 最终结果形态(第 5 课)</h2>
+  <pre>ConclusionContract {
+  schemaVersion: 'conclusion_contract_v1'
+  mode:          initial_report | focused_answer | need_input
+  conclusions:   [{ rank, statement, confidencePercent?, trigger? }]
+  clusters:      [{ cluster, frames?, percentage?, frameRefs? }]
+  evidenceChain: [{ conclusionId, text }]
+  claims?:       [ Claim ]                 // 可验证断言(核心)
+  uncertainties: string[]
+  nextSteps:     string[]                  // 优化建议
+  metadata?:     { confidencePercent?, rounds?, sceneId?, claimDerivation? }
+}</pre>
+
+  <h2>③ Claim —— 可验证断言(第 5/6 课)</h2>
+  <pre>Claim {
+  text:        "主线程被 binder 阻塞 18ms"
+  kind:        numeric | categorical | time_range | identity
+               | causal | comparison | inference | recommendation
+  references:  [ ClaimReference ]          // ★ 证据指针(必须能回溯)
+  supportLevel?: verified | partial | inference | unsupported   (模型自评,仅供参考)
+}
+ClaimReference {
+  evidenceRefId? / rowIndex? / rowSelector? / column? / value?
+  sourceToolCallId?      // 哪次工具调用产出
+  artifactId?            // Artifact Store 紧凑引用
+}</pre>
+  <table>
+    <tr><th>claimDerivation</th><th>含义</th></tr>
+    <tr><td><code>explicit_model_contract</code></td><td>模型按契约显式产出 claim</td></tr>
+    <tr><td><code>narrative_evidence_match</code></td><td>从最终叙述反推,匹配已捕获单元格(metadata 会标注)</td></tr>
+  </table>
+
+  <h2>supportLevel 判决来自哪里?</h2>
+  <p><span class="ok">不是模型自评</span>,而是第 6 课 <code>deterministicClaimVerifier</code> 用 trace 原始数据回验后的输出——"判官与被告分离"。</p>
+
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/docs/DATA_CONTRACT_DESIGN.md">DATA_CONTRACT_DESIGN.md</a> · <a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/src/agent/core/conclusionContract.ts">conclusionContract.ts</a></p>
+  <p class="nav"><a href="../lessons/0004-dataenvelope.html">回第 4 课</a> · <a href="../lessons/0005-conclusion-contract.html">第 5 课</a> · <a href="../lessons/0006-evidence-verification.html">第 6 课</a></p>
+</div></body></html>

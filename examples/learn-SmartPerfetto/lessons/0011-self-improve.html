@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 课 · 自我改进闭环 self-improve:四层架构</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .76rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 11 课 / 共 12 课 · Part D 进化与落地</div>
+  <h1>自我改进闭环 self-improve:四层架构</h1>
+
+  <div class="mission">
+    关联 Mission:这是 SmartPerfetto 区别于"一次性 agent"的地方——它能从每次分析里学习。这课讲它的四层架构和"按风险分层 + 永不让 LLM 越权写盘"的核心取舍。最高级也最值得理解的设计。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>复述 L1-L4 四层架构,以及它从 Hermes Agent 借鉴了什么、拒绝了什么。</li>
+      <li>讲清 <code>failureModeHash</code> 如何让三种学习产物共享同一"失败身份"。</li>
+      <li>解释 trust boundary(LLM 永不写文件/YAML)与三阶段 rollout(永不 auto-merge)。</li>
+    </ul>
+  </div>
+
+  <h2>1. 设计哲学:从 Hermes 借鉴,但按"数据管道"适配</h2>
+  <p>灵感来自 Hermes Agent 的三子系统(Memory / Skill / Nudge Engine),但 SmartPerfetto 做了关键适配——因为它的 skill 是<strong>SQL 查询(正确性敏感)</strong>,不是 Hermes 那种过程性 Markdown 指南。所以:</p>
+  <table>
+    <tr><th>Hermes 原则</th><th>SmartPerfetto 适配</th></tr>
+    <tr><td>后台 fork review agent</td><td>采纳:独立 Claude SDK query,<strong>永不 resume 主 session</strong></td></tr>
+    <tr><td>局部 patch + 安全扫描 + 回滚</td><td>采纳但提高门槛:<strong>必须 regression test 通过才落盘</strong></td></tr>
+    <tr><td>容量上限倒逼压缩</td><td>采纳:analysisPatternMemory 用 bucket 配额</td></tr>
+    <tr><td>改 SKILL.md(过程指南)</td><td><strong>拒绝</strong>:永不改 <code>.skill.yaml</code>,只用 <code>.notes.json</code> 侧车</td></tr>
+  </table>
+  <blockquote><strong>核心原则:按风险分层。</strong>低风险层闭合现有断链;高风险层必须先过 regression test + 人工 review。</blockquote>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/self-improving-design.md">docs/architecture/self-improving-design.md</a>(读过全文,v3.3,经 4 轮 review)。</p>
+
+  <h2>2. 四层架构</h2>
+  <pre><code>Trace 分析(claudeRuntime.analyze)→ analysis_completed 事件
+  │
+  ▼
+L1 · 闭合断链              analysisPatternMemory:正/负向 bucket、per-turn 状态机
+  │                         SQL error-fix pair 注入、token budget 裁剪链
+  ▼
+L2 · 后台 Review Agent     SQLite outbox(atomic lease + dedupe)
+  │                         独立 Claude SDK(不 resume 主 session)
+  │                         严格 JSON 输出(LLM 永不写文件)
+  │                         skill notes 侧车(.notes.json,不进 git)
+  ▼
+L3 · Strategy 自动 patch   双层指纹 + worktree 隔离 regression + PR(永不 auto-merge)
+  │                         active_canary 观察期(7天/5次)+ recurrence 自动 rollback
+  ▼
+L4 · Skill SQL 自动 patch   占位 stub(NOT_IMPLEMENTED_YET)——永久推迟,风险太高</code></pre>
+  <p>风险从 L1 到 L4 递增,护栏也递增。L4 明确不实施——因为 SQL 是正确性敏感的,自动改风险太高。</p>
+
+  <h2>3. 地基:failureModeHash——共享同一"失败身份"</h2>
+  <p>整个设计最重要的决定:<strong>三种学习产物共享同一个 <code>failureModeHash</code></strong>。</p>
+  <pre><code>enum FailureCategory {                    // LLM 只能从这个枚举选,不能发明新类
+  misdiagnosis_vsync_vrr, misdiagnosis_buffer_stuffing,
+  sql_missing_table, sql_missing_column, skill_empty_result,
+  tool_repeated_failure, phase_missing_deep_drill, unknown }
+
+computeFailureModeHash({ sceneType, archType, category, ... })  // 只用稳定枚举字段
+                                      // LLM 生成的文字字段不参与 hash(防漂移)</code></pre>
+  <table>
+    <tr><th>产物</th><th>存储</th><th>来源</th></tr>
+    <tr><td>NegativePatternEntry</td><td>analysis_negative_patterns.json</td><td>Claude runtime 失败 / feedback</td></tr>
+    <tr><td>LearnedMisdiagnosisPattern</td><td>learned_misdiagnosis_patterns.json</td><td>Verifier LLM 反馈</td></tr>
+    <tr><td>SkillNote</td><td>logs/skill_notes/&lt;skill&gt;.notes.json</td><td>后台 review agent</td></tr>
+  </table>
+  <p>好处:三种产物能识别"我们说的是同一个失败"——prompt 注入时按 hash 去重,同一 hash 只注入置信度最高的一条。<strong>hash 只用枚举字段,防 LLM 措辞漂移导致 hash 乱变。</strong></p>
+
+  <h2>4. Trust Boundary:LLM 永不越权写盘</h2>
+  <p>Review agent 是一次<strong>独立 Claude SDK query</strong>,不是 runtime 扩展。约束:</p>
+  <ul>
+    <li>独立 session ID(<strong>不</strong>resume 主 session)、不写 session_map、不暴露 Write tool、不通过 MCP 访问文件系统。</li>
+    <li>90s 超时、8 turn 上限、默认用 CLAUDE_LIGHT_MODEL(haiku)。</li>
+    <li><strong>唯一输出:符合 schema 的严格 JSON</strong>。Backend 做 schema 校验 + 枚举白名单 + contentScanner(6 类威胁) + 容量检查 + 原子写入。</li>
+    <li><strong>LLM 永不直接写 YAML</strong>:phase_hints 是 backend 从模板渲染的 deterministic YAML(同 input 永远同 output)。</li>
+  </ul>
+
+  <h2>5. 三阶段 rollout(默认全关,永不 auto-merge)</h2>
+  <table>
+    <tr><th>阶段</th><th>行为</th></tr>
+    <tr><td><strong>① Shadow mode</strong></td><td>REVIEW + WRITE 开、INJECT 关:review agent 跑 + 写 logs/,但 agent 看不到。人工抽查 note 质量(建议 1-2 周)</td></tr>
+    <tr><td><strong>② Curated 注入</strong></td><td>人工把高价值 note <code>promote</code> 进 git baseline,再开 INJECT,让 agent 实际受益</td></tr>
+    <tr><td><strong>③ Auto-patch</strong></td><td>review agent 提议 phase_hints 改动 → worktree 隔离 regression → <strong>生成 PR,但永远不自动 merge</strong></td></tr>
+  </table>
+  <p>L3 还有 <strong>active_canary 观察期</strong>(7 天或 5 次 full-path):PR merge ≠ 问题真修好;观察期内同 failureModeHash 复发 → 自动 rollback 到旧权重(false-fix 不会永久压低有效 pattern)。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/self-improving-design.md">self-improving-design.md §1-§22</a>(含状态机、token budget、环境变量、12 个交付 commit 清单)。源码:<code>agentv3/selfImprove/</code>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能用一句话概括 self-improve 的精髓——<strong>按风险分四层(L1 闭合断链 / L2 后台 review / L3 自动 patch / L4 不做),用 failureModeHash 统一失败身份,LLM 永不越权写盘只产 JSON,三阶段 rollout 且永不 auto-merge</strong>。
+    它把"让系统自我进化"和"不让 LLM 搞破坏"这对矛盾,用风险分层漂亮地解了。
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. 为什么三种学习产物(负向 pattern / 误诊 / skill note)要共享一个 failureModeHash?</q>
+    <ol>
+      <li>为了省存储</li>
+      <li>让它们能识别"说的是同一个失败",prompt 注入时按 hash 去重,只注入置信度最高的一条</li>
+      <li>为了排序好看</li>
+      <li>因为数据库主键要求</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。设计文档明说这是"最重要的决定"。共享 hash 让 cross-artifact 去重成为可能;且 hash 只用稳定枚举字段(防 LLM 措辞漂移)。</div>
+    </details>
+
+    <q>2. review agent 发现一个改进点想改 strategy 的 phase_hints,它会怎么做?</q>
+    <ol>
+      <li>直接改 .strategy.md 文件</li>
+      <li>只产严格 JSON 提案;backend 从模板渲染 deterministic YAML → worktree 隔离 regression → 生成 PR(人工 merge,且 LLM 永不写 YAML)</li>
+      <li>调用 Write 工具改文件</li>
+      <li>改 .skill.yaml</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。LLM 永不写文件/YAML,只产 JSON;backend 渲染 + 校验 + worktree 隔离 regression + PR。设计明确拒绝改 .skill.yaml(只用 .notes.json 侧车),永不 auto-merge。</div>
+    </details>
+
+    <q>3. L3 自动 patch 的 PR 已经 merge 了,但观察期内同一个失败又复发,会怎样?</q>
+    <ol>
+      <li>无视,既然 merge 了就生效</li>
+      <li>recurrence detection 触发:supersede marker → failed,旧负向 pattern 权重恢复 ×1.0,自动 rollback,告警人工 review</li>
+      <li>重新 merge 一次</li>
+      <li>删除旧 pattern</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这是 active_canary 观察期的意义:"PR merge ≠ 问题真修好"。复发 → false-fix 被识别,自动 rollback 防止它永久压低有效 pattern。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"我自己做要不要上 self-improve?"——第 12 课会给结论:它是后期才加的能力,初期可不上,但 L1(失败 pattern 注入)性价比最高。</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/self-improving-design.md">self-improving-design.md</a></p>
+  <p><b>🔖 配套速查表:</b><a class="src" href="../reference/self-improve-layers.html">self-improve 四层速查</a></p>
+  <div class="nav">
+    <a class="btn" href="0010-knowledge-code-aware.html">← 第 10 课 知识库+code-aware</a>
+    <a class="btn" href="0012-build-similar-skeleton.html">第 12 课 参考实现骨架 →</a>
+  </div>
+</article></body></html>

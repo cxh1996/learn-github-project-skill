@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · 场景新增 + 厂商 override 流程</title>
+<style>
+  body{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#1a1a1a;background:#eceff1;margin:0;padding:1.5rem 1rem 3rem;line-height:1.6}
+  .card{max-width:840px;margin:0 auto;background:#fff;padding:1.6rem 1.8rem;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 40px rgba(0,0,0,.06)}
+  h1{font-size:1.3rem;margin:.2rem 0 .8rem} h2{font-size:1.02rem;margin-top:1.2rem;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:.2rem}
+  pre{background:#0d1117;color:#e6edf3;padding:.8rem;border-radius:6px;overflow:auto;font-size:.72rem;line-height:1.5;font-family:Consolas,Menlo,monospace}
+  code{background:#eef2f7;padding:.1rem .3rem;border-radius:3px;color:#be185d;font-size:.82em;font-family:Consolas,Menlo,monospace}
+  table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.5rem 0} th,td{border:1px solid #e5e7eb;padding:.32rem .45rem;text-align:left} th{background:#f8f9fa}
+  .src{font-size:.78rem;color:#6b7280} .src a{color:#3b82f6;text-decoration:none}
+  .crumb{font-size:.78rem;color:#6b7280} .nav{margin-top:1.4rem;font-size:.8rem} .nav a{color:#3b82f6;text-decoration:none}
+</style></head><body><div class="card">
+  <div class="crumb">SmartPerfetto 学习课程 · 速查表(第 3/8/9 课配套)</div>
+  <h1>扩展机制:新增场景 + 厂商 override</h1>
+
+  <h2>① 新增一个场景(第 8 课)</h2>
+  <pre>cp strategies/scrolling.strategy.md strategies/&lt;my-scene&gt;.strategy.md
+改 frontmatter:
+  scene: my-scene
+  keywords: [...]            # sceneClassifier 用这些做关键词路由
+  phase_hints: [...]         # 阶段编排:每阶段 critical_tools 指向 skill
+  final_report_contract:     # 驱动质量门(报告必含段 + pattern_groups)
+校验回归:
+  npm run validate:strategies
+  npm run test:scene-trace-regression</pre>
+  <p><b>三字段闭环</b>:keywords 决定"用哪个剧本" → phase_hints 决定"怎么演" → final_report_contract 决定"演完交哪些作业"。</p>
+
+  <h2>当前 21 个场景</h2>
+  <p><code>anr · game · general · interaction · io · linux · media · memory · network · overview · pipeline · power · runtime-correctness · scroll-response · scrolling · smart · startup · teaching · touch-tracking · multi-trace-result-comparison · verifier-misdiagnosis</code></p>
+
+  <h2>② 给厂商加 override(第 9 课)</h2>
+  <pre>cp skills/_template/vendor_override_template.yaml \
+   skills/vendors/&lt;oem&gt;/&lt;scene&gt;.override.yaml
+extends: composite/&lt;scene&gt;_analysis          # 必须指向已注册 skill
+vendor_detection.signatures: [...]            # 该厂商 trace 特征 tag + confidence
+additional_steps: [...]                       # ≥1,厂商专属 SQL
+thresholds_override: [...]                    # 厂商专属阈值
+additional_diagnostics: [...]                 # 厂商专属诊断
+npm run validate:skills  # Lint rule 5 + 结构校验</pre>
+
+  <h2>厂商 override 运行时合同</h2>
+  <pre>SkillRegistry.loadVendorOverrides()  → 按 extends 索引
+claudeRuntime.detectVendor()         → 探测 trace 厂商 → 缓存
+claudeMcpServer(invoke_skill)        → 命中则挂 vendorOverrideHint(把 additional_steps 推给 agent)
+守卫:空 additional_steps 静默跳过(别加空文件)</pre>
+
+  <h2>荣耀速查(案例)</h2>
+  <table>
+    <tr><th>项</th><th>值</th></tr>
+    <tr><td>系统</td><td>MagicOS</td></tr>
+    <tr><td>优化引擎</td><td>TurboX / GPUTurbo / LinkTurbo</td></tr>
+    <tr><td>专属 Trace tag</td><td><code>MagicOS.* · TurboX.* · GPUTurbo · LinkTurbo · Honor.* · Magic*</code></td></tr>
+    <tr><td>冷启动阈值(ms)</td><td>excellent &lt;420 / good 420-850 / warning 850-1400 / critical &gt;1400</td></tr>
+  </table>
+  <p>8 厂商:<code>pixel · qualcomm · mtk · samsung · honor · oppo · vivo · xiaomi</code></p>
+
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/strategies/scrolling.strategy.md">scrolling.strategy.md</a> · <a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/skills/vendors/honor/startup.override.yaml">honor override</a> · <a href="https://github.com/Gracker/SmartPerfetto/blob/main/backend/skills/_template/vendor_override_template.yaml">vendor 模板</a></p>
+  <p class="nav"><a href="../lessons/0008-scene-system.html">第 8 课</a> · <a href="../lessons/0009-vendor-adaptation.html">第 9 课</a></p>
+</div></body></html>

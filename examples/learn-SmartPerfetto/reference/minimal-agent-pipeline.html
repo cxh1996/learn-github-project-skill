@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · 最小 agent 分析系统骨架</title>
+<style>
+  body{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#1a1a1a;background:#eceff1;margin:0;padding:1.5rem 1rem 3rem;line-height:1.6}
+  .card{max-width:840px;margin:0 auto;background:#fff;padding:1.6rem 1.8rem;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 40px rgba(0,0,0,.06)}
+  h1{font-size:1.3rem;margin:.2rem 0 .8rem} h2{font-size:1.02rem;margin-top:1.2rem;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:.2rem}
+  pre{background:#0d1117;color:#e6edf3;padding:.8rem;border-radius:6px;overflow:auto;font-size:.72rem;line-height:1.55;font-family:Consolas,Menlo,monospace}
+  code{background:#eef2f7;padding:.1rem .3rem;border-radius:3px;color:#be185d;font-size:.82em;font-family:Consolas,Menlo,monospace}
+  .src{font-size:.78rem;color:#6b7280} .src a{color:#3b82f6;text-decoration:none}
+  .crumb{font-size:.78rem;color:#6b7280} .nav{margin-top:1.4rem;font-size:.8rem} .nav a{color:#3b82f6;text-decoration:none}
+</style></head><body><div class="card">
+  <div class="crumb">SmartPerfetto 学习课程 · 速查表(第 12 课配套)</div>
+  <h1>最小 agent 分析系统骨架</h1>
+  <pre>用户问题 + 数据(trace/日志/指标)
+   │
+   ▼
+【编排层】IOrchestrator 合约 + 单一工具源(McpToolRegistry)     ← L2
+   │   (先单 runtime;留接口日后多 SDK)
+   ▼
+【知识层】声明式分析单元(YAML skill:查询+解读)                ← L3
+   │   + 场景剧本(strategy:keywords 路由 + 阶段编排)        ← L8
+   │   + 厂商/环境特化(override,可选)                       ← L9
+   ▼
+【产出层】统一数据信封(meta/data/display,自描述)             ← L4
+   ▼
+【结论层】结构化结论契约(结论+聚类+Claim+证据引用)            ← L5
+   ▼
+【可信层】确定性回验 + 有限反思重试(Claim supportLevel)       ← L6
+   ▼
+【交付层】质量闸门 + 多出口(报告/快照/聊天,分开表面)        ← L7
+   │
+   ▼ (可选,后期)
+【进化层】self-improve L1(失败 pattern 注入,性价比最高)      ← L11
+【深化层】知识库 RAG + code-aware(差分修复,杀手锏)          ← L10</pre>
+
+  <h2>建议落地顺序</h2>
+  <pre>MVP(问题→可信结论):
+  1. 编排合约 + 单 runtime + 工具注册表              ← L2
+  2. 3-5 个声明式分析单元 + 一个场景剧本             ← L3, L8
+  3. 数据信封 + 简版结论契约(结论+Claim+证据引用)   ← L4, L5
+  4. 确定性回验(哪怕只回验数值 Claim)+ 质量闸门     ← L6, L7
+  5. 一份 HTML 报告出口                              ← L7
+增强:
+  6. 场景/厂商扩展 + 更多 skill                      ← L8, L9
+  7. self-improve L1                                 ← L11(性价比最高)
+  8. RAG 知识库                                      ← L10
+  9. code-aware 符号反查 + 三态 diff                 ← L10(杀手锏)
+ 10. 多 runtime / self-improve L2-L3                 ← L2, L11(最后)</pre>
+
+  <h2>三条贯穿原则</h2>
+  <p>① <b>判官与被告分离</b>:agent 产出结论,确定性回验+数据对质判真假。<br>
+     ② <b>诚实降级优于硬凑</b>:证据不足标 partial/unverified,不假装全知。<br>
+     ③ <b>内容与机制分离</b>:分析逻辑/场景/厂商/误诊规则都是"内容",不硬编码。</p>
+
+  <p class="src">综合各课 · <a href="https://github.com/Gracker/SmartPerfetto/blob/main/CLAUDE.md">CLAUDE.md</a> · <a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a></p>
+  <p class="nav"><a href="../lessons/0012-build-similar-skeleton.html">← 回第 12 课</a> · <a href="build-vs-skip-checklist.html">取舍清单 →</a></p>
+</div></body></html>

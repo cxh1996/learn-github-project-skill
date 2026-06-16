@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · Agent 编排设计:runtime-agnostic 的大脑</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb; --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif; color: var(--ink); background:#eceff1; margin:0; padding: 2rem 1rem 5rem; line-height: 1.7; }
+  article { max-width: 760px; margin: 0 auto; background: var(--paper); padding: 2.5rem 3rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06); }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem; border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; } h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px; overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px; padding: .8rem 1.1rem; margin: 1rem 0; } .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); } .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  blockquote { border-left:3px solid var(--accent); margin:1rem 0; padding:.2rem 0 .2rem 1rem; color:#374151; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; } .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px; padding: .6rem .9rem; margin: .7rem 0; } summary { cursor: pointer; font-weight: 600; font-size: .9rem; } details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); } a.btn { color: var(--accent); text-decoration: none; }
+  table { border-collapse: collapse; width:100%; font-size:.88rem; margin:1rem 0; } th,td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; } th { background:var(--soft); }
+</style>
+</head>
+<body><article>
+
+  <div class="crumb">SmartPerfetto(internals) · 第 2 课 / 共 12 课 · Part A 架构骨架</div>
+  <h1>Agent 编排设计:runtime-agnostic 的大脑</h1>
+
+  <div class="mission">
+    关联 Mission:你要复刻一个类似项目,先复刻"大脑"。这课讲 SmartPerfetto 如何用 <code>IOrchestrator</code> 合约把
+    "模型 SDK"与"分析能力"分层,让 4 个 runtime 共用同一套工具与产品合约——这是最该抄的架构决策。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>解释为什么把"模型 SDK"和"分析能力"分层,<code>IOrchestrator</code> 合约是如何做到的。</li>
+      <li>说清 <code>McpToolRegistry</code> 为什么是工具的"单一事实源",以及 Claude/OpenAI 两个 runtime 如何复用同一份 descriptor。</li>
+      <li>复述一次分析的 agent 循环(scene 分类 → 动态 system prompt → SDK+MCP → verifier),以及 fast/full/auto 三模式。</li>
+    </ul>
+  </div>
+
+  <h2>1. 核心决策:把 SDK 和分析能力分层</h2>
+  <p>直觉做法是"业务代码直接调 Claude SDK"。SmartPerfetto 偏不。它让<strong>会话层(HTTP/CLI)只依赖一个统一的
+  <code>IOrchestrator</code> 合约</strong>,真正的 runtime 由 Provider 或 env 决定:</p>
+  <pre><code>POST /api/agent/v1/analyze
+  → AgentAnalyzeSessionService.prepareSession()
+  → createAgentOrchestrator()          ← runtime factory
+  → ClaudeRuntime | OpenAIRuntime | PiAgentCoreRuntime | OpenCodeRuntime
+      .analyze()</code></pre>
+  <p>关键:四个 runtime 都把输出<strong>归一化成同一组 SSE 事件、AnalysisResult、HTML 报告</strong>。换 SDK 不换分析能力。</p>
+
+  <h3>Runtime 选择优先级(从高到低)</h3>
+  <ol>
+    <li>请求体/会话里的 <code>providerId</code></li>
+    <li>Provider Manager 当前 active provider</li>
+    <li>env <code>SMARTPERFETTO_AGENT_RUNTIME</code></li>
+    <li>默认 <code>claude-agent-sdk</code></li>
+  </ol>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · 入口 + 运行时选择</a></p>
+
+  <table>
+    <tr><th>Runtime</th><th>SDK</th><th>典型 provider</th></tr>
+    <tr><td><code>claude-agent-sdk</code></td><td>Claude Agent SDK</td><td>Anthropic / Bedrock / Vertex / DeepSeek / 兼容网关(默认)</td></tr>
+    <tr><td><code>openai-agents-sdk</code></td><td>OpenAI Agents SDK</td><td>OpenAI / Ollama / 兼容网关</td></tr>
+    <tr><td><code>pi-agent-core</code></td><td>Pi Agent Core</td><td>custom only</td></tr>
+    <tr><td><code>opencode</code></td><td>OpenCode server/SDK</td><td>custom only</td></tr>
+  </table>
+
+  <h2>2. 单一工具源:McpToolRegistry</h2>
+  <p>这是分层能成立的<strong>支柱</strong>。SmartPerfetto 的分析能力(execute_sql / invoke_skill / lookup_knowledge …)只定义<strong>一次</strong>,
+  放在 <code>McpToolRegistry</code>。两个 runtime 用不同方式消费它:</p>
+  <pre><code>McpToolRegistry(单一事实源: descriptor + exposure level + allowlist)
+        │
+   ┌────┴─────────────────────┐
+   ▼                          ▼
+Claude runtime            OpenAI runtime
+→ 当作 in-process        → 把同一份 descriptor
+  MCP server 暴露           适配成 OpenAI function tool
+(工具名带 mcp__smartperfetto__* 前缀,便于 SSE/日志/报告复用语义)</code></pre>
+  <p>好处:工具逻辑<strong>不复制</strong>。OpenAI runtime 不会另写一套 <code>execute_sql</code>,而是读同一份注册表适配。
+  这就是为什么换 runtime 不换分析能力。工具面还<strong>按 request scope 生成</strong>:quick/full、artifact store、codebase 权限、referenceTraceId、comparison 上下文都会影响本次可见工具。</p>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · 工具层 + 关键文件表</a>。
+     源码:<code>agentv3/claudeMcpServer.ts</code>、<code>agentv3/mcpToolRegistry.ts</code>、<code>agentOpenAI/openAiToolAdapter.ts</code>。</p>
+
+  <h2>3. Agent 循环:一次 analyze() 内部发生了什么</h2>
+  <p>以 ClaudeRuntime 为例(其它 runtime 走同一产品合约,机制不同):</p>
+  <pre><code>analyze(query, trace)
+  ① Scene Classifier      按 query 关键词路由 → scene(如 scrolling)&lt;1ms
+  ② System Prompt Builder  按 scene + 运行时读到的 phase_hints 拼动态 system prompt
+  ③ Agent SDK 主循环       反复调 MCP 工具(execute_sql/invoke_skill/...)
+                            ├─ 每次工具调用 → 产 DataEnvelope → 经 SSE Bridge 推前端
+                            └─ submit_plan / submit_hypothesis 声明计划与假设
+  ④ Verifier(4 层)        校验证据闭环;不达标触发最多 2 次反思重试(见第 6 课)
+  ⑤ 归一化输出             runtime result → agentResultNormalizer → 报告/快照/CLI(见第 7 课)</code></pre>
+
+  <h3>分析模式 fast / full / auto</h3>
+  <table>
+    <tr><th>模式</th><th>行为</th></tr>
+    <tr><td><code>fast</code></td><td>轻量 system prompt + 核心证据工具子集 + 各 runtime 的 quick 预算</td></tr>
+    <tr><td><code>full</code></td><td>完整工具 + plan gate + notes + artifact + 质量门</td></tr>
+    <tr><td><code>auto</code></td><td>规则/轻量分类器路由;判断不了走 full</td></tr>
+  </table>
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md · 分析模式</a>。
+     源码入口:<code>agentRuntime/runtimeSelection.ts</code>、<code>runtimeRegistry.ts</code>、<code>agentv3/claudeRuntime.ts</code>、<code>agentv3/sceneClassifier.ts</code>。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你能用一句话回答"为什么 SmartPerfetto 能换 LLM 不换分析能力"——
+    <strong>因为会话层只依赖 <code>IOrchestrator</code> 合约,工具只定义在 <code>McpToolRegistry</code> 一处,各 runtime 只是"消费方式"不同。</strong>
+  </div>
+
+  <hr>
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <q>1. OpenAI runtime 要用 <code>execute_sql</code> 工具,它会怎么做?</q>
+    <ol>
+      <li>照着 Claude runtime 的实现,自己重写一份 OpenAI 版 execute_sql</li>
+      <li>读同一份 McpToolRegistry 的 descriptor,适配成 OpenAI function tool</li>
+      <li>通过 HTTP 调 Claude runtime 来代执行</li>
+      <li>把 SQL 发给前端执行</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>McpToolRegistry</code> 是单一事实源;OpenAI runtime 读同一份 descriptor 适配成 function tool,工具名保留 <code>mcp__smartperfetto__*</code> 前缀。
+      A 错(那会导致逻辑复制、漂移);C 错(两个 runtime 独立运行,不互调);D 错。</div>
+    </details>
+
+    <q>2. <code>auto</code> 分析模式在判断不了复杂度时,会走哪条路?</q>
+    <ol>
+      <li>直接报错让用户重试</li>
+      <li>走完整分析(full),宁多勿少</li>
+      <li>强制走 fast 省成本</li>
+      <li>随机选 fast 或 full</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>auto</code> 用规则/轻量分类器路由,"判断不了就走完整分析"——这是为正确性兜底的设计取舍。</div>
+    </details>
+
+    <q>3. 假设你把分析能力直接硬编码在某个 runtime 的业务代码里(绕过 McpToolRegistry),换到另一个 runtime 时会发生什么?</q>
+    <ol>
+      <li>完全没问题,各 runtime 独立</li>
+      <li>另一个 runtime 拿不到这些能力,产品合约破裂(输出不再归一化),也违背了分层设计</li>
+      <li>系统会自动迁移代码</li>
+      <li>只会影响性能,不影响功能</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这正是"单一工具源"存在的理由:能力一旦绕过注册表绑死某个 runtime,就破坏了"换 SDK 不换分析能力"的合约,也让 SSE/日志/报告语义对不齐。</div>
+    </details>
+  </div>
+
+  <div class="ask">💬 <b>有不清楚的就直接问我</b>。比如:"如果我只用一个 LLM,这套分层是不是过度设计?"(答案:可以简化,但留好接口。)</div>
+
+  <hr>
+  <p><b>📚 推荐首要资料:</b><a class="src" href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a></p>
+  <div class="nav">
+    <a class="btn" href="0001-system-overview.html">← 第 1 课 系统全景</a>
+    <a class="btn" href="0003-skill-system-design.html">第 3 课 Skill 系统设计 →</a>
+  </div>
+</article></body></html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · 全景架构 + 请求生命周期</title>
+<style>
+  body{font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif;color:#1a1a1a;background:#eceff1;margin:0;padding:1.5rem 1rem 3rem;line-height:1.6}
+  .card{max-width:820px;margin:0 auto;background:#fff;padding:1.6rem 1.8rem;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 40px rgba(0,0,0,.06)}
+  h1{font-size:1.3rem;margin:.2rem 0 .8rem} h2{font-size:1.02rem;margin-top:1.2rem;color:#374151;border-bottom:1px solid #e5e7eb;padding-bottom:.2rem}
+  pre{background:#0d1117;color:#e6edf3;padding:.8rem;border-radius:6px;overflow:auto;font-size:.72rem;line-height:1.5;font-family:Consolas,Menlo,monospace}
+  code{background:#eef2f7;padding:.1rem .3rem;border-radius:3px;color:#be185d;font-size:.82em;font-family:Consolas,Menlo,monospace}
+  table{border-collapse:collapse;width:100%;font-size:.82rem;margin:.5rem 0} th,td{border:1px solid #e5e7eb;padding:.3rem .45rem;text-align:left} th{background:#f8f9fa}
+  .src{font-size:.78rem;color:#6b7280} .src a{color:#3b82f6;text-decoration:none}
+  .crumb{font-size:.78rem;color:#6b7280} .nav{margin-top:1.4rem;font-size:.8rem}
+  .nav a{color:#3b82f6;text-decoration:none}
+</style></head><body><div class="card">
+  <div class="crumb">SmartPerfetto 学习课程 · 速查表(第 1 课配套)</div>
+  <h1>全景架构 + 一次分析请求的生命周期</h1>
+
+  <h2>三层架构</h2>
+  <pre>┌─────────────────────────────────────────────────────────┐
+│ Frontend · Perfetto UI @ :10000  (插件: AIAssistant)   │
+└──────────────────────────┬──────────────────────────────┘
+                           │ SSE / HTTP
+┌──────────────────────────▼──────────────────────────────┐
+│ Backend · Express @ :3000                               │
+│  agentv3 Runtime: ClaudeRuntime → MCP Server(20工具)   │
+│   Scene Classifier · System Prompt · SSE Bridge         │
+│   Verifier(4层)+ Reflection Retry                      │
+│  Skill Engine(146 YAML) · RAG/code-aware · routes     │
+└──────────────────────────┬──────────────────────────────┘
+                           │ HTTP RPC(端口池 9100–9900)
+┌──────────────────────────▼──────────────────────────────┐
+│ trace_processor_shell(每 trace 一个进程,内存跑 SQL)   │
+└─────────────────────────────────────────────────────────┘</pre>
+
+  <h2>一次分析请求的生命周期</h2>
+  <pre>① POST /api/agent/v1/analyze
+   → prepareSession() → createAgentOrchestrator()(选 runtime)
+② ClaudeRuntime.analyze()
+   Scene Classifier(关键词路由) → System Prompt(动态)
+   → Agent SDK 循环(调 MCP 工具:execute_sql / invoke_skill / lookup_knowledge …)
+③ 每步经 SSE Bridge 推前端(8 类事件)
+④ Verifier 4 层校验 + ≤2 反思重试
+⑤ 归一化:agentResultNormalizer → finalReportContractGate
+   → 证据/claim 校验 → HTML 报告 / CLI / 快照 → 前端投影
+⑥ analysis_completed(终态)</pre>
+
+  <h2>SSE 8 类事件</h2>
+  <table>
+    <tr><th>事件</th><th>含义</th></tr>
+    <tr><td><code>progress</code></td><td>阶段变化</td></tr>
+    <tr><td><code>thought</code></td><td>中间推理/阶段提示</td></tr>
+    <tr><td><code>agent_task_dispatched</code></td><td>工具调用开始</td></tr>
+    <tr><td><code>agent_response</code></td><td>工具结果返回</td></tr>
+    <tr><td><code>answer_token</code></td><td>最终答案 token 流</td></tr>
+    <tr><td><code>conclusion</code></td><td>结论已到达</td></tr>
+    <tr><td><code>analysis_completed</code></td><td>终态:报告已生成</td></tr>
+    <tr><td><code>error</code></td><td>错误</td></tr>
+  </table>
+
+  <h2>一句话决策</h2>
+  <p>把<b>「模型 SDK」</b>与<b>「分析能力」</b>分层:会话层只依赖 <code>IOrchestrator</code> 合约,工具只在 <code>McpToolRegistry</code> 定义一次 → 4 个 runtime 输出归一化成同一组 SSE/AnalysisResult/HTML,换 provider 不换分析能力。</p>
+
+  <p class="src">来源:<a href="https://github.com/Gracker/SmartPerfetto#architecture">README·Architecture</a> · <a href="https://github.com/Gracker/SmartPerfetto/blob/main/docs/architecture/agent-runtime.md">agent-runtime.md</a></p>
+  <p class="nav"><a href="../lessons/0001-system-overview.html">← 回第 1 课</a> · <a href="source-map.html">源码地图 →</a></p>
+</div></body></html>
