@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 可寻址动画:GSAP timeline → window.__timelines + catalog 块</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Hyperframes(use 模式) · 第 3 课 / 共 4 课</div>
+  <h1>可寻址动画:GSAP timeline → window.__timelines + catalog 块</h1>
+
+  <div class="mission">
+    关联 Mission:这是确定性渲染最关键的一环——动画必须「可逐帧 seek」。这节课的目标——用 GSAP <code>paused:true</code> timeline 注册到 <code>window.__timelines</code>,理解为什么 seekable 是确定性渲染的关键,并用 <code>npx hyperframes add</code> 装 catalog 块。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>写一个 GSAP <code>paused:true</code> timeline 并注册到 <code>window.__timelines[composition-id]</code>。</li>
+      <li>说清为什么 wall-clock 计时的动画会让逐帧渲染出错。</li>
+      <li>用 <code>npx hyperframes add &lt;block&gt;</code> 装一个现成的 catalog 块。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么动画必须「可寻址(seekable)」</h2>
+  <p>第 1 课讲过:确定性渲染 = headless Chrome <b>逐帧 seek</b> + FFmpeg 编码。「逐帧 seek」的意思是:渲染器会要求时间轴「跳到第 2.33 秒那个精确状态」,然后截图。</p>
+  <p>如果你的动画是按 <b>wall-clock</b>(<code>setTimeout</code> / <code>performance.now</code>)驱动的,那它只能在「从 0 开始实时播放」时才正确——一旦被强制跳到中间某帧,状态就乱了。所以 Hyperframes 要求动画<b>可 seek</b>:给定任意时刻,都能立刻呈现该时刻的精确状态。</p>
+  <p class="src">来源:调研 JSON <code>gotchas</code> · <code>htmlOutputMechanism</code></p>
+
+  <h2>2. 标准做法:GSAP paused timeline</h2>
+  <p>Hyperframes 官方推荐用 GSAP timeline,且<b>必须</b>带 <code>paused: true</code>(不自动播放,等渲染器 seek),然后注册到全局 <code>window.__timelines</code>:</p>
+  <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const tl = gsap.timeline({ paused: true });          // 关键:paused
+  tl.from("#title", { opacity: 0, y: 40, duration: 0.8 }, 1);  // 从第 1 秒起,淡入+上移
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines.launch = tl;                       // key = composition-id
+&lt;/script&gt;</code></pre>
+  <p>两个关键点:</p>
+  <ul>
+    <li><code>paused: true</code> —— 不让 timeline 自动跑,改由渲染器驱动 seek。</li>
+    <li><code>window.__timelines[&lt;composition-id&gt;] = tl</code> —— 这个 key <b>必须</b>和根元素的 <code>data-composition-id</code> 一致(这里是 <code>launch</code>),渲染器才能找到它。</li>
+  </ul>
+  <p class="src">来源:调研 JSON <code>minimalExample</code> · <code>keySyntaxOrApis</code></p>
+
+  <h2>3. 支持的其他可寻址动画方式</h2>
+  <p>GSAP 不是唯一选择。只要是「给定时刻能给出确定状态」的动画,都行。Hyperframes 还支持:</p>
+  <ul>
+    <li>CSS 动画 / <b>WAAPI</b>(Web Animations API)</li>
+    <li><b>Lottie</b>(JSON 动画)</li>
+    <li><b>Three.js</b>(3D 场景)</li>
+    <li><b>Anime.js</b></li>
+    <li>自定义 <b>frame adapter</b>(自己实现逐帧状态)</li>
+  </ul>
+  <p class="src">来源:调研 JSON <code>keySyntaxOrApis</code> · <code>htmlOutputMechanism</code></p>
+
+  <h2>4. catalog 块:拿来即用的动画片段</h2>
+  <p>不想手写动画?Hyperframes 提供一个 catalog,装一个块就得到一段现成可寻址动画:</p>
+  <pre><code>npx hyperframes add data-chart        # 图表动画块
+npx hyperframes add flash-through-white   # 白闪转场
+npx hyperframes add instagram-follow      # Instagram 关注 overlay</code></pre>
+  <p>catalog 覆盖的类型:转场 / overlay / 字幕 / 图表 / 地图 / 特效。浏览全部在 <a href="https://hyperframes.heygen.com/catalog/blocks/data-chart">hyperframes.heygen.com/catalog</a>。</p>
+  <div class="win" style="background:#fffbeb;border-color:#fde68a;">
+    <b>⚠️ 许可提醒:</b>catalog 缩略图 © HeyGen,但<b>框架本身</b>是 Apache-2.0。商用前确认块的来源。
+  </div>
+  <p class="src">来源:调研 JSON <code>keySyntaxOrApis</code> · <code>gotchas</code> · <a href="https://hyperframes.heygen.com/catalog/blocks/data-chart">catalog · data-chart</a></p>
+
+  <h2>5. 三段式心法(抽取模板时要记住)</h2>
+  <p>把 Hyperframes 的可寻址动画纪律浓缩成一句:<b>「timeline 要 paused,key 要对得上 composition-id,驱动权交给渲染器」</b>。第 4 课抽取模板时,这三条就是骨架的硬性要求。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>给第 2 课的标题 <code>#title</code> 接上一个 GSAP paused timeline(淡入 + 上移),<code>preview</code> 看到入场动画;然后 <code>npx hyperframes add data-chart</code> 装一个图表块,看看它如何作为可寻址片段插进 composition。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 在 Hyperframes 里写 GSAP timeline,哪个设置是<b>必须</b>的、不能省?</q>
+    <ol>
+      <li><code>repeat: -1</code>(无限循环)</li>
+      <li><code>paused: true</code>(不自动播放,交给渲染器 seek)</li>
+      <li><code>defaults: { ease: "none" }</code>(禁用缓动)</li>
+      <li><code>autoSleep: true</code>(自动休眠)</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>paused: true</code> 是硬性要求——不自动播放,由渲染器逐帧 seek 驱动。A/C/D 都不是必须的,且 <code>autoSleep</code> 是编的。</div>
+    </details>
+
+    <q>2. GSAP timeline 应该注册到哪个全局对象、key 用什么?</q>
+    <ol>
+      <li><code>window.__animations</code>,key 用 clip 的 id</li>
+      <li><code>document.timelines</code>,key 用轨道编号</li>
+      <li><code>window.__timelines</code>,key 用根元素的 <code>data-composition-id</code></li>
+      <li><code>globalThis.gsapQueue</code>,key 用文件名</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。注册到 <code>window.__timelines[&lt;composition-id&gt;]</code>,且 key 必须与根元素的 <code>data-composition-id</code> 一致,渲染器才能按 id 找到对应 timeline。</div>
+    </details>
+
+    <q>3. 为什么不能用 <code>setTimeout</code> / <code>performance.now</code>(wall-clock)驱动动画?</q>
+    <ol>
+      <li>因为浏览器会节流 setTimeout,画面会卡</li>
+      <li>因为 wall-clock 动画只能「实时播放」才正确,逐帧 seek 到中间帧时状态会乱</li>
+      <li>因为 wall-clock 不支持音频同步</li>
+      <li>因为 wall-clock 编码出来的 MP4 体积更大</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。确定性渲染要「跳到任意时刻得到该时刻精确状态」,wall-clock 动画依赖实时流逝,被强制 seek 时状态不可复现,逐帧渲染会错乱。其余选项都不是根本原因。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「我已经用 CSS <code>@keyframes</code> 写好了动画,算不算可寻址?要怎么接进 Hyperframes?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://hyperframes.heygen.com/quickstart">官方文档 · Quickstart</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Hyperframes 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-composition-timing-data-attrs.html">← 第 2 课:composition 时序 data-*</a>
+    <a class="btn" href="0004-extract-reusable-composition-template.html">下一课:抽取可复用模板 →</a>
+  </div>
+
+</article>
+</body>
+</html>

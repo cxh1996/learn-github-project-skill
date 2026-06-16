@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 配置与交互:配色/间距/折叠/fit</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Markmap(use 模式) · 第 3 课 / 共 4 课</div>
+
+  <h1>配置与交互:配色/间距/折叠/fit</h1>
+
+  <div class="mission">
+    关联 Mission:对应"能调配色/间距、用 setData/fit 做动态交互"这一成功标准。
+    目标——把上一课的默认导图,变成一张<b>样式可控、数据可更新</b>的可交互导图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>通过 <code>Markmap.create</code> 的 <code>opts</code> 调整配色/间距/duration。</li>
+      <li>用实例方法 <code>setData(root)</code> 动态换数据。</li>
+      <li>用 <code>fit()</code> 让导图自适应缩放到整图。</li>
+    </ul>
+  </div>
+
+  <h2>1. opts:配色 / 间距 / duration</h2>
+  <p><code>Markmap.create(svg, opts, root)</code> 的第二个参数 <code>opts</code> 控制渲染外观,常用维度包括配色、节点间距、动画时长(<code>duration</code>)等。上一课传的 <code>null</code> 就是"用默认"。</p>
+  <pre><code>const opts = {
+  // 具体字段以 docs 为准;此处给出传参方式
+  color: ...,     // 配色(可按层级给)
+  paddingX: ...,
+  duration: 500,  // 动画时长(ms)
+};
+
+const mm = Markmap.create('#markmap', opts, root);   // 记住返回的实例</code></pre>
+  <p class="src">来源:<a href="https://markmap.js.org/docs">docs(Markmap.create 的 opts 控制配色/间距/duration)</a></p>
+  <p class="ask">⚠️ 注意:<code>opts</code> 的完整字段以官方 docs 为准,本课只示范"在哪传、传什么维度"。另外,Markdown 顶部的 <b>frontmatter</b>(<code>---</code> 之间)也能配置部分 markmap 选项。</p>
+
+  <h2>2. setData:动态更新数据</h2>
+  <p><code>create</code> 返回一个 Markmap 实例。拿到它,就能在数据变化时更新渲染——这对 AI 流式输出 Markdown → 实时 transform → 思维导图这类场景非常关键。</p>
+  <pre><code>const mm = Markmap.create('#markmap', opts, root);
+
+// 后续:Markdown 变了 → 重新 transform → setData
+const { root: newRoot } = transformer.transform(newMarkdown);
+mm.setData(newRoot);</code></pre>
+  <p class="src">来源:<a href="https://markmap.js.org/docs">docs(Markmap 实例 <code>.setData(root)</code> 更新数据)</a></p>
+
+  <h2>3. fit:一键自适应缩放</h2>
+  <p>数据更新或窗口大小变化后,导图可能跑出视口。<code>fit()</code> 让整图自适应铺满容器:</p>
+  <pre><code>mm.setData(newRoot);
+mm.fit();   // 自适应缩放,让整图可见</code></pre>
+  <p class="src">来源:<a href="https://markmap.js.org/docs">docs(Markmap 实例 <code>.fit()</code> 自适应缩放)</a></p>
+
+  <h2>4. 交互能力(内置)</h2>
+  <p>不需要额外代码,markmap-view 渲染出的导图本身就可<b>缩放</b>(滚轮)和<b>折叠</b>(点节点)。这一课主要是把它<b>样式调顺</b>、并接上动态数据。</p>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库(markmap-view 渲染并交互:缩放/折叠)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>把第 2 课的 <code>create</code> 改成带 <code>opts</code>(至少给一个 <code>duration</code>),再写一个按钮,点一下就 <code>setData(新数据)</code> + <code>fit()</code>——你已经有了一张<b>样式可控、数据可更新、自动缩放</b>的交互导图。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想调整导图的配色和动画时长,应该改哪里?</q>
+    <ol>
+      <li>只能改 Markdown 文件的文件名</li>
+      <li>传给 <code>Markmap.create</code> 的第二个参数 <code>opts</code></li>
+      <li>修改 <code>transformer.transform</code> 的返回值</li>
+      <li>改 <code>&lt;svg&gt;</code> 标签的 <code>width</code> 属性</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>opts</code> 控制配色/间距/duration 等。文件名不影响样式;<code>transform</code> 的返回值是数据树;svg 的 width 只改容器尺寸。</div>
+    </details>
+
+    <q>2. 数据变化后,让导图按新数据重新渲染,调用哪个实例方法?</q>
+    <ol>
+      <li><code>mm.render()</code></li>
+      <li><code>mm.refresh()</code></li>
+      <li><code>mm.setData(newRoot)</code></li>
+      <li><code>mm.update(newMarkdown)</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。实例方法是 <code>setData(root)</code>,传的是<b>数据树</b>而非原始 Markdown——所以要先 <code>transformer.transform</code> 再 <code>setData</code>。A/B/D 都不是真实方法。</div>
+    </details>
+
+    <q>3. <code>mm.fit()</code> 的作用是?</q>
+    <ol>
+      <li>把导图导出成 PNG</li>
+      <li>折叠所有节点到根节点</li>
+      <li>自适应缩放,让整图铺满容器</li>
+      <li>改变导图的配色</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>fit()</code> 做的是自适应缩放,让整图可见。它不导出图片、不折叠节点、不改配色。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:"我想默认只展开前两层,opts 里有没有对应字段?"
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://markmap.js.org/docs">markmap.js.org/docs(opts / setData / fit 权威字段)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Markmap 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-embed-lib-view.html">← 上一课:嵌入到任意页面</a>
+    <a class="btn" href="0004-extract-reusable-template.html">下一课:抽取可复用模板 →</a>
+  </div>
+
+</article>
+</body>
+</html>

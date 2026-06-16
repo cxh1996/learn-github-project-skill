@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 动画与交互：v-click / v-clicks / v-motion / transition</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slidev(use 模式) · 第 4 课 / 共 6 课</div>
+  <h1>动画与交互：v-click / v-clicks / v-motion / transition</h1>
+
+  <div class="mission">
+    关联 Mission：演讲节奏靠点击控制——不会动画就只能一页纸糊脸。这节课的目标——
+    用 v-click 控制内容何时出现、用 v-motion 加进场动效、用 transition 调翻页风格，让演讲跟得上你的嘴。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>&lt;v-clicks&gt;</code> 把一个列表/表格逐条揭晓；</li>
+      <li>用 <code>v-motion</code> 给元素加进场/点击/离场动效；</li>
+      <li>在 headmatter 设 <code>transition</code> 调整套翻页过渡，并区分 click 的相对/绝对定位。</li>
+    </ul>
+  </div>
+
+  <h2>1. v-click 的三种写法</h2>
+  <p>控制「什么时候出现」是 Slidev 动画的核心。有组件、指令、批量三套：</p>
+  <ul>
+    <li><b>组件</b>：<code>&lt;v-click&gt;...&lt;/v-click&gt;</code>，包一段内容，点击出现。</li>
+    <li><b>指令</b>：<code>v-click</code> 直接挂在元素上，可带值控制位次。</li>
+    <li><b>批量</b>：<code>&lt;v-clicks&gt;</code> 包一个列表/表格，逐项出现（支持 <code>every</code>/<code>depth</code>）。</li>
+  </ul>
+  <pre><code>&lt;!-- 组件 --&gt;
+&lt;v-click&gt;第一次点击我才出现&lt;/v-click&gt;
+
+&lt;!-- 批量：列表逐条出现 --&gt;
+&lt;v-clicks&gt;
+
+- 第一条
+- 第二条
+- 第三条
+
+&lt;/v-clicks&gt;</code></pre>
+  <p>加 <code>.hide</code> 修饰符变成「点击后<b>隐藏</b>」：<code>v-click.hide</code>。<code>v-after</code> 则让元素随上一个 click 一起出现。</p>
+
+  <h2>2. 关键陷阱：相对位 vs 绝对位</h2>
+  <p>v-click 的值（或 <code>at</code>）要区分相对绝对，这是最容易踩的坑：</p>
+  <table style="font-size:.9rem">
+    <tr><th>写法</th><th>含义</th></tr>
+    <tr><td><code>v-click="3"</code></td><td>绝对位：第 3 次点击出现</td></tr>
+    <tr><td><code>v-click="'3'"</code>（字符串）</td><td>也是绝对位</td></tr>
+    <tr><td><code>v-click="'+1'"</code></td><td>相对位：相对当前位 +1（带引号、加号开头）</td></tr>
+  </table>
+  <p>⚠️ <b>只有带引号且加号开头的 <code>'+1'</code> 才是相对</b>。<code>1</code> 和 <code>'1'</code> 都是绝对位。另外 v0.48.0 重写了 click 系统，旧 v-click 行为可能变化。</p>
+  <p class="src">来源：<a href="https://sli.dev/guide/animations">Animations 指南</a></p>
+
+  <h2>3. v-motion：进场/点击/离场动效</h2>
+  <p><code>v-motion</code> 指令配 <code>:initial</code>（初始）/ <code>:enter</code>（进场）/ <code>:click-N</code>（第 N 次点击）/ <code>:leave</code>（离场），基于 @vueuse/motion：</p>
+  <pre><code>&lt;div
+  v-motion
+  :initial="{ x: -80, opacity: 0 }"
+  :enter="  { x: 0,    opacity: 1 }"
+&gt;
+  从左侧滑入
+&lt;/div&gt;</code></pre>
+  <p>⚠️ v0.48.9 之前用 v-motion 需在 frontmatter 加 <code>preload: false</code>。</p>
+
+  <h2>4. transition：翻页过渡</h2>
+  <p>在 headmatter 设 <code>transition</code> 控整套 deck 的翻页风格，也可在单页 frontmatter 覆盖：</p>
+  <pre><code>---
+transition: slide-left     # 整套 deck 翻页向左滑
+---</code></pre>
+  <p>内置过渡：<code>fade</code> / <code>fade-out</code> / <code>slide-left</code> / <code>slide-right</code> / <code>slide-up</code> / <code>slide-down</code> / <code>view-transition</code>。支持双向 <code>transition: go-forward | go-backward</code>。</p>
+  <p class="src">来源：<a href="https://sli.dev/guide/syntax">Syntax 指南（transition）</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>做一页带 4 条要点的列表，用 <code>&lt;v-clicks&gt;</code> 包起来，
+    按空格一条条出现，再给标题加个 <code>v-motion</code> 左滑入场——你的演讲节奏感立马上来了。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想让一个 Markdown 列表「按一次空格出现一条」，最省事的写法是？</q>
+    <ol>
+      <li>给每条 <code>&lt;li&gt;</code> 加 <code>v-click</code></li>
+      <li>用 <code>&lt;v-clicks&gt;</code> 包住整个列表</li>
+      <li>在 frontmatter 写 <code>reveal: list</code></li>
+      <li>用 <code>transition: slide-up</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>&lt;v-clicks&gt;</code> 是为列表/表格设计的批量组件，自动逐项出现（支持 <code>every</code>/<code>depth</code>）。A 也能做但啰嗦；C/D 都不是控制逐条出现的机制——transition 是翻页过渡。</div>
+    </details>
+
+    <q>2. 下面哪个 <code>v-click</code> 值表示「相对当前位 +1」（相对定位）？</q>
+    <ol>
+      <li><code>v-click="1"</code></li>
+      <li><code>v-click="'1'"</code></li>
+      <li><code>v-click="'+1'"</code></li>
+      <li><code>v-click="0"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。带引号且加号开头的 <code>'+1'</code> 才是相对定位。A（数字 1）和 B（字符串 '1'）都是绝对位，表示第 1 次点击。D 是绝对位 0。这是 Slidev 最常见的踩坑点。</div>
+    </details>
+
+    <q>3. 想给整套幻灯片设一个统一的翻页过渡，应该在哪里写 <code>transition</code>？</q>
+    <ol>
+      <li>每页 frontmatter 都写一遍</li>
+      <li>headmatter（首块 frontmatter）写一次</li>
+      <li><code>&lt;style&gt;</code> 里用 CSS animation</li>
+      <li><code>slidev build --transition</code> 命令行参数</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>transition</code> 是 deck 级配置，写在 headmatter 一次就整套生效；单页 frontmatter 可以覆盖这一页。A 没必要重复。C 错：翻页过渡不是靠 CSS animation。D 错：没有这个 CLI 参数。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如：「我点了 5 下，但列表第 3 条先出来了，怎么调顺序？」
+    （提示：用绝对位 <code>v-click="N"</code> 把顺序钉死。）
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://sli.dev/guide/animations">Slidev Animations 指南</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Slidev 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-code-blocks-power.html">← 上一课：代码块全家桶</a>
+    <a class="btn" href="0005-export-and-deploy.html">下一课：导出与部署 →</a>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课 · slide 类型 × 密度上限：组装一份 15 分钟演讲</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  .tags span{ display:inline-block; background:var(--soft); border:1px solid var(--rule);
+         border-radius:4px; padding:.05rem .4rem; font-size:.82rem; color:var(--muted); margin:.1rem; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slides AI Plugin(use 模式) · 第 5 课 / 共 6 课</div>
+  <h1>slide 类型 × 密度上限：组装一份 15 分钟演讲</h1>
+
+  <div class="mission">
+    关联 Mission：抽模板时「内容槽」要按 slide 类型分版式，密度上限是 hook 硬校验项。这节课的目标——<b>用 15 种 slide 类型和密度上限，手动组装并落地一份 12-18 页的 deck.html</b>。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出 15 种 slide 类型里最常用的 8 种及其适用场景。</li>
+      <li>背出密度上限（feature-grid ≤6 / timeline ≤5 / code ≤15 行 / metrics 3-4 个）。</li>
+      <li>把一份演讲 outline 映射到正确的 slide 类型序列，并落地成 deck.html。</li>
+    </ul>
+  </div>
+
+  <h2>1. 15 种 slide 类型词汇表</h2>
+  <p class="tags">
+    <span>title</span><span>section-divider</span><span>content</span>
+    <span>image-focus</span><span>comparison</span><span>quote</span>
+    <span>code</span><span>feature-grid</span><span>timeline</span>
+    <span>metrics</span><span>meme-gif</span><span>diagram</span>
+    <span>demo-divider</span><span>audience-question</span><span>closing</span>
+  </p>
+  <p>类型决定<b>模板与密度</b>。最常用的 8 种：</p>
+  <ul>
+    <li><b>title</b>：封面，一句标题 + 副标题。</li>
+    <li><b>content</b>：要点列表型正文。</li>
+    <li><b>comparison</b>：左右两栏对比（如「优化前 / 优化后」）。</li>
+    <li><b>feature-grid</b>：卡片网格，<b>≤6 卡</b>。</li>
+    <li><b>timeline</b>：横向时间线，<b>≤5 节点</b>。</li>
+    <li><b>code</b>：代码块，<b>≤15 行</b>。</li>
+    <li><b>quote</b>：大字引言。</li>
+    <li><b>metrics</b>：<b>3-4 个</b>大数字。</li>
+  </ul>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/SKILL.md">html-slides/SKILL.md · slide 类型词汇表</a></p>
+
+  <h2>2. 密度上限：hook 硬校验</h2>
+  <table style="border-collapse:collapse;width:100%;font-size:.9rem;margin:.5rem 0">
+    <tr style="background:var(--soft)"><th style="border:1px solid var(--rule);padding:.35rem;text-align:left">类型</th><th style="border:1px solid var(--rule);padding:.35rem;text-align:left">上限</th></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.35rem">feature-grid</td><td style="border:1px solid var(--rule);padding:.35rem">≤ 6 卡</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.35rem">timeline</td><td style="border:1px solid var(--rule);padding:.35rem">≤ 5 节点</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.35rem">code</td><td style="border:1px solid var(--rule);padding:.35rem">≤ 15 行</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.35rem">metrics</td><td style="border:1px solid var(--rule);padding:.35rem">3-4 个大数字</td></tr>
+  </table>
+  <p>超容内容<b>必须拆页</b>，绝不能用缩字号塞进去——这呼应第 2 课的 <code>overflow:hidden</code> 基线。</p>
+
+  <h2>3. 动手：把 outline 映射成 slide 序列</h2>
+  <p>以「Caching in 15 min」为例，12-18 页可以这样排：</p>
+  <pre><code>1. title             Caching in 15 Minutes
+2. section-divider   Why caching matters
+3. metrics           命中率 92% / 延迟 -80% / 成本 -40%
+4. content           三层缓存是什么
+5. comparison        cache-aside vs write-through
+6. feature-grid      6 个常见陷阱（≤6 卡）
+7. code              一个最小 LRU 实现（≤15 行）
+8. timeline          缓存失效的 5 个阶段（≤5 节点）
+9. quote             "There are only two hard things..."
+10. content          调优检查清单
+11. demo-divider     Live Demo
+12. closing          Q&amp;A + 联系方式</code></pre>
+
+  <h2>4. 落地：超容就拆页</h2>
+  <p>把上面的序列逐页写成 <code>&lt;section class="slide"&gt;</code>。如果第 6 页的 6 个陷阱发现塞不下，<b>不要缩字</b>，拆成两页 3+3。同理第 7 页代码超 15 行就拆成「核心 / 进阶」两页。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>你产出了一份结构清晰、密度合规的 12+ 页演讲 deck——每一页都对应一个明确的 slide 类型，没有任何一页靠缩字号硬塞内容。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. feature-grid 类型一页最多放几张卡片？</q>
+    <ol>
+      <li>3 张</li>
+      <li>6 张</li>
+      <li>9 张</li>
+      <li>不限，只要能放下</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。SKILL.md 规定 feature-grid ≤6 卡。超过就拆页，而不是塞更多卡或缩字号（D 违反 hook 校验）。</div>
+    </details>
+
+    <q>2. 你的代码片段有 20 行，应该怎么放进 deck？</q>
+    <ol>
+      <li>把字号调小到 10px 塞进一页 code 类型</li>
+      <li>删掉注释和空行，强行压到一页</li>
+      <li>拆成两页 code（如「核心逻辑」+「边界处理」），每页 ≤15 行</li>
+      <li>改用 feature-grid 类型展示</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。code 类型的密度上限是 ≤15 行；超出应拆页。A 缩字号违反 hook，B 牺牲可读性，D 类型用错（代码不该用卡片网格展示）。</div>
+    </details>
+
+    <q>3. metrics 类型一页适合放几个大数字？</q>
+    <ol>
+      <li>1 个，越大越好</li>
+      <li>3-4 个</li>
+      <li>8-10 个，铺满整页</li>
+      <li>没有限制</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。SKILL.md 规定 metrics 一页 3-4 个大数字，保证每个数字都有足够视觉份量。A 太空，C/D 会稀释冲击力且违反密度上限。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——例如：「我的演讲既有流程图又有数据，diagram 和 metrics 怎么穿插？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）：</b>
+     <a class="src" href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/SKILL.md">html-slides/SKILL.md（slide 类型词汇表全表）</a></p>
+  <p><b>🔖 配套速查表：</b>
+     <a class="src" href="../reference/cheatsheet.html">Slides AI Plugin · 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0004-animation-css-and-gsap.html">← 上一课：动画与 GSAP</a>
+    <a class="btn" href="0006-extract-reusable-template.html">下一课：抽取可复用模板 →</a>
+  </div>
+
+</article>
+</body>
+</html>

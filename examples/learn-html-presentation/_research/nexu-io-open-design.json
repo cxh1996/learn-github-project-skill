@@ -1,0 +1,36 @@
+{
+  "repo": "nexu-io/open-design",
+  "displayName": "Open Design",
+  "category": "core-webapp",
+  "oneLine": "开源的 Claude Design / Figma 替代：本地优先的 agent 原生设计平台，用你已有的 coding agent CLI 生成原型/看板/演示/图片/视频。",
+  "whatItDoes": "Open Design（OD）是 Claude Design 的开源替代。同一个 agent 原生循环（理解 brief→锁定方向→流式产出 artifact→评审→交付），但不锁死：用你笔记本上已有的 21 个 coding agent CLI（claude/codex/cursor/copilot/hermes/kimi 等）当设计引擎，模型可换（BYOK）。原生桌面应用（macOS/Windows），Apache-2.0。随附 100+ skills、150 个品牌级 DESIGN.md 设计系统、261 个插件。产出 web/desktop/mobile 原型、实时看板、演示、图片、HyperFrames 视频，导出 HTML/PDF/PPTX/MP4。是 html-video 与 html-anything 的「母体」生态。",
+  "htmlOutputMechanism": "agent 读 SKILL.md（技能）+ DESIGN.md（品牌契约 9 段 schema），在沙箱 iframe 里流式渲染单页 HTML artifact。原型/看板/演示本质都是「读 DESIGN.md 的单页 HTML」。产物可原地编辑、导出 HTML（内联资源）/PDF/PPTX/MP4。Preview 在 http://localhost:7456。MCP server 让其它 agent 直接读 live 文件（od search-files / od get-file / od get-artifact）。",
+  "install": "① 桌面应用（推荐，零配置）：open-design.ai 或 GitHub Releases 下 macOS/Windows 版；② 装进你的 coding agent（无 UI）：curl -fsSL https://open-design.ai/install.sh | sh -s <agent>（agent=claude|codex|cursor|copilot|gemini|…）；③ Docker：git clone → cd deploy → cp .env.example .env → echo OD_API_TOKEN=$(openssl rand -hex 32) >> .env → docker compose up -d → http://localhost:7456；④ 源码：corepack enable && pnpm install → pnpm tools-dev run web。需 Node ~24、pnpm 10.33.x。",
+  "minimalExample": "# 装进 Claude Code 后, 在 agent 里直接说:\\n> Use open-design to generate a landing page with the Linear design system\\n# agent 读 skills/ 选对 SKILL.md, 绑定你指定的 DESIGN.md, 产出 <artifact> 可在 http://localhost:7456 预览\\n\\n# 命令行(MCP/od CLI):\\nod mcp install claude          # 把 OD 的 MCP server 装进 Claude Code\\nod search-files \"primary button\"\\nod get-file design-systems/linear-app/DESIGN.md\\nod plugin apply od-default --input brief=\"a one-page pitch for our seed round\"",
+  "keySyntaxOrApis": [
+    "核心循环：brief → plugin → direction → design system → artifact → handoff → memory",
+    "SKILL.md：技能协议（Claude Code 同款），folder 形式，带 od: frontmatter（mode/platform/scenario/preview/design_system.requires）",
+    "DESIGN.md：品牌契约 9 段 schema（color/typography/spacing/layout/components/motion/voice/brand/anti-patterns），150 个随附",
+    "od mcp install <agent>：把 OD 的 MCP server 一行装进某 agent 配置；--print 预览、--uninstall 移除",
+    "od plugin list/search/info/install/apply/upgrade/uninstall：插件命令行（都支持 --json）",
+    "od search-files / od get-file / od get-artifact / od skill list：MCP 读取 live 文件",
+    "产出模式：prototype(web/mobile/desktop) / deck / live-artifact / image / video(HyperFrames) / hyperframes / audio / design-system",
+    "BYOK 代理：POST /api/proxy/{anthropic,openai,azure,google,ollama}/stream（SSRF 防护）；daemon 绑 127.0.0.1"
+  ],
+  "reusablePatterns": "1) 「DESIGN.md 品牌契约 + SKILL.md 技能 + plugin 工作流」三层可组合：品牌、品味、流程各自成文件、可版本化。2) agent 读设计系统产出 HTML artifact——内容 + 品牌契约分离。3) MCP 暴露 live 文件，避免每次导出 zip 再贴。",
+  "templateExtractionStrategy": "派生理念（而非搬代码，OD 是桌面应用）：把「DESIGN.md 9 段品牌契约」思路迁移到自己的模板——给 templates/ 的每个 HTML 模板配一个小的「设计令牌块」（配色/字体/间距/圆角 CSS 变量），换品牌只改变量、内容不动。这正是 Open Design「换 DESIGN.md 即换皮」的精髓，落到自己模板库里就是「主题令牌化」。",
+  "officialLinks": ["https://github.com/nexu-io/open-design", "https://open-design.ai/", "https://github.com/nexu-io/open-design/releases", "https://hyperframes.heygen.com/guides/open-design"],
+  "gotchas": [
+    "桌面应用最省事（零 Node/pnpm 配置）；源码路径需 Node ~24 + pnpm 10.33.x，Windows 见 docs/windows-troubleshooting.md",
+    "Docker 路径需设 OD_API_TOKEN；macOS Docker Desktop 桥接网络可能要额外处理",
+    "不内置 agent——复用你 PATH 上已登录的 CLI（claude login 等），不重复付 API key",
+    "沙箱 iframe 预览；daemon 默认只绑 127.0.0.1，LAN 暴露需显式 OD_BIND_HOST + OD_ALLOWED_ORIGINS"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"装好 OD（桌面应用 / 装进 agent / Docker）","goal":"选一条路径把 Open Design 跑起来，在入口页选 skill + design system + 写 brief，看到第一个 artifact。"},
+    {"n":2,"title":"三层组合：SKILL.md 技能 + DESIGN.md 品牌 + plugin","goal":"理解技能/设计系统/插件三件套如何组合，换一个 DESIGN.md 看产出换皮。"},
+    {"n":3,"title":"从 agent 里用：od CLI 与 MCP server","goal":"用 od mcp install 把 OD 装进某 agent，用 od search-files/get-file/plugin apply 程序化产出。"},
+    {"n":4,"title":"抽取模板理念：DESIGN.md 令牌化迁移到自己模板","goal":"把「9 段品牌契约」迁移成 templates/ 各模板的「设计令牌块」，实现换品牌不换内容。"}
+  ],
+  "confidence": "high"
+}

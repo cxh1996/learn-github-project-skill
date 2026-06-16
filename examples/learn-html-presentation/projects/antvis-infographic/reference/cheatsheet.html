@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · AntV Infographic（use 模式）</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; border-bottom: 1px solid var(--rule); padding-bottom: .3rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  table { width: 100%; border-collapse: collapse; margin: .8rem 0; font-size: .92rem; }
+  th, td { border: 1px solid var(--rule); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .tag { display:inline-block; background:#eef2ff; color:#3730a3; border-radius:4px;
+         padding:.05rem .4rem; font-size:.78rem; font-family: "SFMono-Regular", Consolas, monospace; }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:100%; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Infographic（use 模式）· 打印友好速查表</div>
+  <h1>AntV Infographic 核心速查表</h1>
+  <p class="src">内容来自官方资料与调研 JSON。命令 / 代码保持原样。来源：
+     <a href="https://infographic.antv.vision/learn">官方 Learn</a> ·
+     <a href="https://github.com/antvis/infographic">GitHub</a></p>
+
+  <h2>1. 安装</h2>
+  <pre><code>npm install @antv/infographic</code></pre>
+  <p class="src">注：npm 装的是渲染引擎，约 200 个模板随包内置，无需单独安装模板。</p>
+
+  <h2>2. 最小渲染（必背）</h2>
+  <pre><code>import { Infographic } from '@antv/infographic';
+const ig = new Infographic({
+  container: '#container', width: '100%', height: '100%', editable: true,
+});
+ig.render(`
+infographic list-row-simple-horizontal-arrow
+data
+  lists
+    - label Step 1
+      desc Start
+    - label Step 2
+      desc In Progress
+    - label Step 3
+      desc Complete
+`);</code></pre>
+
+  <h2>3. API 速查</h2>
+  <table>
+    <tr><th>API / 写法</th><th>作用</th><th>备注</th></tr>
+    <tr>
+      <td><code>new Infographic({ container, width, height, editable })</code></td>
+      <td>创建实例并挂载到容器</td>
+      <td><code>editable: true</code> 开启内置编辑器；默认 SVG 输出</td>
+    </tr>
+    <tr>
+      <td><code>instance.render(语法字符串)</code></td>
+      <td>按声明式 DSL 渲染信息图</td>
+      <td>语法高容错，适合 AI 流式输出</td>
+    </tr>
+    <tr>
+      <td><code>instance.render(buffer)</code>（流式）</td>
+      <td>用累加的 buffer 反复渲染</td>
+      <td>chunk 累加 + 循环 render → 渐进呈现</td>
+    </tr>
+  </table>
+
+  <h2>4. DSL 语法结构</h2>
+  <table>
+    <tr><th>位置</th><th>写法</th><th>说明</th></tr>
+    <tr>
+      <td>第 1 行</td>
+      <td><code>infographic &lt;模板名&gt;</code></td>
+      <td>指定模板，如 <code>list-row-simple-horizontal-arrow</code></td>
+    </tr>
+    <tr>
+      <td>第 2 行</td>
+      <td><code>data</code></td>
+      <td>数据段起始</td>
+    </tr>
+    <tr>
+      <td>data 下</td>
+      <td><code>&nbsp;&nbsp;lists</code></td>
+      <td>列表数据集合（缩进 2 空格）</td>
+    </tr>
+    <tr>
+      <td>lists 下</td>
+      <td><code>&nbsp;&nbsp;&nbsp;&nbsp;- label &lt;文本&gt;</code></td>
+      <td>一个列表项的主标题</td>
+    </tr>
+    <tr>
+      <td>label 下</td>
+      <td><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;desc &lt;文本&gt;</code></td>
+      <td>该列表项的描述（缩进表达层级）</td>
+    </tr>
+  </table>
+  <p><b>层级靠缩进表达</b>：每一层多缩进，<code>- label</code> 起一个新项，<code>desc</code> 从属于上一个 <code>label</code>。</p>
+
+  <h2>5. 流式渲染循环骨架</h2>
+  <pre><code>let buffer = '';
+for (const chunk of aiStream) {       // AI 逐块产出 DSL 文本
+  buffer += chunk;
+  ig.render(buffer);                  // 每次用完整 buffer 重新渲染
+}</code></pre>
+  <p class="src">要点：语法高容错，半截 DSL 也能渲染；每帧重新 <code>render(完整 buffer)</code>。</p>
+
+  <h2>6. 模板与主题</h2>
+  <ul>
+    <li>内置约 <b>200 个模板</b>：list / timeline / 流程 / 对比 等，去 <a class="src" href="https://infographic.antv.vision/gallery">Gallery</a> 选型。</li>
+    <li>主题系统：手绘 / 渐变 / 图案 / 预设主题，可深度定制。</li>
+    <li>切换方式：DSL 首行换模板名即可；主题在创建实例或语法里指定。</li>
+  </ul>
+
+  <h2>7. 易踩的坑</h2>
+  <ul>
+    <li>包名是 <span class="tag">@antv/infographic</span>，不是 <code>antv-infographic</code>。</li>
+    <li>DSL 必须遵循「模板名 + <code>data</code> 段」结构，否则不渲染。</li>
+    <li>默认输出 SVG（高保真、可二次编辑）；想编辑就传 <code>editable: true</code>。</li>
+    <li>AI 流式输出时，半截语法也能 render，别等全部生成完。</li>
+  </ul>
+
+  <h2>8. AI Skills 集成（了解即可）</h2>
+  <ul>
+    <li><span class="tag">infographic-creator</span> — 出 HTML。</li>
+    <li><span class="tag">infographic-syntax-creator</span> — 出信息图语法。</li>
+    <li><span class="tag">structure-creator</span> — 出结构。</li>
+    <li><span class="tag">item-creator</span> — 出数据项。</li>
+  </ul>
+
+</article>
+</body>
+</html>

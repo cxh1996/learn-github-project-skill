@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 75 skills 的结构:SKILL.md + example.html 文件夹</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">HTML Anything(use 模式) · 第 2 课 / 共 4 课</div>
+
+  <h1>75 skills 的结构:SKILL.md + example.html 文件夹</h1>
+
+  <div class="mission">
+    关联 Mission:HTML Anything 本质是「75 个可复用 HTML 模板 + 让 agent 填充」的集合。这节课的目标——读懂 skill=文件夹的结构,打开 example.html 看真实产物,这是从「会用」走向「能抽取」的关键一跳。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出 skill 的物理结构(一个文件夹 = SKILL.md + example.html)。</li>
+      <li>解释 mode×scenario 两个轴如何组合出 75 个 skill。</li>
+      <li>照着现有 skill 加一个自己的 skill 文件夹,重启后被 picker 发现。</li>
+    </ul>
+  </div>
+
+  <h2>1. skill 就是「一个带 example.html 的文件夹」</h2>
+  <p>75 个 skill 全部是文件夹,统一放在 <code>next/src/lib/templates/skills/</code> 下。每个文件夹里有两样东西:<code>SKILL.md</code>(给 agent 的填充指令 + 硬约束)和 <code>example.html</code>(该 skill 的真实产物参考)。<b>重启应用即被 picker 发现</b>,无需注册。</p>
+  <pre><code>next/src/lib/templates/skills/&lt;skill-name&gt;/
+  ├── SKILL.md          # 填充指令 + 硬约束(下一课细讲)
+  └── example.html      # 真实产物,既是参考也是「可复用 HTML 模板」本体</code></pre>
+  <p class="src">来源:<a href="https://github.com/nexu-io/html-anything">README(keySyntaxOrApis)</a></p>
+
+  <h2>2. mode × scenario 两个轴</h2>
+  <p>75 个 skill 沿<b>两个轴</b>组合:一个是 mode(交付形态),一个是 scenario(场景)。9 种交付面(surface)是 mode 的具体化——magazine article / keynote deck / résumé / poster / Xiaohongshu card / tweet card / web prototype / data report / Hyperframes video。每个 skill 都是「某种 mode × 某种 scenario」的交叉点,所以才能精准匹配你的输入。</p>
+  <p class="src">来源:<a href="https://github.com/nexu-io/html-anything">README(keySyntaxOrApis)</a></p>
+
+  <h2>3. 打开 example.html 看真实产物</h2>
+  <p>这是<b>抽取可复用模板</b>最值钱的一步:每个 skill 的 <code>example.html</code> 就是一个可直接拿走的单文件 HTML——自带 CJK 字体栈、8px 基线网格、圆角软阴影。你不需要等 agent 生成,直接 <code>Read</code> 这些文件就能拆出结构。</p>
+  <p>建议挑两个对照看,例如 <code>article-magazine/example.html</code>(长文排版)和 <code>card-xiaohongshu/example.html</code>(卡片排版),对比它们如何在同一套硬约束下做出不同形态。</p>
+
+  <h2>4. 照着加一个自己的 skill</h2>
+  <ol>
+    <li>在 <code>next/src/lib/templates/skills/</code> 下新建文件夹,例如 <code>my-poster/</code>。</li>
+    <li>放一个 <code>SKILL.md</code>(写明填充指令;硬约束第 3 课细讲)。</li>
+    <li>放一个 <code>example.html</code>(你的目标产物样例)。</li>
+    <li>重启 <code>pnpm -F @html-anything/next dev</code>,picker 即可发现并选到它。</li>
+  </ol>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你打开了一个 skill 的 <code>example.html</code>,并理解了它就是「可复用 HTML 模板」的本体——下一课我们把让模板守规矩的硬约束讲透。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 一个 skill 在文件系统里是什么?</q>
+    <ol>
+      <li>一个 JSON 配置文件</li>
+      <li>一个带 SKILL.md + example.html 的文件夹</li>
+      <li>一个 npm 包</li>
+      <li>数据库里的一行记录</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。README 写明「75 skills 是文件夹(SKILL.md + example.html)」,放在 <code>next/src/lib/templates/skills/</code>。A/C/D 都不是其组织形式。</div>
+    </details>
+
+    <q>2. 新增一个 skill 后,如何让它被模板 picker 发现?</q>
+    <ol>
+      <li>运行 pnpm register &lt;skill&gt; 注册</li>
+      <li>在配置文件里手动登记路径</li>
+      <li>重启 dev 服务,文件夹会被自动发现</li>
+      <li>提交一个 PR 由维护者审核</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。README 指明 skill 文件夹「重启即被 picker 发现」,无需注册或登记。A/B/D 都是多出来的、不存在的步骤。</div>
+    </details>
+
+    <q>3. 75 个 skill 沿哪两个轴组合?</q>
+    <ol>
+      <li>价格 × 星级</li>
+      <li>mode × scenario(交付形态 × 场景)</li>
+      <li>语言 × 框架</li>
+      <li>输入格式 × 输出格式</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。README 写明「mode×scenario 两个轴」,9 种交付面(surface)即 mode 的具体化。A/C/D 都与原文不符。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如追问:「怎么挑两个 example.html 对照拆结构?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/html-anything">nexu-io/html-anything(GitHub)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">HTML Anything 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-run-it-in-30-seconds.html">← 第 1 课:30 秒跑起来</a>
+    <a class="btn" href="0003-constraints-and-export.html">下一课:硬约束防 slop + 一键导出 →</a>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课 · 抽取一个可复用 HTML 幻灯片模板</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slides AI Plugin(use 模式) · 第 6 课 / 共 6 课（终课）</div>
+  <h1>抽取一个可复用 HTML 幻灯片模板</h1>
+
+  <div class="mission">
+    关联 Mission：这是课程总目标——「学会用 + 抽取可复用 HTML 模板」。这节课的目标——<b>把前 5 课沉淀成一份填占位符即可用的 reusable-slide-template.html，并附 12 个 preset 变量速查表</b>。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出模板的四层可参数化结构（主题 / 布局 / 动画 / 背景氛围）。</li>
+      <li>列出关键占位符：<code>{{PRESET_VARS}}</code> / <code>{{SLIDES_LOOP}}</code> / <code>{{NAV_HTML}}</code> / <code>{{GSAP_TOGGLE}}</code>。</li>
+      <li>用填空的方式从模板产出一份新 deck.html，达成「最大复用价值：换 preset 不改结构、加 slide 不改样式」。</li>
+    </ul>
+  </div>
+
+  <h2>1. 模板的四层可参数化结构</h2>
+  <p>从 slides-ai-plugin 派生的模板，本质是把它的产物拆成「不可变基线 + 四层可替换层」：</p>
+  <ul>
+    <li><b>主题层</b>：12 个 preset 的 <code>:root</code> 变量做成「调色板块」，用 <code>data-theme</code> 切换。</li>
+    <li><b>布局层</b>：<code>.slide-content</code> 抽成「内容槽」，支持 7 种版式：title hero / content+bullets / two-column split / image-focus / feature-grid(auto-fit minmax) / timeline / quote。</li>
+    <li><b>动画层</b>：统一 <code>.reveal</code> 家族 + <code>nth-child</code> 交错 + 可选 GSAP 时间线开关。</li>
+    <li><b>背景氛围层</b>：noise / gradient-mesh / geometric-grid / grain 四个 recipe，作可选 <code>::before/::after</code> 注入。</li>
+  </ul>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/references/html-template.md">html-template.md</a> + research.reusablePatterns</p>
+
+  <h2>2. 关键占位符</h2>
+  <pre><code>{{TITLE}}           文档标题
+{{SUBTITLE}}        副标题
+{{SPEAKER}}         演讲者
+{{PRESET_VARS}}     :root 变量块（12 选 1，从 style-presets.md 复制）
+{{SLIDES_LOOP}}     N 个 &lt;section class="slide" data-theme="..."&gt;
+{{NAV_HTML}}        底部 nav-dots + progress-bar
+{{GSAP_TOGGLE}}     默认注释掉（关）；需要时取消注释（开）</code></pre>
+  <p class="src">来源：research.templateExtractionStrategy</p>
+
+  <h2>3. 骨架长什么样（结构纲要）</h2>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset / viewport&gt;
+  &lt;title&gt;{{TITLE}}&lt;/title&gt;
+  &lt;link Google Fonts&gt;
+  &lt;style&gt;
+    /* === 不可变基线：viewport-base.css 全部规则 === */
+    /* === 主题层：{{PRESET_VARS}} === */
+    /* === 动画层：.reveal 家族 + reduced-motion + print === */
+    /* === {{GSAP_TOGGLE}} 进阶层（默认注释） === */
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  {{SLIDES_LOOP}}   &lt;!-- 每页 7 种 layout 之一 --&gt;
+  {{NAV_HTML}}
+  &lt;script&gt; /* IntersectionObserver + 键盘 + 触摸（固定运行时） */ &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <p class="src">来源：research.templateExtractionStrategy（5 步派生法）</p>
+
+  <h2>4. 动手：固化你的模板</h2>
+  <ol>
+    <li>新建 <code>reusable-slide-template.html</code>，把第 2-5 课的成果（基线 + 变量 + 动画 + 类型版式）合并成上面的骨架。</li>
+    <li>在 <code>:root</code> 留占位并注释标明 12 个 preset 的取值（让换肤 = 粘贴 preset 块）。</li>
+    <li>底部固定运行时：nav-dots + progress-bar + IntersectionObserver + 键盘左右/空格/PageUp-Down + 触摸滑动。</li>
+    <li>GSAP 写成 <code>--enable-gsap</code> 注释块，默认关。</li>
+    <li>附一张「12 个 preset 变量速查表」（从 style-presets.md 摘取）。</li>
+  </ol>
+
+  <h2>5. 用法：填空即产出</h2>
+  <pre><code>1. 复制 reusable-slide-template.html → my-deck.html
+2. 替换 {{PRESET_VARS}} 为某个 preset 块（如 darkMonospace）
+3. 在 {{SLIDES_LOOP}} 里按 slide 类型填 7 种 layout 之一
+4. 需要进阶动画时取消 {{GSAP_TOGGLE}} 的注释
+5. 双击 my-deck.html，完成</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利（=课程交付）：</b>你拥有一份 <code>reusable-slide-template.html</code>——填占位符就能产出新 deck，且「换 preset 不改结构、加 slide 不改样式」。课程目标达成。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 模板的「不可变基线」指的是什么？</q>
+    <ol>
+      <li>12 个 preset 的变量取值</li>
+      <li>viewport-base.css 的全部规则（视口锁定、clamp、reveal、reduced-motion、print）</li>
+      <li>GSAP 时间线脚本</li>
+      <li>nav-dots 的 HTML 结构</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。不可变基线 = viewport-base.css 全部规则，是所有 preset 都不改的底线。A 是「主题层」（可替换），C 是「进阶可选」（默认关），D 属于固定运行时而非「基线」概念。</div>
+    </details>
+
+    <q>2. 从模板产出新 deck 时，要换 darkMonospace 风格，应该改哪个占位符？</q>
+    <ol>
+      <li><code>{{SLIDES_LOOP}}</code></li>
+      <li><code>{{PRESET_VARS}}</code></li>
+      <li><code>{{NAV_HTML}}</code></li>
+      <li><code>{{GSAP_TOGGLE}}</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>{{PRESET_VARS}}</code> 是 <code>:root</code> 变量块，换 preset = 替换它。A 是页面循环（结构），C 是导航，D 是 GSAP 开关——都跟「换皮」无关。</div>
+    </details>
+
+    <q>3. 模板里 GSAP 开关默认应该是什么状态？</q>
+    <ol>
+      <li>默认开，因为动画越炫越好</li>
+      <li>默认关（注释掉），保持纯 CSS-first、零 CDN</li>
+      <li>由 IntersectionObserver 自动决定</li>
+      <li>由 <code>prefers-reduced-motion</code> 自动决定</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。项目坚持 CSS-first，GSAP 是「可选增强」：模板里默认注释掉（关），保证产物默认零 CDN、纯 CSS。需要时手动取消注释。reduced-motion（D）只决定动画播放与否，不决定 GSAP 是否加载。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——例如：「7 种 layout 我能不能再扩成更多版式？怎么保持模板不至于臃肿？」恭喜你完成了全部 6 课！
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）：</b>
+     <a class="src" href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/references/html-template.md">html-template.md（模板逐段拆解）</a></p>
+  <p><b>🔖 配套速查表：</b>
+     <a class="src" href="../reference/cheatsheet.html">Slides AI Plugin · 核心速查表（含 12 preset 占位符）</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0005-slide-types-and-density.html">← 上一课：slide 类型 × 密度</a>
+    <span>终课 · 课程完结 🎓</span>
+  </div>
+
+</article>
+</body>
+</html>

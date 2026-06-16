@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 生成流程:大纲优先 + 38 主题</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  .flow { background:var(--soft); border:1px solid var(--rule); border-radius:8px; padding:1rem 1.2rem; margin:1rem 0; }
+  .flow ol { margin:.2rem 0; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presentation-AI(use 模式) · 第 2 课 / 共 4 课</div>
+
+  <h1>生成流程:大纲优先 + 38 主题</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Presentation-AI 并抽取可复用 HTML 模板。这节课的目标——
+    走完「主题 → 大纲 → 主题/图片源 → 生成」整条流水线,亲手产出一份可编辑的多页 deck。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>独立走完从输入主题到拿到完整演示文稿的全流程。</li>
+      <li>说清「大纲优先」相对于一次性黑盒生成的优势。</li>
+      <li>在 38 个内置主题间切换,并理解「主题即配置 / 内容与样式分离」。</li>
+    </ul>
+  </div>
+
+  <h2>1. 全流程长什么样(UI 操作直接取自调研)</h2>
+  <div class="flow">
+    <ol>
+      <li>登录 → <b>输入主题</b>(比如「介绍太阳能电池原理」)</li>
+      <li>选文本模型(OpenAI / Ollama / LM Studio)—— 第 3 课详讲</li>
+      <li>选<b>页数 / 语言</b>,可开 <b>web 搜索</b></li>
+      <li>点 <b>Generate Outline</b> → 拿到 AI 生成的大纲,可在 ProseMirror 大纲编辑器里审阅 / 编辑</li>
+      <li>选 <b>主题 / 图片源 / 风格</b></li>
+      <li>点 <b>Generate Presentation</b> → 逐页渲染成可编辑 deck</li>
+    </ol>
+  </div>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(minimalExample:UI 流程)</p>
+
+  <h2>2. 为什么是「大纲优先」</h2>
+  <p>
+    项目刻意把流程拆成两步:先用 AI 产出一份<b>可编辑的结构化大纲</b>(基于 ProseMirror 的 outline editor),
+    你审阅、增删、改标题之后,再让它逐页填充。
+  </p>
+  <ul>
+    <li><b>可控</b>:大纲错了,后面 20 页都不会跑偏——成本最低的纠错点。</li>
+    <li><b>可编辑</b>:大纲不是只读文本,而是一个富文本结构,能直接调。</li>
+    <li><b>可借鉴</b>:这正是第 4 课要抽成模板的核心模式——「AI 产结构,模板按结构渲染」。</li>
+  </ul>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(whatItDoes:大纲优先工作流;htmlOutputMechanism:prose-mirror outline editor)</p>
+
+  <h2>3. 主题机制:38 个内置 + 自定义 + PPTX 导入</h2>
+  <p>生成演示前,你要选一个主题。项目的主题能力有三种来源:</p>
+  <ul>
+    <li><b>38 个内置主题</b>——开箱即用,覆盖常见配色/版式(库仍在扩充)。</li>
+    <li><b>自定义主题</b>——调颜色 / 字体 / 布局,可保存复用。</li>
+    <li><b>PPTX 主题导入</b>——从已有 PPT 文件抽取主题。</li>
+  </ul>
+  <p>
+    背后的理念是<b>内容与样式分离</b>:同一份大纲,换主题就换一套视觉。
+    这也是为什么后面能把「主题」抽成一组可切换的配置变量。
+  </p>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(keySyntaxOrApis:38 主题 + 自定义 + PPTX 导入;reusablePatterns:主题即配置)</p>
+
+  <h2>4. 生成后能干什么</h2>
+  <ul>
+    <li><b>实时编辑</b>:每页是一个可拖拽卡片 + 富文本块(Plate Editor + DND Kit),能改字、能拖动重排。</li>
+    <li><b>自动保存</b>:改完不用手动存。</li>
+    <li><b>演讲模式</b>:全屏逐页播放。</li>
+    <li><b>公开分享链接</b>:生成可访问 URL。</li>
+    <li><b>录制</b>:摄像头 + 麦克风同步录。</li>
+    <li><b>导出 PPTX</b>:注意调研标注「部分完成」,图片/组件未必 1:1 还原;PDF 导出尚未完成。</li>
+  </ul>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(whatItDoes;gotchas:PPTX 部分完成 / PDF 未完成)</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>输入一个你真正感兴趣的主题,走完大纲 → 选主题 → 生成,拿到一份多页可编辑 deck,并在演讲模式里翻一遍。换一个主题再生成一次,直观感受「同内容、不同皮」。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 「大纲优先」工作流的核心好处是?</q>
+    <ol>
+      <li>生成速度更快,因为只生成大纲不生成幻灯</li>
+      <li>让你在生成完整幻灯前就能审阅/修改结构,成本最低地纠错</li>
+      <li>可以完全跳过 AI,只用模板手动填</li>
+      <li>把所有页合并成一张大纲页,节省页数</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。大纲是「结构层」,错了会影响后面所有页;先在大纲阶段审阅/改,是纠错成本最低的点,这正是项目拆两步的用意。A 错:大纲之后还会逐页生成幻灯,并不省事;C 与 AI 生成器定位矛盾;D 曲解了「大纲优先」,大纲只是中间产物不是最终形态。</div>
+    </details>
+
+    <q>2. 关于主题,下面哪项不是项目支持的能力?</q>
+    <ol>
+      <li>38 个内置主题直接选</li>
+      <li>自定义主题(颜色/字体/布局)并保存复用</li>
+      <li>从 PPTX 文件导入主题</li>
+      <li>从 PDF 文件一键导入完整版式与字体</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">D</span>。调研列出的三种主题来源是「38 内置 + 自定义 + PPTX 导入」,没有「PDF 导入主题」;而且 gotchas 明确「PDF 导出尚未完成」,更谈不上导入。A/B/C 都是项目实有的能力。</div>
+    </details>
+
+    <q>3. 生成演示后想全屏逐页播放,应该用?</q>
+    <ol>
+      <li>实时生成(Real-time generation)</li>
+      <li>自动保存(Auto-save)</li>
+      <li>演讲模式(Presentation mode)</li>
+      <li>录制(Recording)</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。演讲模式(Presentation mode)就是把 deck 全屏逐页播放的功能。A 是生成阶段的实时渲染;B 是后台存盘;D 是录摄像头+麦克风,不是播放。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如:大纲编辑器里怎么把一个标题降级成要点?或者生成出来的某一页排版想手动调,该怎么操作?直接问。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/allweonedev/presentation-ai">GitHub 仓库 README(功能列表)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">核心命令 / API / 机制速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-run-locally-clone-env-postgres-pnpm-dev.html">← 上一课:跑起来</a>
+    <a class="btn" href="0003-local-models-ollama-lm-studio.html">下一课:接本地模型 →</a>
+  </div>
+
+</article>
+</body>
+</html>

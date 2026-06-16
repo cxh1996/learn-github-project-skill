@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 借鉴理念:大纲驱动 + 内容/样式分离的模板思路</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  .principle { background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:.8rem 1.1rem; margin:1rem 0; }
+  .principle b { color:#1d4ed8; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presentation-AI(use 模式) · 第 4 课 / 共 4 课</div>
+
+  <h1>借鉴理念:大纲驱动 + 内容/样式分离的模板思路</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Presentation-AI 并<b>抽取可复用 HTML 模板</b>。这是整套课程的终极产出——
+    把前三课的实操升华为三条可迁移的设计原则,固化成一个能复用的「大纲 → 多页 deck」HTML 模板骨架。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用一句话讲清 Presentation-AI 背后那三条可复用理念。</li>
+      <li>把这三条理念映射成一个最小的「大纲 + 主题变量 + 卡片页」HTML 模板骨架。</li>
+      <li>知道怎样让 AI 只产出结构化大纲、模板只负责按主题渲染。</li>
+    </ul>
+  </div>
+
+  <h2>1. 从项目里抽出三条核心理念</h2>
+  <p>调研的 <code>reusablePatterns</code> 与 <code>templateExtractionStrategy</code> 已经把精华总结好了,我们逐条展开:</p>
+
+  <div class="principle">
+    <b>理念一:大纲优先(Outline-first)</b><br>
+    AI 先产出一份<b>结构化大纲</b>(标题 + 要点),确认后再逐页渲染。
+    好处:纠错成本低、结构可控、人能编辑。
+  </div>
+
+  <div class="principle">
+    <b>理念二:主题即配置(Theme as config)</b><br>
+    38 个主题 + 自定义,本质是「内容与样式分离」——
+    同一份大纲,换一组主题变量(颜色/字体/版式)就换一套皮。
+  </div>
+
+  <div class="principle">
+    <b>理念三:每页 = 可拖拽卡片 + 富文本块</b><br>
+    一份 deck 不是一整块 HTML,而是若干<b>可重排的卡片</b>,
+    每张卡片承载一个富文本块(项目用 Plate + DND Kit 实现)。
+  </div>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(reusablePatterns 三条;templateExtractionStrategy)</p>
+
+  <h2>2. 把理念落成最小 HTML 模板骨架</h2>
+  <p>关键思路:<b>大纲是数据(一个数组),主题是一组 CSS 变量,每页是一个卡片</b>。AI 只管产出大纲数据,渲染交给模板。</p>
+
+  <h3>2.1 大纲 = 数据(JSON)</h3>
+  <pre><code>{
+  "title": "太阳能电池原理",
+  "slides": [
+    { "h": "什么是光伏效应", "points": ["半导体吸收光子", "产生电子-空穴对"] },
+    { "h": "关键材料",      "points": ["硅", "钙钛矿", "薄膜"] }
+  ]
+}</code></pre>
+
+  <h3>2.2 主题 = CSS 变量(可切换的「皮」)</h3>
+  <pre><code>:root {
+  --bg:#ffffff; --ink:#1a1a1a; --accent:#3b82f6;
+  --font-head:"Songti SC",serif; --font-body:system-ui;
+  --card-radius:12px;
+}
+/* 换主题 = 换一组变量值,DOM 结构完全不变 */</code></pre>
+
+  <h3>2.3 每页 = 一张卡片(可重排)</h3>
+  <pre><code><section class="deck">
+  <article class="card">
+    <h2><!-- slide.h --></h2>
+    <ul><!-- 每个 point 一个 li --></ul>
+  </article>
+  <!-- 更多 card... 可用 DND Kit 之类做拖拽重排 -->
+</section></code></pre>
+
+  <p>把上面三段拼起来:大纲数据驱动生成若干 <code>.card</code>,主题变量统一控制视觉,卡片可重排——这就是从 Presentation-AI 抽出来的「大纲驱动 + 内容/样式分离」的可复用模板。</p>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(reusablePatterns:大纲优先 / 主题即配置 / 可拖拽卡片;keySyntaxOrApis:Plate + DND Kit)</p>
+
+  <h2>3. AI 与模板的职责切分(关键纪律)</h2>
+  <table style="width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.9rem;">
+    <tr style="background:#f8f9fa;">
+      <th style="border:1px solid #e5e7eb;padding:.45rem .6rem;text-align:left;">角色</th>
+      <th style="border:1px solid #e5e7eb;padding:.45rem .6rem;text-align:left;">只负责</th>
+      <th style="border:1px solid #e5e7eb;padding:.45rem .6rem;text-align:left;">不负责</th>
+    </tr>
+    <tr>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">AI</td>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">产出结构化大纲(JSON)</td>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">不碰颜色/字体/版式</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">主题(CSS 变量)</td>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">提供视觉皮</td>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">不决定内容</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">模板(渲染层)</td>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">把大纲数据按主题渲染成卡片</td>
+      <td style="border:1px solid #e5e7eb;padding:.45rem .6rem;">不自己编内容</td>
+    </tr>
+  </table>
+  <p>
+    这条切分是整套思路的灵魂:<b>AI 产结构,模板做样式,二者通过一份大纲 JSON 解耦</b>。
+    这也是 Presentation-AI 能支持「同大纲换 38 主题」的根本原因。
+  </p>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(templateExtractionStrategy:内容与样式分离,AI 产出结构化大纲,模板按主题渲染)</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(也是整套课程的最终产出):</b>把上面三段代码合并成一个 <code>deck.html</code>,放进一个示例大纲 JSON 与两组主题变量(浅色/深色),双击打开就能看到「同大纲、两套皮」的效果。这就是你从 Presentation-AI 抽取并固化下来的可复用 HTML 模板。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 按本课抽取的思路,AI 在模板流水线里应该只负责?</q>
+    <ol>
+      <li>同时产出大纲内容和配色/字体方案</li>
+      <li>产出结构化大纲(标题 + 要点数据),不碰样式</li>
+      <li>直接输出最终 HTML,模板只做转发</li>
+      <li>把大纲渲染成卡片并应用主题</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。「内容与样式分离」要求 AI 只产结构(大纲 JSON),样式交给主题变量,渲染交给模板。A 让 AI 既出内容又出样式,违背分离原则;C 让 AI 直接出最终 HTML,模板就没意义了;D 那是模板的职责不是 AI 的。</div>
+    </details>
+
+    <q>2. 在「主题即配置」的模板里,切换主题(比如浅色↔深色)的正确做法是?</q>
+    <ol>
+      <li>改 DOM 结构,给每张卡片重新写一遍 HTML</li>
+      <li>重新生成大纲,让 AI 换一份内容</li>
+      <li>只切换一组 CSS 变量的值,DOM 保持不变</li>
+      <li>重启数据库再重新跑 pnpm db:push</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。「主题即配置」的精髓就是主题 = 一组 CSS 变量,换皮只换变量值,DOM 与内容都不动——这正是项目「同大纲换 38 主题」的实现思路。A 错在改 DOM(主题不该动结构);B 错在换内容(主题与内容无关);D 与主题完全无关。</div>
+    </details>
+
+    <q>3. 把一份 deck 拆成「若干可重排卡片」的好处,最贴近项目设计的是?</q>
+    <ol>
+      <li>让页面加载更快</li>
+      <li>让每一页能被单独编辑、拖拽改变顺序(对应 DND Kit 的能力)</li>
+      <li>减少 HTML 文件数量</li>
+      <li>避免使用富文本编辑器</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。调研 reusablePatterns 第三条:「每页 = 一个可拖拽卡片 + 富文本块(Plate)」——拆成卡片是为了单页可编辑 + 可拖拽重排(项目用 DND Kit 实现)。A/C/D 都不是拆卡片的直接目的:加载速度、文件数量、是否用富文本都与此无关。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如:想把这套模板再加上「演讲模式 / 键盘翻页」?或者想让大纲 JSON 直接从 Ollama 生成?直接问,我们一起把它做出来。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/allweonedev/presentation-ai">GitHub 仓库(对比它的实现与你抽出的模板)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">核心命令 / API / 机制速查表(含「可借鉴的模板思路」)</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-local-models-ollama-lm-studio.html">← 上一课:接本地模型</a>
+    <span>这是最后一课 · 课程完结 🎉</span>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "repo": "allweonedev/presentation-ai",
+  "displayName": "Presentation-AI (ALLWEONE)",
+  "category": "core-presentation",
+  "oneLine": "开源 AI 演示生成器（Gamma 替代），Next.js+Tailwind+Plate 编辑器，38 个内置主题，支持 Ollama/LM Studio 本地模型。",
+  "whatItDoes": "ALLWEONE AI Presentation Generator 是开源、AI 驱动的演示生成器，Gamma.app 的替代。几分钟生成精美可定制幻灯。特点：大纲优先工作流（先生成大纲可编辑，再转幻灯）、38 个内置主题、自定义主题创建、PPTX 主题导入、实时生成、自动保存、演讲模式、公开分享链接、录制（摄像头+麦克风）、导出 PPTX。富文本编辑用 Plate Editor。",
+  "htmlOutputMechanism": "基于 Next.js + React + Tailwind CSS 的全栈应用。幻灯用 React/Tailwind 渲染；富文本与内容用 Plate Editor（基于 ProseMirror）。AI 先生成大纲（prose-mirror outline editor），再逐页填充。导出走 PPTX（部分完成）。主题用 Tailwind 配置。",
+  "install": "git clone → cd → pnpm install → 配 .env（DATABASE_URL Postgres、NEXTAUTH_*、GOOGLE_CLIENT_*、OPENAI_API_KEY 等）→ pnpm db:push → pnpm dev（开 :3000）。需 Node 18+、PostgreSQL。",
+  "minimalExample": "pnpm dev    # 启动 Next.js 开发服务器, 访问 http://localhost:3000\\n# UI 流程：登录 → 输入主题 → 选文本模型(OpenAI/Ollama/LM Studio) → 选页数/语言 → 开 web 搜索 → Generate Outline → 审阅大纲 → 选主题/图片源/风格 → Generate Presentation",
+  "keySyntaxOrApis": [
+    "pnpm dev / pnpm build / pnpm start / pnpm db:push / pnpm db:studio",
+    "本地模型：Ollama（ollama pull llama3.1）或 LM Studio（开 Server + CORS）；模型选择器自动发现",
+    "38 个内置主题 + 自定义主题（颜色/字体/布局，可保存复用）+ PPTX 主题导入",
+    "Plate Editor 做富文本；DND Kit 做拖拽排序；NextAuth 做登录",
+    "结构：src/ai（agents/tools）、src/app（路由/API/server actions）、src/components/{notebook,presentation,plate,prose-mirror,ui}、src/lib（models/themes/export）",
+    "媒体：图片生成（Together AI/FAL/Unsplash）、图表、信息图、嵌入"
+  ],
+  "reusablePatterns": "1) 「大纲优先」生成模式：先生成可编辑大纲，再逐页渲染——可借鉴到自己的 AI→HTML 流水线。2) 主题即配置：38 主题 + 自定义，体现「内容与样式分离」。3) 每页 = 一个可拖拽卡片 + 富文本块（Plate）。",
+  "templateExtractionStrategy": "派生模板：从其「主题化、大纲驱动、可拖拽卡片」理念抽出 templates/presentation-deck/ 的设计原则——内容（大纲/要点）与样式（主题变量）分离，AI 产出结构化大纲，模板按主题渲染。教学上侧重「读懂 Next.js 全栈结构与 Plate 编辑器」，模板侧重「大纲→多页 deck」模式。",
+  "officialLinks": ["https://github.com/allweonedev/presentation-ai", "http://presentation.allweone.com"],
+  "gotchas": [
+    "依赖重：需 PostgreSQL + Google OAuth + 多个 provider key，自托管门槛较高",
+    "PPTX 导出「部分完成」，图片/组件未必 1:1 还原；PDF 导出尚未完成（README 路线图）",
+    "本地模型需 LM Studio 开 CORS 或 Ollama 常驻",
+    "38 主题库仍在扩充"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"跑起来：clone + .env + Postgres + pnpm dev","goal":"完成依赖与数据库初始化，访问 :3000 登录，理解全栈结构。"},
+    {"n":2,"title":"生成流程：大纲优先 + 38 主题","goal":"走完主题→大纲→主题/图片源→生成的全流程，理解大纲优先与主题化。"},
+    {"n":3,"title":"接本地模型：Ollama / LM Studio","goal":"让模型选择器发现本地模型并用其生成，理解多 provider 架构。"},
+    {"n":4,"title":"借鉴理念：大纲驱动 + 内容/样式分离的模板思路","goal":"提炼「大纲→逐页渲染 + 主题配置」模式，迁移到自己的可复用 deck 模板设计。"}
+  ],
+  "confidence": "high"
+}

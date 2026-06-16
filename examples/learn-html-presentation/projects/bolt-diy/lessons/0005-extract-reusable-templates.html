@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课 · 动手抽取可复用模板(落点)</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  .ph { color:#fcd34d; }  /* placeholder highlight */
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">bolt.diy(use 模式) · 第 5 课 / 共 5 课</div>
+  <h1>动手抽取可复用模板(落点)</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 bolt.diy 并抽取可复用 HTML 模板——这节课就是那个「抽取」。<b>本课是整套课程的落点</b>:把前 4 课理解的东西,固化成两个你能带走、能在别处复刻的模板。学完你就完成了 Mission 的「抽取可复用模板」目标。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>拿到一套通用的 <code>&lt;boltArtifact&gt;/&lt;boltAction&gt;</code> system-prompt 骨架(含占位符),能套到任意「让 LLM 生成可运行项目」的场景。</li>
+      <li>拿到一个 Vite 最小可跑 Web 应用的四文件产物骨架(<code>package.json</code> + <code>index.html</code> + <code>main.tsx</code> + <code>App.tsx</code>),带占位符。</li>
+      <li>拿到一个简化版 iframe 沙箱预览壳,能在自己的项目里复刻「生成即预览」体验。</li>
+    </ul>
+  </div>
+
+  <h2>1. 抽什么、为什么抽</h2>
+  <p>research 把 bolt.diy 的核心可复用模式总结成一句话:「<b>LLM 输出结构化动作标签 → 解析器流式消费 → 写文件/跑命令 → iframe 预览</b>」。这套模式里,有<b>两块</b>和具体实现(WebContainer)解耦、能直接抽走:</p>
+  <ul>
+    <li><b>A 块:AI 项目生成协议的 system-prompt 骨架</b>——告诉任意 LLM「用 <code>&lt;boltArtifact&gt;/&lt;boltAction&gt;</code> 输出完整文件、先装依赖后启动」。这是<b>最高价值</b>的抽法,因为换掉 WebContainer 也能用。</li>
+    <li><b>B 块:Vite 最小可跑 Web 应用产物骨架 + iframe 预览壳</b>——固定四文件 + 一个 sandbox iframe,复刻「生成即预览」。</li>
+  </ul>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.reusablePatterns + templateExtractionStrategy</a></p>
+
+  <h2>2. 模板 A:system-prompt 骨架(最高价值)</h2>
+  <p>来自 <code>app/lib/common/prompts/optimized.ts</code> 的三块结构(<code>&lt;artifact_info&gt;</code> + <code>&lt;examples&gt;</code> + CRITICAL RULES),参数化成可复用骨架:</p>
+  <pre><code>你是一个能生成可运行多文件项目的助手。请用以下协议输出:
+
+&lt;artifact_info&gt;
+工作目录: <span class="ph">{{cwd}}</span>          &lt;!-- 如 /home/project 或任意项目根 --&gt;
+可用 HTML 元素: <span class="ph">{{allowed_html_elements}}</span>
+当前 supabase 状态(可选): <span class="ph">{{supabase_state}}</span>
+&lt;/artifact_info&gt;
+
+每个项目用一个 &lt;boltArtifact title="<span class="ph">{{artifact_title}}</span>" id="<span class="ph">{{artifact_id}}</span>"&gt; 包裹,
+内含若干 &lt;boltAction&gt;,type 取值:
+  - file (filePath="<span class="ph">{{file_path}}</span>"):写【整个文件】内容 = <span class="ph">{{file_content_full}}</span>
+  - shell: 跑命令 <span class="ph">{{shell_command}}</span>   (如 npm install)
+  - start: 启动 dev server <span class="ph">{{dev_server_cmd}}</span>   (如 npm run dev)
+
+&lt;examples&gt;
+<span class="ph">{{example_snippets}}</span>     &lt;!-- 贴 1-2 个正确范例,见第 1/2 课的贪吃蛇片段 --&gt;
+&lt;/examples&gt;
+
+CRITICAL RULES:
+  1. 必须写完整文件,禁止 diff/patch(运行时不支持)。
+  2. 先 shell 装依赖,再 start 启服务。
+  3. 每个 action 独立成段,不要嵌套。</code></pre>
+  <p><b>怎么用</b>:把这套骨架作为 system prompt 喂给任意 LLM,再把 <code>{{cwd}}</code>/<code>{{example_snippets}}</code> 等占位符填上你的实际值。LLM 就会按协议吐 artifact,你只要写个最小解析器(按标签切分、把 file 写盘、shell/start 交给执行器)就能复刻 bolt.diy 的生成能力——WebContainer 不是必须,你甚至可以用本地 Node + 一个 iframe 替代。</p>
+
+  <h2>3. 模板 B:Vite 最小可跑 Web 应用产物骨架</h2>
+  <p>固定四文件,占位符明确。来自 <code>optimized.ts</code> 多个示例里反复出现的最小可跑结构:</p>
+  <pre><code>// ① package.json
+{
+  "name": "<span class="ph">{{app_title}}</span>",
+  "scripts": { "dev": "vite" },
+  "dependencies": {
+    "react": "^18",
+    "react-dom": "^18"
+  },
+  "devDependencies": {
+    "vite": "^5",
+    "@vitejs/plugin-react": "^4",
+    "<span class="ph">{{style_lib}}</span>": "*"      &lt;!-- 默认可加 tailwind / shadcn --&gt;
+  }
+}
+
+&lt;!-- ② index.html --&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;&lt;body&gt;
+  &lt;div id="root"&gt;&lt;/div&gt;
+  &lt;script type="module" src="/src/main.tsx"&gt;&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;
+
+// ③ src/main.tsx
+import { createRoot } from "react-dom/client";
+import App from "./App";
+createRoot(document.getElementById("root")!).render(&lt;App /&gt;);
+
+// ④ src/App.tsx
+export default function App() {
+  // <span class="ph">{{component_body}}</span>      &lt;!-- 业务组件放这里 --&gt;
+  // 数据源(可选):<span class="ph">{{data_source}}</span>
+  return &lt;div&gt;...&lt;/div&gt;;
+}</code></pre>
+  <p>四个占位符:<code>{{app_title}}</code>、<code>{{component_body}}</code>、<code>{{style_lib}}</code>、<code>{{data_source}}</code>。把这个骨架当 AI 的「默认脚手架」——它生成的项目落进这四文件就能直接 <code>npm install && npm run dev</code> 跑起来。</p>
+
+  <h2>4. 模板 C:简化版 iframe 沙箱预览壳</h2>
+  <p>来自 <code>Preview.tsx</code>,抽成一个能独立用的「任意本地 dev server 的安全预览容器」:</p>
+  <pre><code>&lt;!-- 把 <span class="ph">{{preview_url}}</span> 换成你的 dev server 地址 --&gt;
+&lt;iframe
+  sandbox="allow-scripts allow-forms allow-same-origin"
+  src="<span class="ph">{{preview_url}}</span>"
+  style="width:100%; height:<span class="ph">{{device_frame_height}}</span>; border:0;"
+&gt;&lt;/iframe&gt;
+
+&lt;!-- 设备尺寸预设(来自 bolt.diy):iPhone SE / iPhone 12 Pro / ... / 4K --&gt;
+&lt;select onchange="iframe.style.height = this.value"&gt;
+  &lt;option value="568px"&gt;iPhone SE&lt;/option&gt;
+  &lt;option value="844px"&gt;iPhone 12 Pro&lt;/option&gt;
+  &lt;option value="1080px"&gt;1080p&lt;/option&gt;
+  &lt;option value="2160px"&gt;4K&lt;/option&gt;
+&lt;/select&gt;</code></pre>
+  <p>关键点:<code>sandbox</code> 白名单(第 3 课讲过的最小权限)+ 一个设备尺寸下拉。<code>preview_url</code> 可以是 WebContainer 的 <code>*.local-credentialless.webcontainer-api.io</code>,也可以是你本机 <code>http://localhost:5173</code>。research 还提到一个 bonus:<code>openInNewWindow()</code> 用字符串拼出一个带刘海/Home 键/圆角的 device-frame 整页 HTML,本身就是一段可直接复用的「设备模拟外壳」模板。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.reusablePatterns(模板 1/2/3/4) + templateExtractionStrategy(占位符列表)</a></p>
+
+  <h2>5. 关键占位符清单(沉淀)</h2>
+  <p>把抽模板时用到的占位符集中列出来,方便复用:</p>
+  <pre><code>{{artifact_id}}  {{artifact_title}}  {{file_path}}  {{file_content_full}}
+{{shell_command}}  {{dev_server_cmd}}
+{{cwd}}  {{allowed_html_elements}}  {{supabase_state}}  {{example_snippets}}
+{{app_title}}  {{component_body}}  {{style_lib}}  {{data_source}}
+{{preview_url}}  {{device_frame_type}}  {{sandbox_allow_list}}  {{device_frame_height}}</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(= 课程终点的交付物):</b>你手里现在有三块可带走的东西——① 一套让任意 LLM 生成可运行项目的 prompt 骨架;② 一个 Vite 最小可跑四文件模板;③ 一个 iframe 沙箱预览壳。这就是 Mission 里「抽取可复用 HTML 模板」目标的兑现。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 在 system-prompt 骨架里,为什么 CRITICAL RULES 要强调「必须写完整文件,禁止 diff/patch」?</q>
+    <ol>
+      <li>因为完整文件更短,省 token</li>
+      <li>因为运行时(WebContainer / 本地执行器)不支持 diff/patch,补丁无法落地</li>
+      <li>因为 LLM 不会生成 patch</li>
+      <li>这是约定俗成的写法,没有技术原因</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。第 2 课讲过:WebContainer 浏览器内运行时无 git、不能跑 diff/patch,所以协议层就强制完整文件。A 错(更费 token);C 错(LLM 会写,是运行时不支持);D 错(有明确技术原因)。这条规则在你的模板里也要保留,否则落地会失败。</div>
+    </details>
+
+    <q>2. Vite 最小可跑四文件模板里,让 React 挂载到页面的关键两行是?</q>
+    <ol>
+      <li>index.html 里 <code>&lt;div id="root"&gt;</code> + main.tsx 里 <code>createRoot(...).render(&lt;App/&gt;)</code></li>
+      <li>package.json 里加 react 依赖 + index.html 里写组件</li>
+      <li>App.tsx 里 export default + main.tsx 里 import vite</li>
+      <li>index.html 里 <code>&lt;script type=module&gt;</code> + package.json 里 scripts.dev=vite</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。React 的挂载点:index.html 提供 <code>&lt;div id="root"&gt;</code>,main.tsx 用 <code>createRoot(document.getElementById('root')).render(&lt;App/&gt;)</code> 把 App 渲染进去。B/C/D 各说对了一部分但不是「挂载」这一动作的关键两行。B 的依赖和 D 的 scripts 都是必要前置,但不是挂载本身。</div>
+    </details>
+
+    <q>3. 想在自己的项目里复刻「生成即预览」,iframe 预览壳最关键的安全设定是?</q>
+    <ol>
+      <li>不加 sandbox 属性,让 iframe 拥有全部权限</li>
+      <li>用 sandbox 白名单(allow-scripts allow-forms allow-same-origin)给出最小必要权限</li>
+      <li>把 iframe 的 src 设成 about:blank</li>
+      <li>给 iframe 加 allow-popups 全权放行</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。第 3 课讲过:Preview.tsx 用 <code>sandbox="allow-scripts allow-forms allow-same-origin"</code> 这种白名单,在保持沙箱隔离的前提下放行「预览页跑 JS、提交表单、加载自身资源」所需的最小权限。A 错(全权限不安全);C 错(那样没预览);D 错(popups 不是预览所需的核心权限)。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:想把模板 A 套到 GPT-4o 而不是 Claude、或想让模板 C 的预览壳接本机 vite 而非 WebContainer,都可以追问。恭喜你完成了整套课程——目标达成:你已经会用 bolt.diy,也抽到了可复用模板。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/stackblitz-labs/bolt.diy">github.com/stackblitz-labs/bolt.diy</a>(重点重读 <code>app/lib/common/prompts/optimized.ts</code> 抽 prompt 骨架)</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">bolt.diy 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0004-providers-and-starter-templates.html">← 上一课:多模型接入与 Starter 模板</a>
+    <span>课程结束 🎉</span>
+  </div>
+
+</article>
+</body>
+</html>

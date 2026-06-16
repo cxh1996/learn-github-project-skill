@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 跑起来:单文件最小样例</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">reveal.js(use 模式) · 第 1 课 / 共 6 课</div>
+  <h1>跑起来:单文件最小样例</h1>
+
+  <div class="mission">
+    关联 Mission:让学习者「学会用 reveal.js」并最终抽出可复用 HTML 模板。这节课的目标——用 CDN 在一个 HTML 文件里跑起 reveal.js,双击就能在浏览器翻页播放,建立对骨架的肌肉记忆。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>新建一个 <code>deck.html</code>,用 CDN 引入 reveal.js,双击打开后能用方向键/空格翻页。</li>
+      <li>说出 reveal.js 的固定骨架:<code>&lt;div class="reveal"&gt;&lt;div class="slides"&gt;&lt;section&gt;...&lt;/section&gt;&lt;/div&gt;&lt;/div&gt;</code>。</li>
+      <li>解释 reveal.js 「消费 HTML」而非「生成 HTML」的工作方式。</li>
+    </ul>
+  </div>
+
+  <h2>1. reveal.js 到底在做什么</h2>
+  <p>reveal.js 不「生成」HTML,而是「消费」HTML:你手写一个标准 HTML 文件,骨架固定为 <code>&lt;div class="reveal"&gt;&lt;div class="slides"&gt; ...多个 &lt;section&gt;... &lt;/div&gt;&lt;/div&gt;</code>。页面加载后,reveal.js 读取 <code>.slides</code> 下的 <code>&lt;section&gt;</code>,给每个 section 套上缩放/居中容器,接管键盘/触摸/hash 路由,把静态 DOM 变成可翻页演示。最终交付物就是「一个 .html 文件 +(可选)dist 资源目录」。</p>
+  <p class="src">来源:<a href="https://revealjs.com">revealjs.com</a> · <a href="https://github.com/hakimel/reveal.js">GitHub 仓库 README</a></p>
+
+  <h2>2. 最小样例(零构建)</h2>
+  <p>下面这份是来自仓库 <code>examples/barebones.html</code> 的最小可用样例:单文件、无构建、无主题。直接复制存成 <code>deck.html</code> 即可。</p>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+  &lt;head&gt;
+    &lt;meta charset="utf-8" /&gt;
+    &lt;title&gt;reveal.js - Barebones&lt;/title&gt;
+    &lt;link rel="stylesheet" href="dist/reveal.css" /&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;div class="reveal"&gt;
+      &lt;div class="slides"&gt;
+        &lt;section&gt;
+          &lt;h2&gt;Barebones Presentation&lt;/h2&gt;
+          &lt;p&gt;这是包含运行 reveal.js 所需最少引入与标记的样例。&lt;/p&gt;
+        &lt;/section&gt;
+        &lt;section&gt;
+          &lt;h2&gt;No Theme&lt;/h2&gt;
+          &lt;p&gt;没引入主题,会回落到浏览器默认样式。&lt;/p&gt;
+        &lt;/section&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;script src="dist/reveal.js"&gt;&lt;/script&gt;
+    &lt;script&gt;
+      Reveal.initialize();
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <p class="src">来源:仓库 <code>examples/barebones.html</code></p>
+
+  <h2>3. 用 CDN 让它真的能双击跑起来</h2>
+  <p>上面的 <code>dist/reveal.css</code> / <code>dist/reveal.js</code> 是构建产物;直接 clone 不 build 会 404。最快的方式是把它们换成 CDN 地址(<code>reveal.js@6</code>),就能零构建双击运行:</p>
+  <pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6/dist/reveal.css"&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6/dist/theme/black.css" id="theme"&gt;
+&lt;!-- body 末尾 --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/reveal.js@6/dist/reveal.js"&gt;&lt;/script&gt;
+&lt;script&gt;Reveal.initialize();&lt;/script&gt;</code></pre>
+  <p>注意主题 CSS 必须带 <code>id="theme"</code>,否则部分主题切换/打印逻辑会出问题。</p>
+  <p class="src">来源:<a href="https://revealjs.com/installation">revealjs.com/installation</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你刚才做出了人生第一份 reveal.js deck——一个 <code>deck.html</code> 文件,双击打开,按右方向键,第二张幻灯片滑进来。这就是「一份 HTML = 一份可演讲交付物」。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. reveal.js 骨架里,直接包裹所有 <code>&lt;section&gt;</code> 的容器是?</q>
+    <ol>
+      <li><code>&lt;div class="slides"&gt;&lt;/div&gt;</code></li>
+      <li><code>&lt;div class="reveal"&gt;&lt;/div&gt;</code></li>
+      <li><code>&lt;main class="deck"&gt;&lt;/main&gt;</code></li>
+      <li><code>&lt;section class="root"&gt;&lt;/section&gt;</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。骨架是 <code>&lt;div class="reveal"&gt;&lt;div class="slides"&gt;...section...&lt;/div&gt;&lt;/div&gt;</code>——<code>.slides</code> 直接包裹所有 section,<code>.reveal</code> 是它的外层视口容器;B 是外层而非直接父级;C/D 是编造的标记。</div>
+    </details>
+
+    <q>2. 最小样例里没有引入主题 CSS,会怎样?</q>
+    <ol>
+      <li>页面报错无法运行</li>
+      <li>需要联网下载主题才能打开</li>
+      <li>回落到浏览器默认样式,但 deck 仍能翻页</li>
+      <li>必须改 <code>Reveal.initialize({theme:'default'})</code> 才行</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。仓库 <code>examples/barebones.html</code> 明确说明「没引入主题,会回落到浏览器默认样式」;reveal.js 本体只要 <code>reveal.css</code> + <code>reveal.js</code> + <code>Reveal.initialize()</code> 就能跑,主题只是可选外观;A/B/D 都不对。</div>
+    </details>
+
+    <q>3. 想零构建双击运行,应把 <code>dist/reveal.js</code> 换成?</q>
+    <ol>
+      <li>npm 安装后的 <code>node_modules/reveal.js/dist/reveal.js</code></li>
+      <li>CDN 地址 <code>https://cdn.jsdelivr.net/npm/reveal.js@6/dist/reveal.js</code></li>
+      <li>本地构建出的 <code>build/reveal.js</code></li>
+      <li>GitHub raw 上的 <code>src/reveal.js</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。「零构建 + 双击运行」只能靠 CDN,因为 <code>dist/</code> 不在仓库里、是 build 产物,A/C 都需要先构建;D 的 src 是源码不是可直接引入的运行时。B 是官方安装指南给出的方式。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以问:「为什么我的 deck 双击打开是空白?」(多半是路径或 CDN 没加载到)
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://revealjs.com">revealjs.com 官方文档站</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">reveal.js 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-markdown-and-separators.html">下一课:Markdown 写稿与分页 →</a>
+  </div>
+
+</article>
+</body>
+</html>

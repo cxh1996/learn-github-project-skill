@@ -1,0 +1,81 @@
+{
+  "repo": "hakimel/reveal.js",
+  "displayName": "reveal.js",
+  "category": "core-presentation",
+  "oneLine": "最成熟的开源 HTML 演示框架：用一份 HTML/Markdown 产出可在浏览器全屏播放、可导出 PDF 的演示文稿。",
+  "whatItDoes": "reveal.js 是一个用 HTML/CSS/JS 写演示文稿的框架。你写一份包含多个 <section> 的 HTML（或在 <section data-markdown> 里写 Markdown），引入 reveal.js 脚本后调用 Reveal.initialize()，它就在浏览器里渲染成一个可用方向键/空格翻页、带过渡动画、自动缩放居中、支持代码高亮、数学公式、演讲者备注的演示文稿。产物本质上就是一个普通的 HTML 文件（可单文件部署、可静态托管），也可通过打印对话框导出 PDF。",
+  "htmlOutputMechanism": "reveal.js 不“生成” HTML，而是“消费”HTML：你手写（或脚本拼接）一个标准 HTML 文件，骨架固定为 <div class=\"reveal\"><div class=\"slides\"> ...多个 <section>... </div></div>，并 <link> 引入 dist/reveal.css 和主题 css、<script> 引入 dist/reveal.js 与需要的 plugin。页面加载后 reveal.js 读取 .slides 下的 <section>，给每个 section 套上缩放/居中/3D 视角容器，接管键盘/触摸/hash 路由，把静态 DOM 变成可翻页演示。Markdown 经插件（marked）在运行时把 <section data-markdown> 内或外部 .md 的内容解析成 section。构建产物（npm run build，基于 vite + tsc）输出 dist/ 下的 reveal.js/reveal.css、主题 css 和各 plugin（markdown/highlight/math/notes/search/zoom）的 UMD(.js)/ESM(.mjs)/类型(.d.ts)。开发期 npm start 跑 vite dev server。最终交付物就是“一个 .html 文件 +（可选）dist 资源目录”，可直接双击打开或部署到任意静态服务器。",
+  "install": "三种官方方式（来自仓库与 revealjs.com/installation）：\n1) 直接下载/CDN（无构建，最快）：解压官方 zip 或用 CDN，在 HTML 里 <link rel=\"stylesheet\" href=\"dist/reveal.css\">、<link ... href=\"dist/theme/black.css\" id=\"theme\">、<script src=\"dist/reveal.js\"></script>，然后 Reveal.initialize()。\n2) npm（带构建工具链）：\n   git clone https://github.com/hakimel/reveal.js.git\n   cd reveal.js\n   npm install\n   npm start        # = vite，启动 dev server（默认 http://localhost:8000）\n   npm run build    # tsc && vite build + 各 plugin vite build，产物在 dist/\n   npm run package  # 打包成 zip\n   要求 Node >= 20.19.0（package.json devEngines）。\n3) 作为依赖引入自己项目：npm install reveal.js，然后 import Reveal from 'reveal.js'; import 'reveal.js/dist/reveal.css'; import 'reveal.js/dist/theme/black.css'; 再 Reveal({...}).initialize()。",
+  "minimalExample": "最小可用（来自 examples/barebones.html，单文件、无构建、无主题）：\n\n<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <title>reveal.js - Barebones</title>\n    <link rel=\"stylesheet\" href=\"dist/reveal.css\" />\n  </head>\n  <body>\n    <div class=\"reveal\">\n      <div class=\"slides\">\n        <section>\n          <h2>Barebones Presentation</h2>\n          <p>这是包含运行 reveal.js 所需最少引入与标记的样例。</p>\n        </section>\n        <section>\n          <h2>No Theme</h2>\n          <p>没引入主题，会回落到浏览器默认样式。</p>\n        </section>\n      </div>\n    </div>\n\n    <script src=\"dist/reveal.js\"></script>\n    <script>\n      Reveal.initialize();\n    </script>\n  </body>\n</html>\n\n进阶版（带主题 + Markdown + 代码高亮 + 演讲者备注 + 数学，摘自 examples/markdown.html）：\n- head 引入：dist/reveal.css、dist/theme/white.css（id=\"theme\"）、dist/plugin/highlight/monokai.css\n- body 末尾依次引入：dist/reveal.js、dist/plugin/markdown.js、dist/plugin/highlight.js、dist/plugin/notes.js、dist/plugin/math.js\n- 初始化：Reveal.initialize({ controls:true, progress:true, history:true, center:true, markdown:{ smartypants:true }, plugins:[RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX] })\n- 内联 Markdown 一页（用 --- 分页）：<section data-markdown><script type=\"text/template\">## Demo 1\\nSlide 1\\n---\\n## Demo 2\\nSlide 2</script></section>\n- 外部 .md 一页：<section data-markdown=\"slides.md\" data-separator=\"^\\n\\n\\n\" data-separator-vertical=\"^\\n\\n\"></section>",
+  "keySyntaxOrApis": [
+    "骨架标记（必背）：<div class=\"reveal\"><div class=\"slides\"> ...每页一个 <section>... </div></div>；一个 section = 一张横向幻灯片。",
+    "初始化 API：Reveal.initialize({...}) —— 传入 config 对象；核心字段：controls/progress/hash/history/center/transition/width/height/plugins。例：Reveal.initialize({ hash:true, transition:'slide', plugins:[RevealMarkdown, RevealHighlight] })。",
+    "幻灯片标记：横向翻页用并列 <section>；纵向（子幻灯片）用 <section> 里嵌套 <section>。给 section 加 id=\"slide-x\" 可用 #/slide-x 深链。",
+    "Markdown 插件：<section data-markdown>（内联，内容放 <script type=\"text/template\">）或 <section data-markdown=\"file.md\">（外部）；data-separator / data-separator-vertical / data-separator-notes 自定义分页正则（默认分别匹配 --- / -- / Note:）。",
+    "幻灯片/元素属性注入：在 Markdown 里用 HTML 注释给整页或单个元素加属性，例 <!-- .slide: data-background=\"#000\" -->（整页）、- Item <!-- .element: class=\"fragment\" data-fragment-index=\"2\" -->（元素）。",
+    "Fragment 逐步显示：给元素加 class=\"fragment\"（可叠加 fade-out/grow/shrink/highlight-red 等动画类），用 data-fragment-index 控制顺序；空格/右键逐个展开。",
+    "Auto-Animate（连续动画）：相邻 <section> 都加 data-auto-animate，用 data-id=\"xxx\" 让两页里同名元素自动插值过渡（位置/尺寸/颜色/字号等）；data-auto-animate-duration/easing/unmatched 微调。",
+    "代码高亮与行号：<pre><code class=\"hljs\" data-line-numbers data-trim>...代码...</code></pre>；可用 data-line-numbers=\"1|3-5\" 高亮指定行；Markdown 里写 ```js [1|3-5]。",
+    "主题与背景：主题换 dist/theme/{black,white,beige,league,sky,night,serif,simple,solarized,moon,blood,dracula,...}.css；整页背景 <section data-background=\"#ff0000\"> 或 data-background-image=\"url\" / data-background-video / data-background-iframe。",
+    "运行期 JS API：Reveal.slide(h,v,f)/next()/prev()/left()/right()/toggleOverview()/sync()；事件 Reveal.on('slidechanged', e=>{...})；PDF 导出加 URL 参数 ?print-pdf 再用浏览器打印（config.ts 里 view:'print'、pdfMaxPagesPerSlide、pdfSeparateFragments 等可调）；滚动视图 view:'scroll' 或 ?view=scroll。"
+  ],
+  "reusablePatterns": "可抽取的“可复用 HTML 演示模板”非常清晰，核心就是一个三段式骨架：\n1) HEAD 模板（固定）：charset/title/viewport + reveal.css + 一行主题 css（占位符 {{THEME}}）+ 可选 monokai.css。\n2) BODY 骨架（固定）：<div class=\"reveal\"><div class=\"slides\"> {{SECTIONS}} </div></div>。\n3) 脚本与初始化（固定）：依次引入 reveal.js + 需要的 plugin.js，再 Reveal.initialize({ ...config 占位符..., plugins:[...] })。\n\n可参数化的部分（占位符）：\n- {{THEME}}：主题文件名（black/white/...），对应 dist/theme/<name>.css。\n- {{TITLE}}：<title> 与首屏标题。\n- {{WIDTH}}/{{HEIGHT}}：默认 960×700，决定比例（如 1920×1080 全屏宽屏）。\n- {{TRANSITION}}：none/fade/slide/convex/concave/zoom。\n- {{SECTIONS}}：幻灯片内容数组，每项可生成一个 <section>，支持三种形态：纯 HTML section、内联 data-markdown section、外部 .md 引用 section。\n- {{PLUGINS}}：决定引入哪些 plugin 脚本与 plugins 数组（Markdown/Highlight/Notes/Math/Search/Zoom 的布尔开关）。\n- 每页可选属性模板：data-background / data-auto-animate / data-background-color / class=\"r-fit-text\"（自适应字号）/ data-visibility=\"hidden\"。\n\n可沉淀的“页型”组件库（直接做成模板片段）：\n- 标题页（大标题 + 副标题 + 背景）、要点列表页（带 fragment 逐条出现）、代码页（data-line-numbers 高亮）、两栏对照页、全图/全视频背景页、Auto-Animate 连续动画序列页（同一 data-id 跨页插值）、引用/Quote 页、结尾 Thank you 页。",
+  "templateExtractionStrategy": "建议从 reveal.js 派生一个“reveal-deck 脚手架生成器”，产出单个自包含的 deck.html（用 CDN 引入 reveal.css/reveal.js/各 plugin，零构建即可双击运行），适合做课程交付。骨架：\n  <!doctype html><html><head>\n    <meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">\n    <title>{{TITLE}}</title>\n    <link rel=stylesheet href=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/reveal.css\">\n    <link rel=stylesheet href=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/theme/{{THEME}}.css\" id=theme>\n    <link rel=stylesheet href=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/plugin/highlight/monokai.css\">\n  </head><body>\n    <div class=reveal><div class=slides>\n      {{SECTIONS}}   <!-- 生成器把每张幻灯片渲染成 <section>...</section> -->\n    </div></div>\n    <script src=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/reveal.js\"></script>\n    <script src=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/plugin/markdown.js\"></script>\n    <script src=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/plugin/highlight.js\"></script>\n    <script src=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/plugin/notes.js\"></script>\n    <script src=\"https://cdn.jsdelivr.net/npm/reveal.js@6/dist/plugin/math.js\"></script>\n    <script>\n      Reveal.initialize({\n        hash:true, center:true, transition:'{{TRANSITION}}',\n        plugins:[RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX]\n      });\n    </script>\n  </body></html>\n\n关键占位符：TITLE / THEME（主题名）/ TRANSITION / SECTIONS（幻灯片数组，每项 {type: title|bullets|code|quote|image|md, ...payload}）。生成器按 type 套对应 section 模板（见 reusablePatterns 的页型库）。\n进阶版可加“本地构建”分支：用本仓库 npm install + npm run build 产出 dist/，模板里 dist 路径改成相对引用，完全离线、版本锁定。\n模板校验点：CDN 版要确认 @6 大版本号可用（本仓库当前 package.json 为 6.0.0）；离线版要确认 dist/reveal.css / dist/theme/*.css / dist/plugin/*.js 都由 npm run build 产出。",
+  "officialLinks": [
+    "仓库：https://github.com/hakimel/reveal.js",
+    "官网/文档站：https://revealjs.com",
+    "在线 Demo：https://revealjs.com/demo",
+    "安装指南：https://revealjs.com/installation",
+    "API 参考：https://revealjs.com/api",
+    "配置项参考：https://revealjs.com/config/",
+    "Markdown 用法：https://revealjs.com/markdown/",
+    "Auto-Animate：https://revealjs.com/auto-animate/",
+    "PDF 导出：https://revealjs.com/pdf-export/",
+    "可视化编辑器（同团队商业产品）：https://slides.com"
+  ],
+  "gotchas": [
+    "主题 CSS 必须带 id=\"theme\"（<link ... id=\"theme\">），否则部分主题切换/打印逻辑会出问题——见 examples/markdown.html 与 auto-animate.html 的写法。",
+    "examples/markdown.html 里 reveal.js 被引入了两次（仓库原文件如此，疑似历史遗留笔误），实际只需引入一次；复制示例时删掉重复的那行。",
+    "内联 Markdown 必须放在 <script type=\"text/template\"> 里，而不是直接写在 section 内——否则浏览器会把 ## 当文本且 --- 会渲染成 <hr>。",
+    "分页正则默认 data-separator=\"^\\n\\n\\n\"（三个换行）/ vertical=\"^\\n\\n\"；Markdown 文件里用空行数量控制分页，容易因编辑器格式化被打乱，建议显式写 data-separator。",
+    "PDF 导出不是命令行一键出图：要在演示 URL 后加 ?print-pdf，再用浏览器“打印→另存为 PDF”（建议 Chrome）；config 里 view:'print'、pdfPageHeightOffset、pdfMaxPagesPerSlide 影响排版。",
+    "从源码使用需要 Node >= 20.19.0（package.json devEngines.runtime.version），低版本 Node 会报错。",
+    "dist/ 不在仓库里，是 npm run build（tsc + 多个 vite build）产物；直接 git clone 后不 build 就引用 ../dist/... 会 404——要么 build，要么用 CDN。",
+    "插件要“先引入脚本、再在 plugins:[...] 数组里注册”两步都做，缺一不可（如 RevealMarkdown/RevealHighlight/RevealNotes/RevealMath.KaTeX）。",
+    "Auto-Animate 靠相邻 section 都带 data-auto-animate + 元素 data-id 匹配；中间插一张不带该属性的 section 会断开动画链；可用 data-auto-animate-id 分组互不干扰。",
+    "reveal.js 用 marked 解析 Markdown，默认不开启 smartypants/gfm 等，需在 initialize 的 markdown:{...} 里按需打开。"
+  ],
+  "lessonsProposal": [
+    {
+      "n": 1,
+      "title": "跑起来：单文件最小样例",
+      "goal": "用 CDN 引入 reveal.js，复制一份含 2 张 section 的 deck.html，双击在浏览器里翻页成功；理解 .reveal>.slides>section 骨架与 Reveal.initialize()。"
+    },
+    {
+      "n": 2,
+      "title": "Markdown 写稿与分页",
+      "goal": "用 <section data-markdown> 内联 + 外部 .md 两种方式写幻灯片；掌握 data-separator/data-separator-vertical 分页、Note: 演讲者备注、<!-- .slide --> / <!-- .element --> 属性注入。"
+    },
+    {
+      "n": 3,
+      "title": "主题、背景与布局参数化",
+      "goal": "切换 dist/theme/*.css 主题；用 data-background(颜色/图片/视频/iframe) 做全屏背景；调 width/height/center/margin 控制比例与留白，理解 r-fit-text 等布局类。"
+    },
+    {
+      "n": 4,
+      "title": "动画：Fragment 与 Auto-Animate",
+      "goal": "用 class=fragment + 动画类做逐条出现与 data-fragment-index 排序；用相邻 section 的 data-auto-animate + 元素 data-id 做跨页连续插值（代码块生长、图形位移变形）。"
+    },
+    {
+      "n": 5,
+      "title": "插件化与运行期 API",
+      "goal": "启用 Highlight/Notes/Math/Search/Zoom 插件（两步：引脚本 + 注册数组）；用 Reveal.slide()/next()/on('slidechanged') 做编程导航，加 hash/history 实现深链与刷新保持。"
+    },
+    {
+      "n": 6,
+      "title": "抽取可复用模板 + PDF/部署交付",
+      "goal": "把前 5 课固化成一个 deck.html 生成器：占位符 TITLE/THEME/TRANSITION/SECTIONS/PLUGINS + 页型片段库（标题/要点/代码/引用/全图/结尾）；用 ?print-pdf 导出 PDF 并把单文件部署到静态服务器，完成“一份 HTML = 一份可演讲交付物”的闭环。"
+    }
+  ],
+  "confidence": "high"
+}

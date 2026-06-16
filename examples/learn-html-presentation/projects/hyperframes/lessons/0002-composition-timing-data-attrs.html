@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · composition 时序:data-start/duration/track-index + 音视频轨</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  table { width:100%; border-collapse: collapse; margin:.6rem 0 1rem; font-size:.92rem; }
+  th, td { text-align:left; border-bottom:1px solid var(--rule); padding:.4rem .5rem; vertical-align:top; }
+  th { background: var(--soft); }
+  td code { font-size:.85em; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Hyperframes(use 模式) · 第 2 课 / 共 4 课</div>
+  <h1>composition 时序:data-start/duration/track-index + 音视频轨</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Hyperframes 表达任意多轨剪辑。这节课的目标——掌握 composition 骨架与 <code>data-*</code> 时序属性,能组织多个 <code>.clip</code> 元素和 <code>&lt;audio&gt;</code> 轨道。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>写出根元素带完整 <code>data-composition-id/start/width/height</code> 的 composition。</li>
+      <li>用 <code>data-start / data-duration / data-track-index</code> 安排多个片段在时间轴上的位置与层级。</li>
+      <li>正确加一条 <code>&lt;audio&gt;</code> 轨道并用 <code>data-volume</code> 控制音量。</li>
+    </ul>
+  </div>
+
+  <h2>1. 心智模型:把时间轴嵌进 HTML</h2>
+  <p>视频的本质是「多个片段在时间轴上排列」。Hyperframes 不发明新 DSL,而是<b>把时间轴嵌进 HTML 属性</b>:一个 <code>data-*</code> 属性 = 一条时序信息。composition 就是这样一个普通的 HTML 文件。</p>
+  <p class="src">来源:调研 JSON <code>htmlOutputMechanism</code></p>
+
+  <h2>2. 根元素属性(composition 级)</h2>
+  <table>
+    <tr><th>属性</th><th>含义</th><th>示例</th></tr>
+    <tr><td><code>data-composition-id</code></td><td>composition 唯一 id;也是 <code>window.__timelines</code> 的 key</td><td><code>launch</code></td></tr>
+    <tr><td><code>data-start</code></td><td>整段 composition 起始时间(秒)</td><td><code>0</code></td></tr>
+    <tr><td><code>data-width</code> / <code>data-height</code></td><td>输出分辨率</td><td><code>1920</code> / <code>1080</code></td></tr>
+  </table>
+  <p class="src">来源:调研 JSON <code>keySyntaxOrApis</code> · <code>minimalExample</code></p>
+
+  <h2>3. 每个 clip 的属性(片段级)</h2>
+  <table>
+    <tr><th>属性</th><th>含义</th></tr>
+    <tr><td><code>class="clip"</code></td><td>标记该元素是受时序管理的 clip</td></tr>
+    <tr><td><code>data-start</code></td><td>该 clip 在时间轴上的起始秒</td></tr>
+    <tr><td><code>data-duration</code></td><td>持续秒数</td></tr>
+    <tr><td><code>data-track-index</code></td><td>所在轨道编号(0,1,2…,用于叠加分层;数字大的盖在小的上面)</td></tr>
+  </table>
+  <p class="src">来源:调研 JSON <code>htmlOutputMechanism</code> · <code>keySyntaxOrApis</code></p>
+
+  <h2>4. 一个三轨 composition(视频 + 标题 + 音频)</h2>
+  <pre><code>&lt;div id="stage"
+     data-composition-id="launch"
+     data-start="0"
+     data-width="1920" data-height="1080"&gt;
+
+  &lt;!-- 轨道 0:背景视频 --&gt;
+  &lt;video class="clip" data-start="0" data-duration="6"
+         data-track-index="0" src="intro.mp4"
+         muted playsinline&gt;&lt;/video&gt;
+
+  &lt;!-- 轨道 1:叠加的标题(从第 1 秒起,持续 4 秒)--&gt;
+  &lt;h1 id="title" class="clip"
+      data-start="1" data-duration="4"
+      data-track-index="1"&gt;Launch day&lt;/h1&gt;
+
+  &lt;!-- 轨道 2:背景音乐,音量 0.5 --&gt;
+  &lt;audio data-start="0" data-duration="6"
+         data-track-index="2" data-volume="0.5"
+         src="music.wav"&gt;&lt;/audio&gt;
+&lt;/div&gt;</code></pre>
+  <p>读法:第 0 秒开始播背景视频和音乐;第 1 秒标题入场,显示 4 秒;第 6 秒整段结束。三个片段靠 <code>data-track-index</code> 分层叠加。</p>
+  <p class="src">来源:调研 JSON <code>minimalExample</code></p>
+
+  <h2>5. 音频轨的特别属性</h2>
+  <p><code>&lt;audio&gt;</code> 除了共有的 <code>data-start / data-duration / data-track-index</code>,还有一个 <code>data-volume</code>(0~1 之间的浮点,如 <code>0.5</code> = 一半音量)。这让你在不剪辑音频文件的前提下混音。</p>
+  <p class="src">来源:调研 JSON <code>keySyntaxOrApis</code></p>
+
+  <h2>6. 关键纪律:时序属性 ≠ 动画曲线</h2>
+  <p>注意区分:<code>data-*</code> 只决定<b>片段何时出现、停多久、在哪一层</b>——它是「剪辑层」。而<b>片段内部的动画</b>(淡入、移动、缩放)由下一课的 GSAP timeline 负责。把这两层分开,你才能用纯 HTML 表达「粗剪」,用动画库表达「细调」。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>把第 1 课那个单标题 composition 扩成<b>三轨</b>(加一段 <code>&lt;video&gt;</code> 和一段 <code>&lt;audio&gt;</code>),<code>preview</code> 看到三个片段按时序叠加播放,再 <code>render</code> 出带声音的 MP4。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 在 Hyperframes 里,想让一个标题「从第 2 秒开始、持续 3 秒、放在第 1 层」,应该给它写哪组属性?</q>
+    <ol>
+      <li><code>data-from="2" data-len="3" data-layer="1"</code></li>
+      <li><code>data-start="2" data-duration="3" data-track-index="1"</code></li>
+      <li><code>begin="2" span="3" track="1"</code></li>
+      <li><code>offset="2" length="3" z-index="1"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。Hyperframes 的时序属性是 <code>data-start / data-duration / data-track-index</code>。A/C/D 的属性名都是编的,标准里不存在。</div>
+    </details>
+
+    <q>2. 关于 <code>data-track-index</code>,下面哪种说法正确?</q>
+    <ol>
+      <li>它指定帧率,越大视频越流畅</li>
+      <li>它指定片段所在的轨道编号,用于多片段叠加分层</li>
+      <li>它指定渲染优先级,数字越大越先渲染</li>
+      <li>它指定 FFmpeg 编码线程数</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>data-track-index</code> 是轨道编号(0,1,2…),用来把多个片段分层叠加。它跟帧率、渲染顺序、线程数都无关。</div>
+    </details>
+
+    <q>3. 想把一段背景音乐混到一半音量,<code>&lt;audio&gt;</code> 上应该加什么?</q>
+    <ol>
+      <li><code>data-volume="50%"code&gt;</li>
+      <li><code>data-volume="0.5"</code></li>
+      <li><code>data-gain="-6db"</code></li>
+      <li><code>data-level="half"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>data-volume</code> 是 0~1 的浮点,<code>0.5</code> = 一半音量。A 用百分比、C 用 dB、D 用语义字符串,都不是 Hyperframes 的格式。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「两个 clip 用同一个 <code>data-track-index</code> 会怎样?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://hyperframes.heygen.com/quickstart">官方文档 · Quickstart</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Hyperframes 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-init-preview-render-first-mp4.html">← 第 1 课:第一个 HTML→MP4</a>
+    <a class="btn" href="0003-seekable-animation-gsap-timelines.html">下一课:可寻址动画 GSAP →</a>
+  </div>
+
+</article>
+</body>
+</html>

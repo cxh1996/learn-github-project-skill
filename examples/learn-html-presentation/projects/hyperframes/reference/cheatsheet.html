@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyperframes 速查表 · use 模式</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 760px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .sub { color: var(--muted); font-size: .95rem; margin: .2rem 0 1.4rem; }
+  h2 { font-size: 1.18rem; margin-top: 2rem; border-bottom: 1px solid var(--rule); padding-bottom: .3rem; }
+  h3 { font-size: .98rem; margin-top: 1.2rem; color: var(--accent); }
+  p, li { font-size: .95rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .85rem 1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.5; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  table { width:100%; border-collapse: collapse; margin: .6rem 0 1rem; font-size: .88rem; }
+  th, td { text-align: left; border-bottom: 1px solid var(--rule); padding: .4rem .5rem; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td code { font-size: .82em; }
+  ol, ul { padding-left: 1.2rem; } li { margin: .2rem 0; }
+  .src { font-size: .82rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .tip { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.6rem .9rem; font-size:.88rem; margin:1rem 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2rem 0; }
+  .foot { color: var(--muted); font-size: .82rem; text-align:center; margin-top: 2rem; }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:100%; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Hyperframes(use 模式) · 速查表</div>
+  <h1>Hyperframes 核心速查表</h1>
+  <div class="sub">CLI · composition 属性 · 可寻址动画 · catalog 块 · 一页打印友好</div>
+
+  <h2>1. 环境与定位</h2>
+  <ul>
+    <li>依赖:<b>Node.js 22+</b> + <b>FFmpeg</b>。</li>
+    <li>定位:HTML 原生视频框架——写 HTML,渲染确定性 MP4。无构建步骤,<code>index.html</code> 即可在浏览器预览。</li>
+    <li>与 Remotion 区别:纯 HTML 无构建(Apache-2.0) vs React 组件(source-available)。</li>
+    <li>生态位置:<b>Open Design</b>(设计母体)→ <b>HTML Anything</b>(agent HTML 编辑器)→ <b>Hyperframes</b>(HTML→MP4 引擎,html-video 的渲染内核)。</li>
+  </ul>
+  <p class="src">来源:<a href="https://github.com/heygen-com/hyperframes">GitHub 仓库</a> · <a href="https://hyperframes.heygen.com/introduction">Introduction</a></p>
+
+  <h2>2. CLI 命令(核心 5 条)</h2>
+  <table>
+    <tr><th>命令</th><th>作用</th></tr>
+    <tr><td><code>npx hyperframes init &lt;name&gt;</code></td><td>新建一个视频项目骨架</td></tr>
+    <tr><td><code>npx hyperframes preview</code></td><td>浏览器实时预览 composition</td></tr>
+    <tr><td><code>npx hyperframes render</code></td><td>渲染出确定性 MP4</td></tr>
+    <tr><td><code>npx hyperframes add &lt;block&gt;</code></td><td>装一个 catalog 块(转场/overlay/字幕/图表/地图/特效)</td></tr>
+    <tr><td><code>npx hyperframes lint</code></td><td>检查 composition 是否符合规范</td></tr>
+  </table>
+  <div class="tip">另有 agent 用法:<code>npx skills add heygen-com/hyperframes</code>(装技能,然后用自然语言描述视频)。</div>
+  <p class="src">来源:<a href="https://hyperframes.heygen.com/quickstart">Quickstart</a></p>
+
+  <h2>3. composition = 带 data-* 时序属性的 HTML 文件</h2>
+  <h3>根元素属性</h3>
+  <table>
+    <tr><th>属性</th><th>含义</th></tr>
+    <tr><td><code>data-composition-id</code></td><td>composition 唯一 id,也是 <code>window.__timelines</code> 的 key</td></tr>
+    <tr><td><code>data-start</code></td><td>整段 composition 起始时间(秒)</td></tr>
+    <tr><td><code>data-width</code> / <code>data-height</code></td><td>输出分辨率,如 1920×1080</td></tr>
+  </table>
+  <h3>每个 .clip / 音视频元素属性</h3>
+  <table>
+    <tr><th>属性</th><th>含义</th></tr>
+    <tr><td><code>data-start</code></td><td>该 clip 在时间轴上的起始秒</td></tr>
+    <tr><td><code>data-duration</code></td><td>持续秒数</td></tr>
+    <tr><td><code>data-track-index</code></td><td>所在轨道编号(0,1,2…,用于叠加分层)</td></tr>
+    <tr><td><code>data-volume</code></td><td>仅 &lt;audio&gt;:音量(0~1,如 0.5)</td></tr>
+    <tr><td><code>class="clip"</code></td><td>标记该元素是一个受时序管理的 clip</td></tr>
+  </table>
+  <p class="src">来源:<a href="https://hyperframes.heygen.com/quickstart">Quickstart</a> · 调研 JSON <code>htmlOutputMechanism</code></p>
+
+  <h2>4. composition 最小骨架(HTML + data-* + GSAP)</h2>
+  <pre><code>&lt;div id="stage"
+     data-composition-id="launch"
+     data-start="0"
+     data-width="1920" data-height="1080"&gt;
+
+  &lt;video class="clip" data-start="0" data-duration="6"
+         data-track-index="0" src="intro.mp4"
+         muted playsinline&gt;&lt;/video&gt;
+
+  &lt;h1 id="title" class="clip"
+      data-start="1" data-duration="4"
+      data-track-index="1"&gt;Launch day&lt;/h1&gt;
+
+  &lt;audio data-start="0" data-duration="6"
+         data-track-index="2" data-volume="0.5"
+         src="music.wav"&gt;&lt;/audio&gt;
+
+  &lt;script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"&gt;&lt;/script&gt;
+  &lt;script&gt;
+    const tl = gsap.timeline({ paused: true });   // 必须 paused
+    tl.from("#title", { opacity: 0, y: 40, duration: 0.8 }, 1);
+    window.__timelines = window.__timelines || {};
+    window.__timelines.launch = tl;               // key = composition-id
+  &lt;/script&gt;
+&lt;/div&gt;</code></pre>
+
+  <h2>5. 可寻址(seekable)动画 · 纪律</h2>
+  <ul>
+    <li><b>必须</b>用 <code>gsap.timeline({ paused: true })</code>,并注册到 <code>window.__timelines[&lt;composition-id&gt;]</code>。</li>
+    <li><b>不要</b>用 wall-clock(setTimeout / performance.now)驱动动画——逐帧 seek 时会错乱。</li>
+    <li>也支持 CSS 动画、Lottie、Three.js、Anime.js、WAAPI、自定义 frame adapter——只要它「可 seek」。</li>
+  </ul>
+  <div class="tip"><b>为什么:</b>确定性渲染 = headless Chrome 逐帧 seek 到精确时刻 + FFmpeg 编码。只有 seekable 动画才能被准确「跳到第 N 帧」。same input → same output,可进 CI 做回归测试。</div>
+  <p class="src">来源:调研 JSON <code>gotchas</code> · <code>htmlOutputMechanism</code></p>
+
+  <h2>6. catalog 块(可复用动画片段库)</h2>
+  <ul>
+    <li>装块:<code>npx hyperframes add &lt;block&gt;</code>(如 <code>flash-through-white</code> / <code>instagram-follow</code> / <code>data-chart</code>)。</li>
+    <li>浏览:<a href="https://hyperframes.heygen.com/catalog/blocks/data-chart">hyperframes.heygen.com/catalog</a>。</li>
+    <li>类型:转场 / overlay / 字幕 / 图表 / 地图 / 特效。</li>
+  </ul>
+  <p class="src">来源:<a href="https://hyperframes.heygen.com/catalog/blocks/data-chart">catalog · data-chart</a></p>
+
+  <h2>7. 包结构(知道有哪些,不用全学)</h2>
+  <table>
+    <tr><th>包</th><th>用途</th></tr>
+    <tr><td><code>hyperframes</code></td><td>CLI(本课程主要用它)</td></tr>
+    <tr><td><code>@hyperframes/core</code></td><td>核心定义</td></tr>
+    <tr><td><code>engine</code> / <code>producer</code></td><td>渲染引擎 / 产出</td></tr>
+    <tr><td><code>studio</code></td><td>编辑器</td></tr>
+    <tr><td><code>player</code></td><td>网页播放器 <code>&lt;hyperframes-player&gt;</code></td></tr>
+    <tr><td><code>shader-transitions</code> / <code>aws-lambda</code></td><td>着色器转场 / 云端渲染</td></tr>
+  </table>
+  <p class="src">来源:调研 JSON <code>keySyntaxOrApis</code></p>
+
+  <h2>8. 常见坑</h2>
+  <ul>
+    <li>忘 Node 22+ / FFmpeg → render 直接失败。</li>
+    <li>动画用 wall-clock → 渲染逐帧错乱。<b>解:</b>GSAP paused timeline 注册到 <code>window.__timelines</code>。</li>
+    <li>clone 全仓要 Git LFS(240MB 测试 mp4)。只想看源码:<code>GIT_LFS_SKIP_SMUDGE=1 git clone ...</code>。</li>
+    <li>catalog 缩略图 © HeyGen;**框架本身** Apache-2.0。</li>
+  </ul>
+
+  <hr>
+  <div class="foot">Hyperframes use 模式速查表 · 配套课程 <code>lessons/0001…0004</code></div>
+
+</article>
+</body>
+</html>

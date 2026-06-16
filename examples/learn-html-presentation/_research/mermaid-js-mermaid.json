@@ -1,0 +1,35 @@
+{
+  "repo": "mermaid-js/mermaid",
+  "displayName": "Mermaid",
+  "category": "infra-diagram",
+  "oneLine": "用 Markdown 风格的文本生成流程图、时序图、甘特图、类图、状态图、饼图、Git 图、C4 图等，在浏览器里渲染。",
+  "whatItDoes": "Mermaid 是一个基于 JavaScript 的图表工具，用 Markdown 风格的文本定义 + 渲染器来创建和修改复杂图表。主旨是让文档跟上开发速度，解决「文档腐烂」问题。非程序员也能通过 Live Editor 轻松创建。GitHub 原生支持在 Markdown 中渲染 ```mermaid 代码块。",
+  "htmlOutputMechanism": "在 HTML 里引入 mermaid CDN 脚本后，页面中的 <div class='mermaid'>…</div> 或 <pre class='mermaid'> 会在浏览器端被解析成 SVG 图表。也可用 mermaid CLI 把文本导出为 SVG/PNG。GitHub/很多 Markdown 工具内置渲染。",
+  "install": "浏览器直用：<script type='module' src='https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'></script>；npm：npm install mermaid；命令行导出：npm install -g @mermaid-js/mermaid-cli（命令 mmdc）。",
+  "minimalExample": "HTML 最小用法：\\n<script type='module'>\\n  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';\\n  mermaid.initialize({ startOnLoad: true });\\n</script>\\n<pre class='mermaid'>\\n  flowchart LR\\n    A[开始] --> B{判断}\\n    B -->|是| C[结果1]\\n    B -->|否| D[结果2]\\n</pre>",
+  "keySyntaxOrApis": [
+    "flowchart LR/TD：流程图，方向 LR/TD/RL/BT；节点形状 A[方] B(圆) C{菱形}；连线 A-->B，带文字 A-->|文本|B",
+    "sequenceDiagram：时序图，Alice->>John: 消息；实线->>、虚线-->>、自调用、loop/alt/opt/Note",
+    "gantt：甘特图，section 分段，任务 :状态,id,起止；状态 done/active",
+    "pie：饼图，\"标签\" : 数值",
+    "stateDiagram-v2：状态图，[*] 起止态，A-->B 转移",
+    "classDiagram / gitGraph / journey / C4Context / mindmap(实验)",
+    "mermaid.initialize(config)：JS 配置 theme/themeVariables/startOnLoad/securityLevel",
+    "mmdc -i input.mmd -o out.svg -t dark：CLI 导出图片"
+  ],
+  "reusablePatterns": "1) 一个带 CDN 的「单文件 HTML 图表查看器」模板：把任意 mermaid 文本贴进 <pre class='mermaid'> 即可渲染，支持主题切换。2) 把流程图/时序图/架构图做成可参数化片段（节点用占位符 {{A}}/{{B}}）。3) GitHub README / 文档里直接用 ```mermaid 代码块零配置渲染。",
+  "templateExtractionStrategy": "派生模板：templates/flowchart-diagram/ — 一个 standalone HTML，内嵌 mermaid ESM CDN，提供 <pre class='mermaid'> 占位区 + 一段示例 flowchart，带注释说明如何替换文本与换主题。可作为「把任何结构/流程讲清楚」的通用图表模板。",
+  "officialLinks": ["https://github.com/mermaid-js/mermaid", "https://mermaid.live/", "https://mermaid.js.org/intro/syntax-reference.html", "https://github.com/mermaid-js/mermaid-cli"],
+  "gotchas": [
+    "公共站点渲染用户输入有 XSS 风险，可用 securityLevel:'sandbox' 在 iframe 沙箱里渲染（会损失部分交互）",
+    "CDN 用 ESM 版（mermaid.esm.min.mjs）走 module 导入；老版本用 mermaid.min.js + 全局 mermaid",
+    "GitHub 原生渲染 ```mermaid 块，无需任何脚本"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"5 分钟出第一张图：CDN 单文件 + flowchart","goal":"建一个 HTML 引入 mermaid ESM CDN，写第一个 flowchart LR 并在浏览器看到 SVG 渲染。"},
+    {"n":2,"title":"核心图类型速成：时序图 / 甘特图 / 饼图 / 状态图","goal":"掌握 sequenceDiagram、gantt、pie、stateDiagram-v2 的语法骨架，能照着写。"},
+    {"n":3,"title":"美化与配置：theme / themeVariables / 初始化","goal":"用 mermaid.initialize 切主题、用 themeVariables 改配色，把图调到符合品牌。"},
+    {"n":4,"title":"导出与复用：mmdc 导 SVG/PNG + 模板化","goal":"用 mermaid-cli 导出图片；把第一课的 HTML 固化成可复用「图表查看器」模板。"}
+  ],
+  "confidence": "high"
+}

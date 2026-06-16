@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 导出与复用</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Mermaid(use 模式) · 第 4 课 / 共 4 课</div>
+  <h1>导出与复用：mmdc 导 SVG/PNG + 模板化</h1>
+
+  <div class="mission">
+    关联 Mission:这是最后一课，要落到「抽取/固化一个可复用 HTML 模板」这个核心目标。浏览器渲染只在本地有用，要嵌进 PPT / 文档 / 邮件得导出静态图。这节课的目标——用 <code>mermaid-cli</code> 导出图片，并把第 1 课的 HTML 固化成可复用「图表查看器」模板。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>mmdc</code> 把一段 mermaid 文本导成 SVG / PNG。</li>
+      <li>说出 GitHub README 里「零配置渲染」的方式。</li>
+      <li>拿到一个可复用的「单文件 HTML 图表查看器」模板，知道如何替换文本与换主题。</li>
+    </ul>
+  </div>
+
+  <h2>1. 用 mmdc 导出静态图</h2>
+  <p>先全局安装 CLI（命令是 <code>mmdc</code>）：</p>
+<pre><code>npm install -g @mermaid-js/mermaid-cli</code></pre>
+  <p>把一段流程图存进 <code>input.mmd</code>，然后一行命令导出：</p>
+<pre><code>mmdc -i input.mmd -o out.svg -t dark</code></pre>
+  <p>参数速读：<code>-i</code> 输入文件，<code>-o</code> 输出文件（扩展名决定是 SVG 还是 PNG），<code>-t</code> 主题（<code>default</code> / <code>dark</code> / <code>forest</code> / <code>neutral</code>）。导出后的图可以直接拖进 PPT、邮件、文档。</p>
+  <p class="src">来源:<a href="https://github.com/mermaid-js/mermaid-cli">Mermaid CLI 仓库</a></p>
+
+  <h2>2. GitHub README：零配置渲染</h2>
+  <p>不想导出、只想在 Markdown 里出图？GitHub 原生渲染 <code>```mermaid</code> 代码块，无需任何脚本：</p>
+<pre><code>```mermaid
+flowchart LR
+    A[开始] --&gt; B[结束]
+```</code></pre>
+  <p>很多 Markdown 工具也内置支持。这是「写文档顺便出图」成本最低的方式。</p>
+  <p class="src">来源:<a href="https://github.com/mermaid-js/mermaid">GitHub 仓库</a></p>
+
+  <h2>3. 固化模板：单文件 HTML 图表查看器</h2>
+  <p>把第 1 课的 HTML 升级成可复用模板。下面这份就是派生模板 <code>templates/flowchart-diagram/</code> 的核心：standalone、内嵌 mermaid ESM CDN、提供占位区 + 示例，带注释说明如何替换文本与换主题。复制它、改文本即可出图。</p>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;!-- 可复用「图表查看器」模板:把任意 mermaid 文本贴进 &lt;pre class="mermaid"&gt; 即可渲染 --&gt;
+&lt;!-- 换主题:改下面 theme 的值(default/dark/forest/base) --&gt;
+&lt;html lang="zh-CN"&gt;&lt;body&gt;
+&lt;script type="module"&gt;
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default'           // ← 在这里换主题
+  });
+&lt;/script&gt;
+
+&lt;!-- ↓↓↓ 把这里替换成你自己的 mermaid 文本 ↓↓↓ --&gt;
+&lt;pre class="mermaid"&gt;
+  flowchart LR
+    A[需求] --&gt; B[开发]
+    B --&gt; C[测试]
+    C --&gt; D[发布]
+&lt;/pre&gt;
+&lt;!-- ↑↑↑ 替换到这里 ↑↑↑ --&gt;
+&lt;/body&gt;&lt;/html&gt;</code></pre>
+
+  <h3>模板的三种用法（来自调研的可复用模式）</h3>
+  <ol>
+    <li><strong>直接当查看器</strong>：贴任意 mermaid 文本进 <code>&lt;pre class="mermaid"&gt;</code>，浏览器渲染。</li>
+    <li><strong>GitHub 文档零配置</strong>：直接用 <code>```mermaid</code> 代码块，不需要这份模板。</li>
+    <li><strong>参数化片段</strong>：把节点写成占位符 <code>{{A}}/{{B}}</code>，需要时替换文本生成图。</li>
+  </ol>
+
+  <div class="win">
+    <b>🎉 本课的小胜利（也是整套课程的终点）:</b>你拿到一份可复用的「单文件 HTML 图表查看器」模板，把任意流程/时序/状态文本贴进去就能出图，还能一行换主题。这就是 Mission 要的「抽取可复用 HTML 模板」——以后任何「把结构/流程讲清楚」的场景，都从这份模板起步。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 用 <code>mmdc</code> 把 <code>input.mmd</code> 导成深色 SVG，正确的命令是？</q>
+    <ol>
+      <li><code>mmdc input.mmd out.svg --dark</code></li>
+      <li><code>mmdc -i input.mmd -o out.svg -t dark</code></li>
+      <li><code>mmdc --from input.mmd --to out.svg dark</code></li>
+      <li><code>mermaid export input.mmd out.svg dark</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>mmdc</code> 用 <code>-i</code> 指输入、<code>-o</code> 指输出（扩展名决定 SVG/PNG）、<code>-t</code> 指主题。A 用了不存在的 <code>--dark</code> 标志；C 的参数名不对；D 根本不是 <code>mmdc</code> 的调用方式。</div>
+    </details>
+
+    <q>2. 在 GitHub README 里让一段流程图被渲染出来，需要做什么？</q>
+    <ol>
+      <li>引入 mermaid CDN 脚本</li>
+      <li>用 <code>```mermaid</code> 代码块包裹文本，无需脚本</li>
+      <li>把图导成 PNG 再上传</li>
+      <li>安装 mermaid npm 包</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。GitHub 原生渲染 <code>```mermaid</code> 代码块，零配置。A、D 是本地 HTML/项目里才需要的；C 是绕路（虽然也能用，但不是「GitHub 渲染」的方式）。</div>
+    </details>
+
+    <q>3. 你拿到一份可复用「单文件 HTML 图表查看器」模板，想换主题，应该改哪里？</q>
+    <ol>
+      <li>改 <code>&lt;pre class="mermaid"&gt;</code> 里的图文本</li>
+      <li>改 <code>mermaid.initialize</code> 里的 <code>theme</code> 值</li>
+      <li>改 CDN 链接里的版本号</li>
+      <li>把文件名改成 dark.html</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。主题由 <code>mermaid.initialize({ theme: ... })</code> 控制，改这一个值即可切换 <code>default</code>/<code>dark</code>/<code>forest</code>/<code>base</code>。A 改的是图内容不是风格；C 版本号与主题无关；D 改文件名不影响渲染。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以问「能不能把多张图放进同一个模板页面」。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考</a> · CLI 细节查 <a class="src" href="https://github.com/mermaid-js/mermaid-cli">mermaid-cli 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Mermaid 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-theme-and-config.html">← 上一课:美化与配置</a>
+    <span>这是最后一课 · 课程完成 🎉</span>
+  </div>
+
+</article>
+</body>
+</html>

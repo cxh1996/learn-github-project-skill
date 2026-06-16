@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 读懂 viewport-base.css：单文件不滚动的基石</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slides AI Plugin(use 模式) · 第 2 课 / 共 6 课</div>
+  <h1>读懂 viewport-base.css：单文件不滚动的基石</h1>
+
+  <div class="mission">
+    关联 Mission：要抽出「可复用 HTML 模板」，必须先有一份<b>不可变基线</b>。这节课的目标——<b>把 viewport-base.css 的核心规则逐条吃透，并亲手复制它们写出一个最小 2 页 deck</b>。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>解释为什么 <code>.slide</code> 必须同时写 <code>height:100vh</code> 和 <code>height:100dvh</code>。</li>
+      <li>用 <code>clamp()</code> 写响应式字号，并说出 hook 为什么禁止写死 px。</li>
+      <li>独立写出一个 2 页、每页锁一屏、遵守 reduced-motion 的最小 deck。</li>
+    </ul>
+  </div>
+
+  <h2>1. 核心规则：每页锁一屏</h2>
+  <p>把这段规则当作模板的「不可变基线」——后续所有 preset 都只是覆盖变量，绝不改这里：</p>
+  <pre><code>.slide{
+  width:100vw;
+  height:100vh; height:100dvh;   /* 关键：成对写 */
+  overflow:hidden;               /* 超容不滚动，自动拆页 */
+  display:flex; flex-direction:column;
+  justify-content:center; align-items:center;
+  padding:clamp(1.5rem,4vw,4rem);
+}</code></pre>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/assets/viewport-base.css">viewport-base.css</a></p>
+
+  <h2>2. 为什么必须 100dvh：iOS Safari 的坑</h2>
+  <p><code>100vh</code> 在 iOS Safari 里会把地址栏的高度也算进去，导致页面底部被地址栏遮挡、内容溢出。<code>100dvh</code>（dynamic viewport height）会随地址栏显隐动态调整，才是「真正的可视高度」。所以两条必须<b>成对</b>写——旧浏览器用 <code>100vh</code>，新浏览器用后写的 <code>100dvh</code> 覆盖。这是 hook 的硬校验项之一。</p>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/assets/viewport-base.css">viewport-base.css · gotchas（iOS Safari）</a></p>
+
+  <h2>3. 响应式字号：clamp() 是硬规则</h2>
+  <pre><code>.slide-title{ font-size:var(--title-size, clamp(2rem,6vw,5rem)); }
+.slide-body { font-size:clamp(0.9rem,2vw,1.25rem); }
+img          { max-height:min(50vh,400px); }</code></pre>
+  <ul>
+    <li>标题在 <code>2rem ~ 5rem</code> 之间，随 6vw 流体缩放。</li>
+    <li>正文在 <code>0.9rem ~ 1.25rem</code>，正文最小约 18pt——hook 禁止缩到更小去塞内容。</li>
+    <li>图片用 <code>min(50vh,400px)</code> 限高，保证不撑破一屏。</li>
+  </ul>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/SKILL.md">html-slides/SKILL.md · 密度上限</a></p>
+
+  <h2>4. reduced-motion：无障碍兜底</h2>
+  <pre><code>@media (prefers-reduced-motion:reduce){
+  .reveal{ opacity:1; transform:none; transition:none; }
+}</code></pre>
+  <p>系统开启「减少动态效果」时，所有进入动画直接显示终态。这是 hook 第三项硬校验。</p>
+
+  <h2>5. 动手：最小 2 页 deck</h2>
+  <p>新建 <code>deck.html</code>，把上面的规则复制进 <code>&lt;style&gt;</code>，body 里放两个 <code>&lt;section class="slide"&gt;</code>：</p>
+  <pre><code>&lt;section class="slide"&gt;
+  &lt;div class="slide-content"&gt;
+    &lt;h1 class="slide-title"&gt;第一页&lt;/h1&gt;
+    &lt;p class="slide-body"&gt;锁一屏&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;section class="slide"&gt;
+  &lt;div class="slide-content"&gt;
+    &lt;h1 class="slide-title"&gt;第二页&lt;/h1&gt;
+    &lt;p class="slide-body"&gt;滚轮翻到这里&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/section&gt;</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>你手写了一个不依赖任何生成器的最小 deck——双击打开，每页严格锁一屏，正文不会因为屏幕小而被压扁。这就是抽模板时要固化的「基线」。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. <code>.slide</code> 的视口高度应该怎么写？</q>
+    <ol>
+      <li><code>height:100vh;</code> 一条即可</li>
+      <li><code>height:100dvh;</code> 一条即可</li>
+      <li><code>height:100vh; height:100dvh;</code> 成对写</li>
+      <li><code>height:auto;</code> 让内容决定</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。必须成对写：<code>100vh</code> 兼容旧浏览器，<code>100dvh</code> 让 iOS Safari 在地址栏显隐时拿到真实可视高度。只写一条要么在旧浏览器失效（B），要么在 iOS 溢出（A）。D 会破坏「每页锁一屏」。</div>
+    </details>
+
+    <q>2. 正文字号应该用哪种写法？</q>
+    <ol>
+      <li><code>font-size:16px;</code> 固定像素</li>
+      <li><code>font-size:1.2em;</code> 相对父级</li>
+      <li><code>font-size:clamp(0.9rem,2vw,1.25rem);</code></li>
+      <li><code>font-size:50%</code> 百分比</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。hook 强制用 <code>clamp()</code> 做响应式字号，禁止写死 px（A）。C 在小屏到宽屏之间流体缩放且有上下限，正是 viewport-base.css 的写法。B/D 无法保证跨屏一致的视觉规模。</div>
+    </details>
+
+    <q>3. 如果某页内容多到放不下一屏，正确做法是？</q>
+    <ol>
+      <li>把正文 font-size 调小到 12px 塞进去</li>
+      <li>把 overflow 改成 auto 让这页内部滚动</li>
+      <li>把这一页拆成两页（自动拆页），字号保持不变</li>
+      <li>删掉 padding 腾出空间</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。基线规则是 <code>overflow:hidden</code> + 超容自动拆页，绝不缩字号、绝不内部滚动（A/B 都违反 hook 校验）。D 删 padding 会破坏排版留白，不是正解。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——例如：「我的内容确实很密，怎么判断该拆成几页？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）：</b>
+     <a class="src" href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/assets/viewport-base.css">viewport-base.css 原文</a></p>
+  <p><b>🔖 配套速查表：</b>
+     <a class="src" href="../reference/cheatsheet.html">Slides AI Plugin · 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-install-and-first-deck.html">← 上一课：装好 skill</a>
+    <a class="btn" href="0003-theme-as-variables.html">下一课：主题即变量 →</a>
+  </div>
+
+</article>
+</body>
+</html>

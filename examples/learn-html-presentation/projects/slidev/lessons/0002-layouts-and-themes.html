@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 布局与主题：用 layout + theme 搭页面骨架</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slidev(use 模式) · 第 2 课 / 共 6 课</div>
+  <h1>布局与主题：用 layout + theme 搭页面骨架</h1>
+
+  <div class="mission">
+    关联 Mission：学会用 Slidev 做分享，关键是从「一堆字」变成「一套有节奏的幻灯片」。这节课的目标——
+    用 layout 决定信息密度、用 theme 决定调性，搭出封面/两栏/图文/封底的骨架。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>cover/center/two-cols/image-right/iframe</code> 等内置布局组织一页；</li>
+      <li>用 <code>::right::</code> 插槽填两栏布局的右栏，用 <code>layoutClass</code> 调间距；</li>
+      <li>切换 headmatter 的 <code>theme</code>，并给封面页加渐变 <code>&lt;style&gt;</code>。</li>
+    </ul>
+  </div>
+
+  <h2>1. layout：每页的版式由 frontmatter 一个字段决定</h2>
+  <p>每页开头的 frontmatter 里写 <code>layout: &lt;名字&gt;</code> 就切版式。常用内置布局：</p>
+  <ul>
+    <li><code>cover</code> — 封面</li>
+    <li><code>center</code> — 居中（封底/强调一句话）</li>
+    <li><code>two-cols</code> — 两栏</li>
+    <li><code>image-right</code> / <code>image-left</code> — 图文（<code>image:</code> 配图）</li>
+    <li><code>iframe</code> / <code>iframe-right</code> — 内嵌网页（<code>url:</code>）</li>
+    <li><code>quote</code> / <code>fact</code> / <code>section</code> — 引用 / 数据强调 / 章节分隔</li>
+  </ul>
+  <p class="src">来源：<a href="https://sli.dev/builtin/layouts">内置布局文档（layouts.md）</a></p>
+
+  <h2>2. 两栏布局 + <code>::right::</code> 插槽</h2>
+  <p>两栏是最常用的内容页版式。左栏写正文 Markdown，用 <code>::right::</code> 这个具名插槽分隔右栏。间距用 <code>layoutClass</code> 加 UnoCSS 类调：</p>
+  <pre><code>---
+layout: two-cols
+layoutClass: gap-16         # 两栏间距
+---
+
+# 左栏标题
+
+左栏内容，写 Markdown 即可。
+
+::right::                  # 用具名插槽标记分隔右栏
+
+# 右栏标题
+
+右栏内容。</code></pre>
+  <p>注意 <code>two-cols-header</code>（带头两栏）用的是 <code>::left::</code> 和 <code>::right::</code> 两个插槽，别搞混。</p>
+
+  <h2>3. 图文 / 网页旁布局</h2>
+  <pre><code>---
+layout: image-right
+image: https://cover.sli.dev
+---
+
+# 代码高亮
+
+右侧自动放图，左侧写正文。</code></pre>
+  <pre><code>---
+layout: iframe
+url: https://sli.dev
+---
+
+# 内嵌网页
+
+整页嵌一个网页进来。</code></pre>
+
+  <h2>4. 切主题 theme</h2>
+  <p>主题在 headmatter 的 <code>theme</code> 字段配。内置常见 <code>default</code> / <code>seriph</code>，也可以装第三方 npm 主题（包名形如 <code>@slidev-theme-xxx</code>）。</p>
+  <pre><code>---
+theme: seriph             # default / seriph / 第三方 npm 主题
+title: 我的演讲
+---</code></pre>
+  <p>选主题看<a class="src" href="https://sli.dev/resources/theme-gallery">主题画廊</a>；想把现有主题改成本地自定义副本，用 <code>slidev theme eject</code>。</p>
+
+  <h2>5. 封面页渐变标题（直接写 <code>&lt;style&gt;</code>）</h2>
+  <p>Slidev 的页面就是 Vue 组件，可以直接内联 <code>&lt;style&gt;</code> 改样式。官方 starter 的封面页用渐变 <code>background-clip</code> 做 h1 配色：</p>
+  <pre><code>---
+layout: cover
+class: text-center
+---
+
+# 欢迎来到 Slidev
+
+&lt;style&gt;
+h1 {
+  background-image: linear-gradient(45deg, #4ec5ff 10%, #c880ff 60%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+&lt;/style&gt;</code></pre>
+  <p class="src">来源：<a href="https://sli.dev/guide/syntax">Syntax 指南</a>（页面内联 <code>&lt;style&gt;</code> / <code>class</code> 用法）；渐变写法取自官方 starter slides.md。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>在你的 deck 里加一页 <code>two-cols</code> 两栏页 + 一页 <code>cover</code> 渐变封面，
+    浏览器里看到版式和配色立刻变得「像个演讲」了。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. <code>two-cols</code> 布局里，分隔右栏内容的写法是？</q>
+    <ol>
+      <li>用一个 <code>---</code> 分隔符</li>
+      <li>写一行 <code>::right::</code></li>
+      <li>包一层 <code>&lt;div class="right"&gt;</code></li>
+      <li>用 <code>&gt;&gt; right</code> 引用块</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。two-cols 用具名插槽 <code>::right::</code> 标记右栏起点。A 错：<code>---</code> 是分页不是分栏。C 错：原生 HTML div 不会触发两栏插槽。D 错：没有这种引用语法。补充：<code>two-cols-header</code>（带头两栏）用 <code>::left::</code> 和 <code>::right::</code> 两个插槽。</div>
+    </details>
+
+    <q>2. 想给整套幻灯片换主题，正确做法是？</q>
+    <ol>
+      <li>在每页 frontmatter 里写 <code>theme: seriph</code></li>
+      <li>在 headmatter（首块 frontmatter）里写 <code>theme: seriph</code></li>
+      <li>在 <code>&lt;style&gt;</code> 里改 <code>body</code> 颜色</li>
+      <li>安装一个新包后改 <code>package.json</code> 的 name 字段</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。theme 是 deck 级配置，写在 headmatter（首块 frontmatter）。A 错：每页 frontmatter 只配本页（如 layout），写 theme 不会按整套生效。C 错：那是改样式不是换主题。D 错：换主题不靠改 package.json name。</div>
+    </details>
+
+    <q>3. 想调两栏之间的间距，应该用哪个 frontmatter 字段？</q>
+    <ol>
+      <li><code>gap</code></li>
+      <li><code>layoutClass</code></li>
+      <li><code>spacing</code></li>
+      <li><code>cols</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>layoutClass</code> 把 UnoCSS 类应用到布局容器，写 <code>layoutClass: gap-16</code> 就能调间距。A/C 错：没有这俩字段。D 错：<code>cols</code> 不是布局间距字段。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如：「我想要三栏怎么办？」
+    （提示：内置没有三栏，但可以用 <code>grid</code> 布局或自定义布局。）
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://sli.dev/builtin/layouts">Slidev 内置布局（layouts）</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Slidev 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-run-it-first-slides-md.html">← 上一课：跑起来</a>
+    <a class="btn" href="0003-code-blocks-power.html">下一课：代码块全家桶 →</a>
+  </div>
+
+</article>
+</body>
+</html>

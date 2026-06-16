@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!--
+  可复用模板 · 数据看板 / 报告 (Data Dashboard)
+  灵感来源: LIDA · Chart-Viz-Skills · AntV
+  特性: 单文件、ECharts CDN、多图组合、KPI 卡、打印友好
+  ───────────────────────────────────────────────
+  如何使用:
+    1) 替换标题/KPI; 把每个 chart 的 DATA 换成你的(labels + values)
+    2) 双击打开; Ctrl+P 导 PDF; 或丢给 AI「用这个看板模板把我的数据可视化」
+─────────────────────────────────────────────── -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{看板标题}}</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  :root{--accent:#3b82f6;--ink:#1a1a1a;--muted:#6b7280;--bg:#f4f6f8;--paper:#fff;--card:#fff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:1.6rem;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1.4rem;flex-wrap:wrap;gap:1rem}
+  header h1{font-size:1.7rem}
+  header .sub{color:var(--muted);font-size:.92rem}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.4rem}
+  .kpi{background:var(--card);border-radius:12px;padding:1.1rem 1.3rem;box-shadow:0 2px 14px rgba(0,0,0,.05)}
+  .kpi .lbl{font-size:.8rem;color:var(--muted)}
+  .kpi .val{font-size:1.9rem;font-weight:800;margin:.2rem 0}
+  .kpi .delta{font-size:.8rem}
+  .up{color:#10b981}.down{color:#ef4444}
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .chart{background:var(--card);border-radius:12px;padding:1.2rem;box-shadow:0 2px 14px rgba(0,0,0,.05)}
+  .chart h3{font-size:1rem;margin-bottom:.6rem;color:#374151}
+  .chart .box{width:100%;height:280px}
+  footer{margin-top:1.4rem;font-size:.8rem;color:var(--muted);text-align:center}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.grid,.grid-2{grid-template-columns:1fr}}
+  @media print{body{background:#fff}.chart,.kpi{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>{{看板标题}}</h1>
+      <p class="sub">{{时间范围 / 数据来源说明}}</p>
+    </div>
+    <p class="sub">更新于 {{日期}}</p>
+  </header>
+
+  <!-- ▼▼▼ KPI 区 ▼▼▼ -->
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">{{指标一}}</div><div class="val">{{12,480}}</div><div class="delta up">▲ 8.2% 环比</div></div>
+    <div class="kpi"><div class="lbl">{{指标二}}</div><div class="val">{{3.4%}}</div><div class="delta down">▼ 0.3pt</div></div>
+    <div class="kpi"><div class="lbl">{{指标三}}</div><div class="val">{{986}}</div><div class="delta up">▲ 12.5%</div></div>
+    <div class="kpi"><div class="lbl">{{指标四}}</div><div class="val">{{¥48k}}</div><div class="delta up">▲ 5.1%</div></div>
+  </div>
+  <!-- ▲▲▲ KPI 区结束 ▲▲▲ -->
+
+  <!-- 趋势线 + 占比饼 -->
+  <div class="grid">
+    <div class="chart">
+      <h3>{{趋势图标题}}</h3>
+      <div class="box" id="trend"></div>
+    </div>
+    <div class="chart">
+      <h3>{{占比标题}}</h3>
+      <div class="box" id="pie"></div>
+    </div>
+  </div>
+
+  <!-- 对比柱 + 排名 -->
+  <div class="grid-2">
+    <div class="chart">
+      <h3>{{对比标题}}</h3>
+      <div class="box" id="bar"></div>
+    </div>
+    <div class="chart">
+      <h3>{{排名标题}}</h3>
+      <div class="box" id="rank"></div>
+    </div>
+  </div>
+
+  <footer>{{数据来源}} · 模板灵感：LIDA / AntV · 图表：ECharts</footer>
+</div>
+
+<script>
+  // ▼▼▼ 替换区:把数据换成你的 ▼▼▼
+  const TREND = {
+    months:['1月','2月','3月','4月','5月','6月'],
+    series:[{name:'{{系列A}}',data:[120,180,150,210,260,300]},
+            {name:'{{系列B}}',data:[90,110,140,130,170,200]}]
+  };
+  const PIE = [{name:'{{类目A}}',value:45},{name:'{{类目B}}',value:30},{name:'{{类目C}}',value:25}];
+  const BAR = {cats:['{{Q1}}','{{Q2}}','{{Q3}}','{{Q4}}'],a:[320,400,380,460],b:[280,360,420,440]};
+  const RANK = {cats:['{{项E}}','{{项D}}','{{项C}}','{{项B}}','{{项A}}'],vals:[120,180,240,320,410]};
+  // ▲▲▲ 替换区结束 ▲▲▲
+
+  const base={tooltip:{trigger:'axis'},grid:{left:40,right:20,top:30,bottom:30}};
+  echarts.init(document.getElementById('trend')).setOption({...base,
+    legend:{top:0},xAxis:{type:'category',data:TREND.months,axisLine:{lineStyle:{color:'#ccc'}}},
+    yAxis:{type:'value',splitLine:{lineStyle:{color:'#eee'}}},
+    series:TREND.series.map((s,i)=>({...s,type:'line',smooth:true,
+      itemStyle:{color:['#3b82f6','#8b5cf6'][i]},areaStyle:{opacity:.12}}))});
+
+  echarts.init(document.getElementById('pie')).setOption({tooltip:{trigger:'item'},
+    legend:{bottom:0},series:[{type:'pie',radius:['40%','68%'],data:PIE,
+      color:['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981'],
+      label:{formatter:'{b}\n{d}%'}}]});
+
+  echarts.init(document.getElementById('bar')).setOption({...base,
+    legend:{top:0},xAxis:{type:'category',data:BAR.cats},
+    yAxis:{type:'value',splitLine:{lineStyle:{color:'#eee'}}},
+    series:[{name:'{{今年}}',type:'bar',data:BAR.a,itemStyle:{color:'#3b82f6'},barWidth:'35%'},
+            {name:'{{去年}}',type:'bar',data:BAR.b,itemStyle:{color:'#cbd5e1'},barWidth:'35%'}]});
+
+  echarts.init(document.getElementById('rank')).setOption({...base,
+    grid:{left:70,right:30,top:20,bottom:30},
+    xAxis:{type:'value',splitLine:{lineStyle:{color:'#eee'}}},
+    yAxis:{type:'category',data:RANK.cats},
+    series:[{type:'bar',data:RANK.vals,itemStyle:{color:'#8b5cf6',borderRadius:[0,6,6,0]},barWidth:'50%',
+      label:{show:true,position:'right'}}]});
+
+  window.addEventListener('resize',()=>{['trend','pie','bar','rank'].forEach(id=>echarts.getInstanceByDom(document.getElementById(id))&&echarts.getInstanceByDom(document.getElementById(id)).resize())});
+</script>
+</body>
+</html>

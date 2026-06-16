@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 装好 studio + doctor 自检 + 浏览 21 模板</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">html-video(use 模式) · 第 1 课 / 共 4 课</div>
+  <h1>装好 studio + doctor 自检 + 浏览 21 模板</h1>
+
+  <div class="mission">
+    关联 Mission：先「能在自己机器上跑起来」，才能谈用 html-video 出视频、抽模板。
+    这节课的目标——把仓库 clone 下来、装好依赖、起 studio，并用 <code>doctor</code> 确认本地 agent 和渲染引擎被识别。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>装好 html-video 的全部前置依赖并启动本地 studio。</li>
+      <li>用 <code>doctor</code> 看到可用的本地 coding agent 与渲染引擎。</li>
+      <li>在 studio 里浏览 21 个模板画廊，理解它「装好即用」的形态。</li>
+    </ul>
+  </div>
+
+  <h2>1. 前置依赖与安装</h2>
+  <p>html-video 需要 Node 20+、pnpm 9+、ffmpeg（带 libx264）、Chromium。先确认这四样都在，再装项目本身。</p>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">github.com/nexu-io/html-video（README）</a></p>
+  <pre><code>git clone https://github.com/nexu-io/html-video
+pnpm install
+pnpm -r build
+node packages/cli/dist/bin.js studio   # 打开 http://127.0.0.1:3071</code></pre>
+  <p>如果你的系统没有可用的 Chromium，html-video 渲染时会需要它。补一条：</p>
+  <pre><code>npx playwright install chromium</code></pre>
+
+  <h2>2. doctor 自检：agent 与引擎都就位了吗</h2>
+  <p>studio 是主入口，但在真正出视频前，先用 <code>doctor</code> 探测环境。它会告诉你：本地 PATH 上有哪些 coding agent 被识别（claude / cursor-agent / codex / gemini / grok / qwen / copilot / aider … 共 14 种），以及当前可用的渲染引擎。</p>
+  <pre><code>node packages/cli/dist/bin.js doctor</code></pre>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · CLI 三件套</a> · 引擎实现见 <a href="https://github.com/heygen-com/hyperframes">heygen-com/hyperframes</a></p>
+  <p>记住一个硬约束：<b>当前仅 Hyperframes 引擎真正能渲染 MP4</b>，Remotion / Motion Canvas / Manim 还在路线图上（README「In html-video」一节是唯一真相）。所以 doctor 里能渲染的引擎，今天基本就是 Hyperframes。</p>
+
+  <h2>3. 在 studio 浏览 21 模板画廊</h2>
+  <p>studio 打开后（http://127.0.0.1:3071），先别急着出视频——把 21 个模板翻一遍。每个模板都是「一个 standalone 动画 HTML + 一个 yaml manifest」。这堂课只要做到：能进画廊、能看懂模板缩略、能理解这就是 html-video 的弹药库。</p>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · templates/(21 个)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>浏览器打开 http://127.0.0.1:3071，看到 studio 界面 + 21 个模板画廊；同时 <code>doctor</code> 输出里至少列出一个本地 agent 和 Hyperframes 引擎。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 装好 html-video 后，启动本地 studio 的命令是哪一个？</q>
+    <ol>
+      <li><code>pnpm dev</code></li>
+      <li><code>node packages/cli/dist/bin.js studio</code></li>
+      <li><code>npm start</code></li>
+      <li><code>python -m html_video.studio</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。README 给的安装步骤是 <code>pnpm -r build</code> 后用 <code>node packages/cli/dist/bin.js studio</code> 启动，并在 http://127.0.0.1:3071 打开。A/C 不是该项目文档里的命令；D 是 Python 写法，html-video 是 Node 项目。</div>
+    </details>
+
+    <q>2. 你的机器上没有系统 Chromium，渲染前应该补哪条命令？</q>
+    <ol>
+      <li><code>brew install chromium --headless</code></li>
+      <li><code>pnpm add chromium</code></li>
+      <li><code>npx playwright install chromium</code></li>
+      <li><code>apt-get install google-chrome</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。README 明确说「若无系统 Chromium：<code>npx playwright install chromium</code>」。A/B/D 不是文档给的官方补 Chromium 路径，html-video 依赖的是 Playwright 提供的 headless Chromium。</div>
+    </details>
+
+    <q>3. 跑 <code>doctor</code> 后，下面哪个说法符合 html-video 当前状态？</q>
+    <ol>
+      <li>所有四个引擎（Hyperframes / Remotion / Motion Canvas / Manim）都已能渲染 MP4。</li>
+      <li>只有 Hyperframes 引擎真正能渲染 MP4，其它还在路线图上。</li>
+      <li>没有任何引擎能渲染 MP4，必须连 Open Design 云服务。</li>
+      <li>渲染引擎用 VLC 直接录屏，不依赖 Chromium。</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。gotchas 明确：当前仅 Hyperframes 真正能渲染 MP4，Remotion / Motion Canvas / Manim 适配器未完成，README「In html-video」列为唯一真相。A 错（其它未完成）；C 错（Hyperframes 本地就能渲染，无需云服务）；D 错（渲染靠 headless Chromium 录帧 + ffmpeg 编码，不是 VLC）。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如追问：「我 <code>doctor</code> 没看到任何 agent，是不是 PATH 没配？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/html-video">github.com/nexu-io/html-video（README）</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">html-video 核心 CLI / 模板 / 引擎速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-prompt-article-repo-to-video.html">下一课：一句话 / 一链接出视频 →</a>
+  </div>
+
+</article>
+</body>
+</html>

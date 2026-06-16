@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 主题、背景与布局参数化</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">reveal.js(use 模式) · 第 3 课 / 共 6 课</div>
+  <h1>主题、背景与布局参数化</h1>
+
+  <div class="mission">
+    关联 Mission:deck 从「能跑」到「能用」靠的是外观与比例——这正是抽模板时需要参数化的部分(<code>{{THEME}} / {{WIDTH}} / {{HEIGHT}}</code>)。这节课的目标——掌握主题切换、全屏背景、比例与留白。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>切换 <code>dist/theme/*.css</code> 主题,并知道有哪些内置主题可选。</li>
+      <li>用 <code>data-background</code>(颜色/图片/视频/iframe)给单页做全屏背景。</li>
+      <li>用 <code>width/height/center/margin</code> 控制画布比例与留白,理解 <code>r-fit-text</code> 等布局类。</li>
+    </ul>
+  </div>
+
+  <h2>1. 换主题:改一行 link</h2>
+  <p>内置主题都在 <code>dist/theme/</code> 下,换主题只改 <code>&lt;link&gt;</code> 的文件名:</p>
+  <pre><code>&lt;link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/reveal.js@6/dist/theme/white.css"
+      id="theme"&gt;</code></pre>
+  <p>可选主题:<code>black(默认) · white · beige · league · sky · night · serif · simple · solarized · moon · blood · dracula</code>。再次提醒:必须带 <code>id="theme"</code>,否则部分主题切换/打印逻辑会出问题。</p>
+  <p class="src">来源:仓库 <code>dist/theme/</code> 目录 · <code>examples/markdown.html</code></p>
+
+  <h2>2. 整页背景 data-background</h2>
+  <p>给 <code>&lt;section&gt;</code> 加 <code>data-background</code> 系列属性即可做全屏背景:</p>
+  <pre><code>&lt;!-- 纯色 --&gt;
+&lt;section data-background="#ff0000"&gt;...&lt;/section&gt;
+&lt;section data-background-color="#000"&gt;...&lt;/section&gt;
+
+&lt;!-- 图片 / 视频 / iframe --&gt;
+&lt;section data-background-image="https://..."&gt;...&lt;/section&gt;
+&lt;section data-background-video="https://..."&gt;...&lt;/section&gt;
+&lt;section data-background-iframe="https://..."&gt;...&lt;/section&gt;</code></pre>
+
+  <h2>3. 比例与留白:width / height / margin / center</h2>
+  <p>在 <code>Reveal.initialize()</code> 里调画布尺寸,决定 deck 在不同屏幕/投影上的比例:</p>
+  <pre><code>Reveal.initialize({
+  width: 960,         // 默认;1920 → 16:9 宽屏
+  height: 700,        // 默认;1080 配合 width:1920
+  margin: 0.04,       // 四周边距比例
+  center: true,       // 内容垂直居中
+  transition: 'slide'
+});</code></pre>
+  <p>默认 960×700 ≈ 4:3;想做 16:9 宽屏就设 <code>width:1920, height:1080</code>。</p>
+
+  <h2>4. 布局类:r-fit-text 等</h2>
+  <p>reveal.js 自带一些实用布局类,加在元素上即可:</p>
+  <ul>
+    <li><code>class="r-fit-text"</code>:字号自适应放大填满页宽(适合大标题)。</li>
+    <li><code>data-visibility="hidden"</code>:隐藏该页(不渲染入导航)。</li>
+  </ul>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你的 deck 现在有了主题(<code>white</code>)、首页用了大图背景、画布改成 16:9 宽屏——它看起来已经像一份正式演讲,而不是默认黑底白字。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 主题 CSS 的 <code>&lt;link&gt;</code> 必须带哪个属性?</q>
+    <ol>
+      <li><code>rel="theme"</code></li>
+      <li><code>id="theme"</code></li>
+      <li><code>class="theme"</code></li>
+      <li><code>data-theme="true"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。官方示例(<code>examples/markdown.html</code>、<code>auto-animate.html</code>)主题 link 都带 <code>id="theme"</code>;漏掉会让部分主题切换/打印逻辑出问题。<code>rel</code> 必须是 <code>stylesheet</code> 不是 <code>theme</code>;C/D 不是真实属性。</div>
+    </details>
+
+    <q>2. 想做 16:9 宽屏 deck,width/height 应设为?</q>
+    <ol>
+      <li><code>width:960, height:700</code></li>
+      <li><code>width:1280, height:720</code></li>
+      <li><code>width:1920, height:1080</code></li>
+      <li><code>width:800, height:600</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。调研 JSON 明确给出「1920×1080 全屏宽屏」;A 是默认 4:3;B 虽是 16:9 但官方文档举的宽屏示例是 1920×1080;D 是 4:3。本题考的是官方示例里用的具体数值。</div>
+    </details>
+
+    <q>3. 给单页加纯色全屏背景,正确写法是?</q>
+    <ol>
+      <li><code>&lt;section background="#000"&gt;</code></li>
+      <li><code>&lt;section data-background="#000"&gt;</code></li>
+      <li><code>&lt;section style="background:#000"&gt;</code></li>
+      <li><code>&lt;section data-color="#000"&gt;</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。reveal.js 的整页背景是 <code>data-background</code>(或 <code>data-background-color/image/video/iframe</code>);A/D 是编造的属性名;C 用普通 CSS 会盖在内容层下而非全屏背景层,reveal.js 的背景由 JS 单独接管。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以问:「我换了主题但颜色没变,是不是缓存了?」(检查 link 的 id 和文件名)
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://revealjs.com/config/">revealjs.com/config 配置项参考</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">reveal.js 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-markdown-and-separators.html">← 上一课:Markdown 写稿与分页</a>
+    <a class="btn" href="0004-fragment-and-auto-animate.html">下一课:动画:Fragment 与 Auto-Animate →</a>
+  </div>
+
+</article>
+</body>
+</html>

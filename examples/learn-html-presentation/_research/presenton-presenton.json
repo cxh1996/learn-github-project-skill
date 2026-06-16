@@ -1,0 +1,34 @@
+{
+  "repo": "presenton/presenton",
+  "displayName": "Presenton",
+  "category": "core-presentation",
+  "oneLine": "开源、本地运行的 AI 演示文稿生成器（Gamma/Beautiful AI 替代），自定义 HTML+Tailwind 模板，可自选模型，含 API 与 MCP。",
+  "whatItDoes": "Presenton 是一个完全本地运行的开源 AI 演示文稿生成应用。用 OpenAI/Gemini/Claude 或自托管模型（Ollama），从 prompt 或上传文档生成演示，支持自定义 HTML + Tailwind CSS 模板/主题、AI 从现有 PPTX 生成模板、导出 PPTX/PDF。内置 MCP server，可作 API 服务部署。Apache 2.0。",
+  "htmlOutputMechanism": "幻灯片本身用 HTML + Tailwind CSS 模板渲染（自定义模板与主题）。生成流程：输入 prompt → 生成大纲 → 选主题 → AI 逐页填充 → 在应用内呈现/编辑 → 导出 PPTX/PDF。每页即一份 HTML 模板渲染结果。API/MCP 可程序化生成。",
+  "install": "Docker 一行启动：docker run -it --name presenton -p 5000:80 -v \"./app_data:/app_data\" ghcr.io/presenton/presenton:latest（浏览器开 http://localhost:5000）。可用 -e 注入 LLM= / *_API_KEY / IMAGE_PROVIDER 等环境变量。",
+  "minimalExample": "API 生成：curl -X POST http://localhost:5000/api/v1/ppt/presentation/generate \\\\\\n -H 'Content-Type: application/json' \\\\\\n -d '{\"content\":\"机器学习入门\",\"n_slides\":5,\"language\":\"English\",\"template\":\"general\",\"export_as\":\"pptx\"}'\\n# 返回 {presentation_id, path, edit_path}",
+  "keySyntaxOrApis": [
+    "Docker: ghcr.io/presenton/presenton:latest，映射端口 5000、挂载 ./app_data",
+    "环境变量: LLM=openai/google/anthropic/ollama/custom；对应 *_API_KEY / *_MODEL；IMAGE_PROVIDER=dall-e-3/gemini_flash/pexels/pixabay/comfyui 等",
+    "API: POST /api/v1/ppt/presentation/generate，body 含 content/n_slides/language/template/tone/verbosity/export_as/include_*",
+    "自定义模板：开发者可用 HTML + Tailwind CSS 写演示模板，可经 API 取用（Roadmap 已勾选完成）",
+    "MCP server：内置，可让 AI agent 直接生成演示",
+    "UI 流程：prompt → 大纲审阅 → 选主题 → 实时生成 → 导出 PPTX/PDF"
+  ],
+  "reusablePatterns": "1) 「HTML + Tailwind 单页幻灯片」即模板的最小单位：一张幻灯 = 一段结构化 HTML（标题/正文/要点/配图），AI 填占位。2) 大纲→逐页填充的生成 pipeline 模式。3) 把品牌主题固化为 Tailwind 主题变量复用。",
+  "templateExtractionStrategy": "派生模板：templates/presentation-slide/ — 一张 standalone、Tailwind（CDN）驱动的单页幻灯片骨架，含标题/副标题/要点列表/配图占位，注释说明「让 AI 把每页内容填进对应占位」。多个这样的页串成 deck。复用 Presenton「幻灯=HTML+Tailwind 模板」的理念。",
+  "officialLinks": ["https://github.com/presenton/presenton", "https://docs.presenton.ai", "https://presenton.ai"],
+  "gotchas": [
+    "默认端口 5000；数据落在挂载的 ./app_data",
+    "CAN_CHANGE_KEYS=false 可隐藏并锁定 API Key（团队部署用）",
+    "支持 GPU：--gpus=all 配合 NVIDIA Container Toolkit 跑本地 Ollama",
+    "导出 PDF 走 PPTX 转换；PPTX 是主输出"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"Docker 一行跑起来 + 第一份 AI 演示","goal":"启动容器、开 5000、用 prompt 生成一份 5 页演示并导出，理解本地隐私运行。"},
+    {"n":2,"title":"模型与图片源：BYOK + Ollama 本地","goal":"用环境变量切换 OpenAI/Gemini/Anthropic/Ollama 与图片 provider，理解多 provider 组合。"},
+    {"n":3,"title":"API / MCP 程序化生成","goal":"用 /api/v1/ppt/presentation/generate 或 MCP 让 agent 生成演示，理解集成点。"},
+    {"n":4,"title":"抽取模板：HTML+Tailwind 单页幻灯骨架","goal":"仿 Presenton 理念做一个可复用的单页幻灯 HTML 模板，供 AI 填充内容。"}
+  ],
+  "confidence": "high"
+}

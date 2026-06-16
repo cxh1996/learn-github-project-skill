@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · Docker 一行跑起来 + 第一份 AI 演示</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presenton(use 模式) · 第 1 课 / 共 4 课</div>
+  <h1>Docker 一行跑起来 + 第一份 AI 演示</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Presenton 并从中抽取可复用 HTML 模板。这节课的目标——用一条 Docker 命令把它跑起来,在本地生成并导出你的第一份 AI 演示,建立「本地隐私运行」的直观体感。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用一条 <code>docker run</code> 启动 Presenton,并在浏览器打开 <code>http://localhost:5000</code>。</li>
+      <li>用一句话 prompt 生成一份 5 页演示并导出 PPTX。</li>
+      <li>说清楚「数据落在哪、为什么算本地隐私运行」。</li>
+    </ul>
+  </div>
+
+  <h2>1. 它是什么 / 为什么本地跑</h2>
+  <p>Presenton 是一个完全本地运行的开源 AI 演示文稿生成器,常被当作 Gamma / Beautiful AI 的本地替代品。你给它一个 prompt(或上传文档),它生成大纲、选主题、AI 逐页填充,再导出 PPTX/PDF。关键:你的内容、上传的文档、API Key 都在你自己的容器里,不经过中间云。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 README</a></p>
+
+  <h2>2. 一行启动(Docker)</h2>
+  <p>把下面这条命令原样复制到终端(需要本地已装 Docker):</p>
+  <pre><code>docker run -it --name presenton -p 5000:80 -v "./app_data:/app_data" ghcr.io/presenton/presenton:latest</code></pre>
+  <p>拆解这条命令的关键点:</p>
+  <ul>
+    <li><code>-p 5000:80</code>:把容器内 80 端口映射到你本机的 <b>5000</b> 端口。</li>
+    <li><code>-v "./app_data:/app_data"</code>:把当前目录下的 <code>app_data</code> 挂载进去,数据(生成的演示等)落在你本地,容器删了也不丢。</li>
+    <li><code>ghcr.io/presenton/presenton:latest</code>:官方镜像。</li>
+  </ul>
+  <p>启动后浏览器打开 <code>http://localhost:5000</code>。</p>
+  <p class="src">来源:<a href="https://docs.presenton.ai">官方文档 · 安装</a></p>
+
+  <h2>3. 生成你的第一份演示(UI 流程)</h2>
+  <p>Presenton 的 UI 流程是一条清晰的流水线:</p>
+  <pre><code>prompt → 生成大纲 → 审阅大纲 → 选主题 → AI 逐页填充 → 编辑 → 导出 PPTX/PDF</code></pre>
+  <p>动手:输入一个主题(比如「机器学习入门」),设 5 页,让它跑完,然后点导出。你会拿到一个 <code>.pptx</code> 文件。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 · UI 流程说明</a></p>
+
+  <div class="win">
+    <b>本课的小胜利:</b>你在 <code>http://localhost:5000</code> 用一句话 prompt 生成并导出了一份 5 页的 PPTX,且知道这份文件和数据都躺在本地 <code>./app_data</code> 里。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. Presenton 默认映射到你本机的访问端口是?</q>
+    <ol>
+      <li>80</li>
+      <li>3000</li>
+      <li>5000</li>
+      <li>8080</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。命令里 <code>-p 5000:80</code> 把容器内 80 端口映射到本机 5000,所以浏览器开 <code>http://localhost:5000</code>。A 是容器内的端口不是你访问的端口;B/D 都不是 Presenton 的默认值。</div>
+    </details>
+
+    <q>2. 你生成的演示数据和文件默认落在哪?</q>
+    <ol>
+      <li>容器内部,删容器即丢失</li>
+      <li>挂载的本地 <code>./app_data</code> 目录</li>
+      <li>GitHub 仓库里</li>
+      <li>系统的 Downloads 文件夹</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。命令用 <code>-v "./app_data:/app_data"</code> 把本地 <code>./app_data</code> 挂载进容器,数据持久化在本地。A 错:正因为做了挂载才不会丢;C/D 与 Presenton 无关。</div>
+    </details>
+
+    <q>3. Presenton 的主输出格式是?</q>
+    <ol>
+      <li>PPTX(PDF 由它转换得到)</li>
+      <li>原生 PDF,不支持 PPTX</li>
+      <li>只能在线分享,不能导出文件</li>
+      <li>仅图片</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。PPTX 是主输出;PDF 走 PPTX 转换。B/C/D 与文档约定不符。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「我换台机器,怎么把已有的 <code>app_data</code> 搬过去?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/presenton/presenton">GitHub 仓库 README</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Presenton 核心速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-models-and-image-providers.html">下一课:模型与图片源:BYOK + Ollama 本地 →</a>
+  </div>
+
+</article>
+</body>
+</html>

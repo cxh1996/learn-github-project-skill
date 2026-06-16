@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 把 bolt.diy 跑起来:本地安装与最小样例</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">bolt.diy(use 模式) · 第 1 课 / 共 5 课</div>
+  <h1>把 bolt.diy 跑起来:本地安装与最小样例</h1>
+
+  <div class="mission">
+    关联 Mission:学会<b>用</b> bolt.diy 并能抽取可复用 HTML 模板。这节课的目标——在本机用 pnpm 起服务、填一个 API key,输入一句 prompt,亲眼看到「AI 文本 → 可玩页面」全链路跑通。后面所有课都建立在这个「我跑通了」的小胜利上。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>git clone -b stable</code> + <code>pnpm install</code> + <code>pnpm run dev</code> 在本机起服务并打开 http://localhost:5173。</li>
+      <li>在设置里填入一个 API key(或用 <code>.env.local</code>),让 bolt.diy 能调用 LLM。</li>
+      <li>输入 "Build a snake game",在右侧 Preview 看到可玩的页面,知道这是 <code>&lt;boltAction&gt;</code> 协议被解析后的结果。</li>
+    </ul>
+  </div>
+
+  <h2>1. 它是什么、为什么值得跑一遍</h2>
+  <p>bolt.diy 是 Bolt.new 的官方开源版:你用自然语言描述需求,选定 LLM(支持 OpenAI、Anthropic、Ollama 等 19+ 提供商),AI 直接在浏览器里生成完整的多文件 Node/Web 项目并实时预览。它把「对话 → 写文件 → 装依赖 → 启动 dev server → iframe 预览」整条链路全部跑在 <b>WebContainer</b>(浏览器内 Node 运行时)里,无需后端执行你的代码。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">github.com/stackblitz-labs/bolt.diy</a>(README)</p>
+
+  <h2>2. 起服务:Node 方式(推荐新手)</h2>
+  <p>先确认本机有 Node.js LTS(<code>&gt;=18.18.0</code>)。bolt.diy 硬性要求用 <b>pnpm</b>(<code>packageManager: pnpm@9.14.4</code>),用 npm/yarn 可能 lock 不一致。然后:</p>
+  <pre><code># 1. 装一个全局 pnpm(没有的话)
+npm install -g pnpm
+
+# 2. 拉稳定分支(README 建议普通用户用 stable;main 含 beta 更易出 bug)
+git clone -b stable https://github.com/stackblitz-labs/bolt.diy.git
+cd bolt.diy
+
+# 3. 装依赖 + 起服务
+pnpm install
+pnpm run dev
+
+# 4. 浏览器打开 http://localhost:5173</code></pre>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">README · Installation</a>(方式 B 与 D 合并)</p>
+  <p>不想装 Node?有两条零配置路径:<b>桌面应用</b>(去 <a class="src" href="https://github.com/stackblitz-labs/bolt.diy/releases/latest">releases/latest</a> 下二进制,macOS 报「已损坏」执行 <code>xattr -cr /path/to/Bolt.app</code>);或直接用 <a class="src" href="https://bolt.diy">在线 demo</a> 先眼见为实。</p>
+
+  <h2>3. 填 API key:让 AI 能开口</h2>
+  <p>起好服务打开页面后,第一步是让 bolt.diy 拿到一个可用的 LLM key。两种存法:</p>
+  <ul>
+    <li><b>UI 设置面板</b>(最简单):点设置图标,把 key 粘进去——它会被存在<b>浏览器 cookie</b>,换浏览器会丢。适合试用。</li>
+    <li><b><code>.env.local</code></b>(生产推荐):在项目根目录建文件,写环境变量:</li>
+  </ul>
+  <pre><code># .env.local
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+LMSTUDIO_BASE_URL=http://127.0.0.1:1234</code></pre>
+  <p class="src">来源:README + research keySyntaxOrApis(API key 配置项)</p>
+  <p>默认模型是 <code>claude-3-5-sonnet-latest</code>。<b>新手建议用 Anthropic Claude Sonnet 系列</b>,效果最好;小模型/本地模型因 system prompt 未针对优化可能效果差。如果暂时不想花钱,本地用 <a class="src" href="https://ollama.com">Ollama</a> 起一个本地模型,填 <code>OLLAMA_BASE_URL</code> 即可。</p>
+
+  <h2>4. 最小样例:Build a snake game</h2>
+  <p>key 填好、模型选好,在聊天框输入这一句(这是 research 中标注的、来自 <code>app/lib/common/prompts/optimized.ts</code> 的真实示例):</p>
+  <pre><code>Build a snake game</code></pre>
+  <p>你会看到 AI 一边流式输出,一边出现 <code>&lt;boltArtifact&gt;</code> 包裹的动作。AI 实际产出的协议大致长这样(摘自 research 的 <code>minimalExample</code>):</p>
+  <pre><code>&lt;boltArtifact id="snake-game" title="Snake Game in HTML and JavaScript"&gt;
+  &lt;boltAction type="file" filePath="package.json"&gt;{
+  "name": "snake",
+  "scripts": { "dev": "vite" }
+}&lt;/boltAction&gt;
+  &lt;boltAction type="shell"&gt;npm install --save-dev vite&lt;/boltAction&gt;
+  &lt;boltAction type="file" filePath="index.html"&gt;&lt;!-- 完整 index.html 内容 --&gt;&lt;/boltAction&gt;
+  &lt;boltAction type="start"&gt;npm run dev&lt;/boltAction&gt;
+&lt;/boltArtifact&gt;</code></pre>
+  <p>只要这段流式输出被解析完,WebContainer 里就会生成 <code>package.json</code> + <code>index.html</code>,跑起 Vite,右侧 Preview iframe <b>自动显示可玩的贪吃蛇页面</b>。<code>type="file"</code> 写文件、<code>type="shell"</code> 跑命令、<code>type="start"</code> 启动 dev server——这套协议是第 2 课的精读对象,本课你只要知道「它就是这么个东西」即可。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.minimalExample(optimized.ts 真实示例)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你刚刚用一句自然语言,让 AI 在浏览器里生成并运行了一个能玩的页面。右边那个贪吃蛇,就是 <code>&lt;boltAction&gt;</code> 协议被 <code>StreamingMessageParser</code> 吃下去、写进 WebContainer、再被 iframe 渲染出来的结果。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 在本机用 Node 方式起 bolt.diy,正确的命令顺序是?</q>
+    <ol>
+      <li><code>npm install</code> → <code>npm run dev</code></li>
+      <li><code>npm install -g pnpm</code> → <code>pnpm install</code> → <code>pnpm run dev</code></li>
+      <li><code>yarn install</code> → <code>yarn dev</code></li>
+      <li><code>git clone</code> → <code>node run</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。bolt.diy 硬性要求 pnpm(<code>packageManager: pnpm@9.14.4</code>),README 明确用 <code>pnpm install</code> + <code>pnpm run dev</code>。A/C 用 npm/yarn 可能 lock 不一致;D 不是真实命令。注意本地 clone 前还应 <code>git clone -b stable ...</code>(本课已讲)。</div>
+    </details>
+
+    <q>2. 起好服务后,你输入 "Build a snake game" 却什么都没生成,最可能的原因是?</q>
+    <ol>
+      <li>浏览器太旧,不支持 WebContainer 所需的 COEP/SharedArrayBuffer</li>
+      <li>没有填可用的 API key(LLM 无法被调用)</li>
+      <li>端口 5173 被占用</li>
+      <li>没装 git</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。bolt.diy 的所有生成都依赖 LLM,没填 key 就没有 AI 回复,自然没有 <code>&lt;boltAction&gt;</code> 输出。A 也是真实坑(老浏览器/非 HTTPS 起不来),但题面说「起好服务」说明 WebContainer 已就绪,且「什么都没生成」最直接指向 LLM 没被调用;C/D 与「生成」无直接关系。</div>
+    </details>
+
+    <q>3. AI 回复里出现的 <code>&lt;boltAction type="start"&gt;npm run dev&lt;/boltAction&gt;</code> 的作用是?</q>
+    <ol>
+      <li>把 package.json 写进 WebContainer</li>
+      <li>在 WebContainer 里安装 npm 依赖</li>
+      <li>启动 dev server,触发右侧 Preview iframe 刷新</li>
+      <li>把项目导出成 ZIP</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>type="start"</code> 启动 dev server,Preview iframe 随之刷新。A 是 <code>type="file"</code>;B 是 <code>type="shell"</code>(如 <code>npm install</code>);导出 ZIP 是 UI 操作,不是协议动作。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:卡在某一步报错、想用本地 Ollama 模型、或想知道能不能跳过 git 直接下桌面端,都可以问。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/stackblitz-labs/bolt.diy">github.com/stackblitz-labs/bolt.diy</a>(README 的 Installation 段)</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">bolt.diy 核心速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-boltartifact-and-boltaction-protocol.html">下一课:读懂产物语言:boltArtifact / boltAction 协议 →</a>
+  </div>
+
+</article>
+</body>
+</html>

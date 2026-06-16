@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 读懂产物语言:boltArtifact / boltAction 协议</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">bolt.diy(use 模式) · 第 2 课 / 共 5 课</div>
+  <h1>读懂产物语言:boltArtifact / boltAction 协议</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 bolt.diy 并抽取可复用 HTML 模板。这节课的目标——看懂 AI 实际吐出的协议长什么样、每种 <code>type</code> 干什么、为什么必须写完整文件。看懂它,你才能在第 5 课把这套协议抽成可复用的提示词骨架。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出 <code>&lt;boltArtifact&gt;</code> 与四种 <code>&lt;boltAction type&gt;</code>(file/shell/start/supabase)各自的作用。</li>
+      <li>解释为什么协议强制 LLM 写「整个文件」而非增量补丁。</li>
+      <li>在 bolt.diy 的聊天界面里,指着 AI 的流式输出说出「这一段在写文件 / 装依赖 / 启服务」。</li>
+    </ul>
+  </div>
+
+  <h2>1. 一句话总览:协议是什么</h2>
+  <p>bolt.diy 不直接产 HTML 片段。它的核心是一套<b>自定义的流式 XML 协议</b>:LLM 在回复中输出 <code>&lt;boltArtifact&gt;</code> 包裹的若干 <code>&lt;boltAction&gt;</code>。<code>app/lib/runtime/message-parser.ts</code> 的 <code>StreamingMessageParser</code> 边流式接收边解析这些标签,触发 <code>onActionOpen</code> / <code>onActionStream</code> / <code>onActionClose</code> 等回调,把 file 内容写入 WebContainer 的虚拟文件系统(工作目录 <code>/home/project</code>)。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.htmlOutputMechanism + keySyntaxOrApis</a>(<code>app/lib/runtime/message-parser.ts</code>)</p>
+
+  <h2>2. 四种 action type 逐个拆</h2>
+
+  <h3>2.1 <code>type="file"</code>:写文件</h3>
+  <pre><code>&lt;boltAction type="file" filePath="index.html"&gt;&lt;!-- 完整文件内容 --&gt;&lt;/boltAction&gt;</code></pre>
+  <p><b>关键约束</b>:必须写【整个文件】——因为 WebContainer 不支持 diff/patch。<code>filePath</code> 相对 <code>/home/project</code>(常量 <code>WORK_DIR=/home/project</code>)。这是整个协议最重要的规则,也是下面「为什么必须写完整文件」一节的主题。</p>
+
+  <h3>2.2 <code>type="shell"</code>:跑命令</h3>
+  <pre><code>&lt;boltAction type="shell"&gt;npm install&lt;/boltAction&gt;</code></pre>
+  <p>在 WebContainer 里执行 shell 命令。可用命令见白名单:<code>cat</code> / <code>cp</code> / <code>ls</code> / <code>mkdir</code> / <code>node</code> / <code>python3</code> / <code>curl</code> / <code>jq</code> 等。<b>没有 git、没有 C/C++ 编译器</b>——所以你不能指望在预览环境里 clone 仓库或编译原生模块。</p>
+
+  <h3>2.3 <code>type="start"</code>:启动 dev server</h3>
+  <pre><code>&lt;boltAction type="start"&gt;npm run dev&lt;/boltAction&gt;</code></pre>
+  <p>启动 dev server,触发 Preview iframe 刷新。系统提示告诉 LLM「仅在必要时、或装完依赖后」才用它——不是每个 artifact 都必须显式 start。</p>
+
+  <h3>2.4 <code>type="supabase"</code>:数据库(进阶)</h3>
+  <pre><code>&lt;boltAction type="supabase" operation="migration" filePath="/supabase/migrations/x.sql"&gt;...&lt;/boltAction&gt;
+&lt;boltAction type="supabase" operation="query" projectId="..."&gt;...&lt;/boltAction&gt;</code></pre>
+  <p>做数据库迁移 + 立即执行,通常成对出现。本课作为 use 模式,你只要知道「有这么一类」即可,日常生成网页基本用不到。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.keySyntaxOrApis(4 类 action)</a></p>
+
+  <h2>3. 为什么必须写完整文件</h2>
+  <p>这是理解整个协议设计的关键。WebContainer 是<b>浏览器内</b>运行时,它的能力边界决定了协议形态:</p>
+  <ul>
+    <li>不支持 <code>pip</code>(仅 Python 标准库)、无 C/C++ 编译器、无 git 原生、<b>不能跑 diff/patch</b>。</li>
+    <li>所以系统提示(<code>app/lib/common/prompts/optimized.ts</code>)强制 LLM 写【完整文件】而非增量补丁——没有 diff 工具可用。</li>
+  </ul>
+  <p>实际后果:你在 bolt.diy 里让 AI 改一个文件,它会把<b>改完后的整个文件</b>重新输出一遍,而不是给你一个 patch。这点在 token 消耗上不省,但在「能否正确落地」上必须如此。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.gotchas(WebContainer 限制)</a></p>
+
+  <h2>4. 每个项目一个 artifact</h2>
+  <p>系统提示要求每个项目用一个综合的 <code>&lt;boltArtifact&gt;</code> 包裹,带 <code>title</code> 和 <code>id</code>。第 1 课的贪吃蛇示例里就是 <code>&lt;boltArtifact id="snake-game" title="Snake Game in HTML and JavaScript"&gt;</code>。一个对话里可以有多个 artifact(多个项目),但「一个项目 = 一个 artifact」是结构上的单位。</p>
+
+  <h2>5. 看一眼真实提示词长什么样</h2>
+  <p>这套协议不是 AI 天然就会的,是 <code>app/lib/common/prompts/optimized.ts</code> 里的 system prompt 教会的。它包含三块:<code>&lt;artifact_info&gt;</code>(告诉 LLM 协议是什么)、<code>&lt;examples&gt;</code>(给正确范例)、CRITICAL RULES(强制规则,如「写完整文件」)。第 5 课我们要抽的「system-prompt 骨架」就来自这里。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.templateExtractionStrategy(optimized.ts 的三块结构)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>回到 bolt.diy,随便让它生成一个小工具(比如 "Build a pomodoro timer"),盯着 AI 的流式输出,你能逐段指认:「这条 <code>type=file</code> 在写 App.tsx」「这条 <code>type=shell</code> 在装依赖」「这条 <code>type=start</code> 把预览跑起来了」。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 让 AI 在 WebContainer 里安装一个 npm 包,应该用哪种 action?</q>
+    <ol>
+      <li><code>&lt;boltAction type="file"&gt;</code></li>
+      <li><code>&lt;boltAction type="shell"&gt;</code></li>
+      <li><code>&lt;boltAction type="start"&gt;</code></li>
+      <li><code>&lt;boltAction type="supabase"&gt;</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。装包是跑 shell 命令(<code>npm install xxx</code>),对应 <code>type="shell"</code>。A 是写文件;C 是启动 dev server;D 是数据库操作。记住:文件=file,命令=shell,启服务=start。</div>
+    </details>
+
+    <q>2. 为什么 bolt.diy 的 system prompt 强制 LLM 写「整个文件」而不是增量补丁?</q>
+    <ol>
+      <li>因为整个文件更节省 token</li>
+      <li>因为 WebContainer 浏览器内运行时不支持 diff/patch,补丁无法落地</li>
+      <li>因为 LLM 不会写 patch 格式</li>
+      <li>因为文件系统只支持整体覆盖</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。WebContainer 是浏览器内运行时,无 git 原生、不能跑 diff/patch,所以协议设计上就要求写完整文件。A 错——整个文件其实更费 token;C 错——LLM 完全能写 patch,是运行时不支持;D 错——文件系统本身没这个限制,是工具链没有 patch 命令。</div>
+    </details>
+
+    <q>3. 一个 <code>&lt;boltArtifact&gt;</code> 包裹的若干 action 里,负责「让右侧 Preview 出现画面」的关键动作是?</q>
+    <ol>
+      <li><code>type="file"</code> 写入 index.html</li>
+      <li><code>type="shell"</code> 跑 npm install</li>
+      <li><code>type="start"</code> 启动 dev server,触发 iframe 刷新</li>
+      <li><code>type="supabase"</code> 初始化数据库</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>type="start"</code>(如 <code>npm run dev</code>)启动 dev server,预览 URL 才会暴露、iframe 才会刷新出画面。A/B 是必要前置(要有文件、要有依赖),但「让画面出现」的触发动作是 start。D 与前端预览无关。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:想知道 <code>type="supabase"</code> 什么时候才会被 AI 用到、或好奇 message-parser 怎么从流式文本里识别出标签,都可以追问。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/stackblitz-labs/bolt.diy">github.com/stackblitz-labs/bolt.diy</a>(重点看 <code>app/lib/runtime/message-parser.ts</code> 与 <code>app/lib/common/prompts/optimized.ts</code>)</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">bolt.diy 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-run-and-minimal-example.html">← 上一课:把 bolt.diy 跑起来</a>
+    <a class="btn" href="0003-webcontainer-and-iframe-preview.html">下一课:WebContainer 运行时与 iframe 预览 →</a>
+  </div>
+
+</article>
+</body>
+</html>

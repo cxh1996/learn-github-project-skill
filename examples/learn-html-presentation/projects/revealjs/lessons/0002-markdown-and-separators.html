@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · Markdown 写稿与分页</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">reveal.js(use 模式) · 第 2 课 / 共 6 课</div>
+  <h1>Markdown 写稿与分页</h1>
+
+  <div class="mission">
+    关联 Mission:把 deck 写稿从「手写每张 section」变成「像写文档一样写演讲稿」,这是抽模板时最常用、最高频的写法。这节课的目标——掌握 <code>data-markdown</code> 两种写法、分页正则、演讲者备注与属性注入。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>&lt;section data-markdown&gt;</code> 内联 + 外部 <code>.md</code> 两种方式写幻灯片。</li>
+      <li>用 <code>data-separator</code> / <code>data-separator-vertical</code> 控制横向/纵向分页,用 <code>Note:</code> 加演讲者备注。</li>
+      <li>用 <code>&lt;!-- .slide --&gt;</code> / <code>&lt;!-- .element --&gt;</code> 在 Markdown 里给整页或单个元素注入属性。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么用 Markdown 写稿</h2>
+  <p>HTML 手写每张 section 太累。reveal.js 的 Markdown 插件(基于 marked)在运行时把 <code>&lt;section data-markdown&gt;</code> 内或外部 <code>.md</code> 的内容解析成 section。两种写法都依赖插件,所以必须先引入 <code>plugin/markdown.js</code> 并在 <code>plugins:[RevealMarkdown]</code> 里注册(第 5 课细讲插件规则,这里先用起来)。</p>
+  <p class="src">来源:<a href="https://revealjs.com/markdown/">revealjs.com/markdown</a></p>
+
+  <h2>2. 内联 Markdown(关键坑:必须包在 script 里)</h2>
+  <p>进阶示例 <code>examples/markdown.html</code> 里,内联 Markdown 一页(用 <code>---</code> 分页)写成:</p>
+  <pre><code>&lt;section data-markdown&gt;
+  &lt;script type="text/template"&gt;
+## Demo 1
+Slide 1
+---
+## Demo 2
+Slide 2
+  &lt;/script&gt;
+&lt;/section&gt;</code></pre>
+  <p>易踩坑:内容<strong>必须</strong>放在 <code>&lt;script type="text/template"&gt;</code> 里,而不是直接写在 section 内——否则浏览器会把 <code>##</code> 当文本,且 <code>---</code> 会渲染成 <code>&lt;hr&gt;</code>。</p>
+
+  <h2>3. 外部 .md 引用</h2>
+  <p>把内容放到独立 <code>slides.md</code>,用一个 section 引入,并用 <code>data-separator</code> 自定义分页正则:</p>
+  <pre><code>&lt;section data-markdown="slides.md"
+         data-separator="^\n\n\n"
+         data-separator-vertical="^\n\n"&gt;
+&lt;/section&gt;</code></pre>
+  <p>默认正则:<code>data-separator="^\n\n\n"</code>(三个换行 = 横向分页)、<code>data-separator-vertical="^\n\n"</code>(两个换行 = 纵向)、<code>Note:</code> 开头的行 = 演讲者备注。Markdown 文件里用空行数量控制分页,容易因编辑器格式化被打乱,建议显式写 <code>data-separator</code>。</p>
+
+  <h2>4. 属性注入:给整页或元素加属性</h2>
+  <p>在 Markdown 里用 HTML 注释给整页或单个元素加属性:</p>
+  <pre><code>&lt;!-- .slide: data-background="#000" --&gt;          整页属性(背景色)
+- Item &lt;!-- .element: class="fragment" data-fragment-index="2" --&gt;   单个元素属性</code></pre>
+  <p>这是后续做 Fragment(第 4 课)和背景(第 3 课)时在 Markdown 里的唯一注入方式。</p>
+
+  <h2>5. smartypants / gfm 默认关闭</h2>
+  <p>reveal.js 用 marked 解析 Markdown,默认不开启 smartypants/gfm 等,需要在 <code>initialize</code> 的 <code>markdown:{...}</code> 里按需打开:</p>
+  <pre><code>Reveal.initialize({
+  markdown: { smartypants: true },
+  plugins: [ RevealMarkdown ]
+});</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你把第 1 课的 deck 改成「一个外部 <code>slides.md</code> + 一个 deck.html 引壳」,现在写新演讲稿只需编辑 <code>.md</code> 文件、不用碰 HTML。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 内联 Markdown 必须放在哪种标签里才不会被浏览器当普通文本?</q>
+    <ol>
+      <li><code>&lt;div type="markdown"&gt;</code></li>
+      <li><code>&lt;template&gt;</code></li>
+      <li><code>&lt;script type="text/template"&gt;</code></li>
+      <li><code>&lt;pre data-markdown&gt;</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>&lt;script type="text/template"&gt;</code> 的内容浏览器不会渲染也不会执行,正好给 reveal.js 当模板原文读取;直接写在 section 内的话 <code>##</code> 会被当文本、<code>---</code> 会渲染成 <code>&lt;hr&gt;</code>。A/B/D 都不是官方写法。</div>
+    </details>
+
+    <q>2. 默认 <code>data-separator</code>(横向分页)匹配什么?</q>
+    <ol>
+      <li>两个换行 <code>\n\n</code></li>
+      <li>三个换行 <code>\n\n\n</code></li>
+      <li>一行 <code>---</code></li>
+      <li>一行 <code>***</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。默认横向分页正则是 <code>^\n\n\n</code>(三个换行),纵向(<code>data-separator-vertical</code>)才是两个换行;一行 <code>---</code> 是某些示例在内联模板里手写的分页约定,但不是默认正则。</div>
+    </details>
+
+    <q>3. 在 Markdown 里给整页加 <code>data-background</code> 应该写哪种注释?</q>
+    <ol>
+      <li><code>&lt;!-- slide: background=#000 --&gt;</code></li>
+      <li><code>&lt;!-- .slide: data-background="#000" --&gt;</code></li>
+      <li><code>&lt;!-- section: bg=#000 --&gt;</code></li>
+      <li><code>&lt;!-- .element: data-background="#000" --&gt;</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。整页属性用 <code>&lt;!-- .slide: ... --&gt;</code>;单个元素属性才用 <code>&lt;!-- .element: ... --&gt;</code>(所以 D 是给单个元素的)。A/C 的关键字是编造的。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以问:「我的 <code>slides.md</code> 里换行没分页,是不是空行数不对?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://revealjs.com/markdown/">revealjs.com/markdown 官方文档</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">reveal.js 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-run-minimal-deck.html">← 上一课:跑起来:单文件最小样例</a>
+    <a class="btn" href="0003-theme-background-layout.html">下一课:主题、背景与布局参数化 →</a>
+  </div>
+
+</article>
+</body>
+</html>

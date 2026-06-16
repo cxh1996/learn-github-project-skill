@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 抽取模板：standalone 动画单帧 HTML + manifest</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">html-video(use 模式) · 第 4 课 / 共 4 课（终课）</div>
+  <h1>抽取模板：standalone 动画单帧 HTML + manifest</h1>
+
+  <div class="mission">
+    关联 Mission：本课程的终点是「抽取 / 固化一个可复用 HTML 模板」。这节课的目标——仿 html-video「模板 = 动画 HTML + manifest」的理念，
+    做一个属于你自己的可复用「动画单帧 HTML」模板，带占位符和简版 manifest，落地到模板库。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>把 html-video 的模板范式复述成一个可执行的「两文件模板」规范。</li>
+      <li>亲手写一个 standalone、带 CSS 动画的单帧 HTML（含占位符）。</li>
+      <li>给它配一个简版 manifest 注释（用途 / 输入槽 / 占位符 / 许可），存进自己的模板库。</li>
+    </ul>
+  </div>
+
+  <h2>1. 从 html-video 学到的派生模板策略</h2>
+  <p>research 的 <code>templateExtractionStrategy</code> 给了一条直接可抄的路径：</p>
+  <blockquote style="border-left:3px solid var(--accent); margin:1rem 0; padding:.4rem .9rem; color:var(--muted); font-size:.92rem;">
+    派生模板：<code>templates/animated-frame/</code> —— 一个 standalone、带 CSS/JS 动画的单帧 HTML
+    （hero 标题 / 数据卡 / 打字机 / glitch 等风格），配一个简化版 manifest 注释（用途 / 输入槽 / 占位符）。
+    直接借鉴 html-video「模板 = 动画 HTML + manifest」理念，作为「把一句话变成一段炫酷动画」的可复用起点。
+  </blockquote>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · templateExtractionStrategy</a></p>
+  <p>翻译成你的动作：在你自己的项目里建一个 <code>templates/animated-frame/</code> 目录，每个子目录放一对文件——一个动画 HTML + 一份简版 manifest 注释。</p>
+
+  <h2>2. 文件 A：standalone 动画单帧 HTML</h2>
+  <p>关键约束：<b>self-contained</b>（一个文件搞定）、<b>带 CSS 动画</b>、<b>有清晰占位符</b>。下面是一个最小可用的 hero 标题动画帧，占位符用 <code>{{...}}</code> 标记：</p>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;title&gt;{{TITLE}}&lt;/title&gt;
+&lt;style&gt;
+  :root { --bg:#0d1117; --fg:#e6edf3; --accent:#3b82f6; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--fg);
+         height:100vh; display:grid; place-items:center;
+         font-family:"SFMono-Regular", Consolas, monospace; }
+  .hero { text-align:center; }
+  .hero h1 { font-size:5rem; font-weight:800; letter-spacing:.02em;
+             animation:rise .8s ease-out both; }
+  .hero p { margin-top:1rem; font-size:1.4rem; color:var(--accent);
+            animation:rise .8s ease-out .25s both; }
+  @keyframes rise {
+    from { opacity:0; transform:translateY(24px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class="hero"&gt;
+    &lt;h1&gt;{{TITLE}}&lt;/h1&gt;
+    &lt;p&gt;{{SUBTITLE}}&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <p>双击直接能用浏览器打开看动画。占位符 <code>{{TITLE}}</code> / <code>{{SUBTITLE}}</code> 对应 manifest 的输入槽——这正是 html-video「inputs JSON schema → HTML 占位符」对应关系的最小实现。</p>
+
+  <h2>3. 文件 B：简版 manifest 注释</h2>
+  <p>html-video 用完整的 <code>template.html-video.yaml</code>。我们派生时先做<b>简版</b>——一个注释块，记下用途、输入槽、占位符、许可即可：</p>
+  <pre><code>template.html-video.yaml（简版 manifest 注释）
+---------------------------------------------
+# 用途:      把一句话标题变成一段 rise-in 动画单帧(hero 标题)
+# best_for:  产品发布封面 / 视频开场 / 落版
+# 输入槽(inputs):
+#   - TITLE     : string   → HTML 占位 {{TITLE}}
+#   - SUBTITLE  : string   → HTML 占位 {{SUBTITLE}}
+# resolution: 1920x1080
+# aspect:     16:9
+# fps:        30
+# duration:   3s
+# SPDX license: MIT
+# attribution: false</code></pre>
+  <p class="src">字段取自 <a href="https://github.com/nexu-io/html-video">README · keySyntaxOrApis（manifest 字段）</a>，简化后保留 best_for / inputs / resolution / SPDX license / attribution。</p>
+  <p>为什么保留 <code>SPDX license</code> 和 <code>attribution</code>？因为这套做法让模板 <b>license-clean by construction</b>——你以后从这个模板库出东西时，不用回头查每个模板能不能商用。</p>
+
+  <h2>4. 落地：存进你自己的模板库</h2>
+  <p>目录结构照 html-video 抄：</p>
+  <pre><code>templates/
+  └─ animated-frame/
+     └─ hero-rise/
+        ├─ frame.html              # 文件 A:standalone 动画单帧
+        └─ template.html-video.yaml(简版注释)  # 文件 B:manifest</code></pre>
+  <p>以后想加新风格（打字机 / glitch / 数据卡），就新建一个子目录，重复「文件 A + 文件 B」。这就是把你从 html-video 学到的范式固化成自己资产的方式。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>在你自己的项目里建出 <code>templates/animated-frame/hero-rise/</code>，写好上面的 frame.html 和简版 manifest；浏览器打开 frame.html 看到标题 rise-in 动画，并把 <code>{{TITLE}}</code> 替换成自己的标题验证占位符工作正常。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 派生模板时，frame.html 必须满足的核心约束是什么？</q>
+    <ol>
+      <li>必须依赖 html-video 的运行时才能运行</li>
+      <li>self-contained、带 CSS/JS 动画、有清晰占位符</li>
+      <li>必须用 React + 一个外部 CSS 文件</li>
+      <li>必须内嵌一段 ffmpeg 命令</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。templateExtractionStrategy 明确要「standalone、带 CSS/JS 动画的单帧 HTML」，并配占位符。html-video 的核心抽象就是「每帧 = 一个 standalone 动画 HTML」，派生时要复刻这个 self-contained 特性。A 错（standalone 意味着不依赖运行时）；C/D 不是 html-video 范式。</div>
+    </details>
+
+    <q>2. 简版 manifest 里的 <code>inputs</code> 输入槽，对应到 frame.html 里是什么？</q>
+    <ol>
+      <li>CSS 变量（<code>--title</code>）</li>
+      <li>占位符（如 <code>{{TITLE}}</code>）</li>
+      <li>HTML 注释</li>
+      <li>JavaScript 常量</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。本课 manifest 注释里写明：<code>TITLE: string → HTML 占位 {{TITLE}}</code>。这正是 html-video「inputs JSON schema → HTML 占位符」对应关系的最小实现。A/C/D 都不是 html-video 的占位符机制。</div>
+    </details>
+
+    <q>3. 为什么派生模板的简版 manifest 仍要保留 <code>SPDX license</code> 和 <code>attribution</code>？</q>
+    <ol>
+      <li>因为 search-templates 只检索带 license 的模板</li>
+      <li>为了让模板 license-clean by construction，以后出东西不用回头查能否商用</li>
+      <li>因为没这两个字段 frame.html 无法渲染</li>
+      <li>因为 ffmpeg 编码需要 license 信息</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。reusablePatterns 总结：license-clean by construction，manifest 带 SPDX 与 attribution，商用零审计。保留这两个字段是为了让模板库自带合规信息。A 错（search 主要靠 best_for/tags，不强制 license）；C 错（渲染不依赖 license 字段）；D 错（ffmpeg 与 license 无关）。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如追问：「我想把 hero-rise 升级成多帧视频，要怎么借鉴 content-graph 的节点 / 边设计？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/html-video">github.com/nexu-io/html-video（README · 模板范式与 license-clean）</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">html-video 核心 CLI / 模板 / 引擎速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-template-paradigm-animated-html-and-manifest.html">← 第 3 课：读懂模板范式</a>
+    <span>这是终课 🎓</span>
+  </div>
+
+</article>
+</body>
+</html>

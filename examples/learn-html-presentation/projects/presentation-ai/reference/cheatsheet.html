@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · Presentation-AI (ALLWEONE)</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; border-bottom: 1px solid var(--rule); padding-bottom: .3rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  table { width:100%; border-collapse: collapse; margin: .8rem 0; font-size: .9rem; }
+  th, td { border: 1px solid var(--rule); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td code { font-size: .82em; }
+  .tag { display:inline-block; font-size:.75rem; background:#eef2f7; color:#374151;
+         padding:.05rem .4rem; border-radius:3px; margin-right:.2rem; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2rem 0; }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:100%; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presentation-AI(use 模式) · 速查表</div>
+  <h1>核心命令 / API / 机制速查表</h1>
+  <p class="src">打印友好。事实来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>。</p>
+
+  <h2>1. 环境与依赖</h2>
+  <table>
+    <tr><th>项</th><th>要求</th></tr>
+    <tr><td>Node.js</td><td>18+</td></tr>
+    <tr><td>数据库</td><td>PostgreSQL(必须)</td></tr>
+    <tr><td>包管理</td><td>pnpm</td></tr>
+    <tr><td>登录</td><td>Google OAuth(<code>NEXTAUTH_*</code> + <code>GOOGLE_CLIENT_*</code>)</td></tr>
+    <tr><td>默认模型</td><td>OpenAI(<code>OPENAI_API_KEY</code>)或本地模型</td></tr>
+  </table>
+
+  <h2>2. 常用命令</h2>
+  <table>
+    <tr><th>命令</th><th>作用</th></tr>
+    <tr><td><code>pnpm install</code></td><td>安装依赖</td></tr>
+    <tr><td><code>pnpm dev</code></td><td>启动开发服务器(默认 :3000)</td></tr>
+    <tr><td><code>pnpm build</code></td><td>生产构建</td></tr>
+    <tr><td><code>pnpm start</code></td><td>启动生产服务器</td></tr>
+    <tr><td><code>pnpm db:push</code></td><td>把 schema 推送到 Postgres(初始化表)</td></tr>
+    <tr><td><code>pnpm db:studio</code></td><td>打开 Prisma Studio 查看数据表</td></tr>
+  </table>
+
+  <h2>3. .env 关键变量</h2>
+  <pre><code>DATABASE_URL=postgresql://...        # Postgres 连接串
+NEXTAUTH_SECRET=...                 # NextAuth 密钥
+NEXTAUTH_URL=http://localhost:3000  # 回调地址
+GOOGLE_CLIENT_ID=...                # Google OAuth
+GOOGLE_CLIENT_SECRET=...
+OPENAI_API_KEY=...                  # 默认文本模型(可选,可换本地)</code></pre>
+
+  <h2>4. 本地模型接法</h2>
+  <table>
+    <tr><th>Provider</th><th>怎么开</th></tr>
+    <tr>
+      <td>Ollama</td>
+      <td><code>ollama pull llama3.1</code> 拉模型;Ollama 常驻即可,模型选择器自动发现。</td>
+    </tr>
+    <tr>
+      <td>LM Studio</td>
+      <td>开 Server + 开启 CORS;模型选择器自动发现。</td>
+    </tr>
+  </table>
+
+  <h2>5. 生成流程(大纲优先)</h2>
+  <ol>
+    <li>登录 → 输入主题</li>
+    <li>选文本模型(OpenAI / Ollama / LM Studio)</li>
+    <li>选页数 / 语言,可选开 web 搜索</li>
+    <li><b>Generate Outline</b> → 审阅 / 编辑大纲</li>
+    <li>选主题 / 图片源 / 风格</li>
+    <li><b>Generate Presentation</b> → 得到可编辑多页 deck</li>
+    <li>演讲模式 / 分享链接 / 录制 / 导出 PPTX</li>
+  </ol>
+
+  <h2>6. 主题机制</h2>
+  <ul>
+    <li><span class="tag">38</span>个内置主题,库仍在扩充。</li>
+    <li>自定义主题:颜色 / 字体 / 布局,可保存复用。</li>
+    <li>支持从 PPTX 导入主题。</li>
+    <li>理念:内容与样式分离(主题即配置)。</li>
+  </ul>
+
+  <h2>7. 目录结构速记</h2>
+  <table>
+    <tr><th>路径</th><th>负责</th></tr>
+    <tr><td><code>src/ai</code></td><td>agents / tools(AI 调用层)</td></tr>
+    <tr><td><code>src/app</code></td><td>路由 / API / server actions(App Router)</td></tr>
+    <tr><td><code>src/components/{notebook,presentation,plate,prose-mirror,ui}</code></td><td>UI 组件</td></tr>
+    <tr><td><code>src/lib</code></td><td>models / themes / export</td></tr>
+  </table>
+
+  <h2>8. 关键技术栈对应职责</h2>
+  <ul>
+    <li><b>Plate Editor(基于 ProseMirror)</b> —— 富文本与内容编辑。</li>
+    <li><b>DND Kit</b> —— 幻灯卡片拖拽排序。</li>
+    <li><b>NextAuth</b> —— 登录认证。</li>
+    <li><b>媒体</b> —— 图片生成(Together AI / FAL / Unsplash)、图表、信息图、嵌入。</li>
+  </ul>
+
+  <h2>9. 已知坑(踩前必看)</h2>
+  <ul>
+    <li>依赖重:PostgreSQL + Google OAuth + 多个 provider key,自托管门槛较高。</li>
+    <li>PPTX 导出「部分完成」,图片/组件未必 1:1 还原。</li>
+    <li>PDF 导出尚未完成(README 路线图)。</li>
+    <li>本地模型需 LM Studio 开 CORS 或 Ollama 常驻。</li>
+  </ul>
+
+  <h2>10. 可借鉴的模板思路(本课精髓)</h2>
+  <ol>
+    <li><b>大纲优先</b>:AI 先产出结构化大纲,确认后再逐页渲染。</li>
+    <li><b>主题即配置</b>:内容与样式分离,主题是一组可切换的变量。</li>
+    <li><b>每页 = 可拖拽卡片 + 富文本块</b>:把 deck 拆成可重排的卡片网格。</li>
+  </ol>
+
+  <hr>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">allweonedev/presentation-ai</a> ·
+     <a href="../OUTLINE.md">课程大纲</a> ·
+     <a href="../MISSION.md">学习目标</a></p>
+
+</article>
+</body>
+</html>

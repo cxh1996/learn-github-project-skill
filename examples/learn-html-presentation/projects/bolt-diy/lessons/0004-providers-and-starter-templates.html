@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 多模型接入与 Starter 模板体系</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">bolt.diy(use 模式) · 第 4 课 / 共 5 课</div>
+  <h1>多模型接入与 Starter 模板体系</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 bolt.diy 并抽取可复用 HTML 模板。这节课的目标——掌握日常用最大的两个开关:换 LLM provider、选 Starter 模板。学会这俩,你才算真正在「用」它,而不是只能跑默认贪吃蛇。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>在 UI 里切换 LLM provider,或用 <code>.env.local</code> 接入 OpenAI / Anthropic / Ollama / LMStudio。</li>
+      <li>从 14 个 STARTER_TEMPLATES 里选一个(如 Vite React、Astro、NextJS),让 bolt.diy 从一个真实 githubRepo 起步而不是从零。</li>
+      <li>知道默认模型是哪个、新手该选哪个、以及 SvelteKit 模板的一个已知坑。</li>
+    </ul>
+  </div>
+
+  <h2>1. provider:19+ 种 LLM 怎么接</h2>
+  <p>bolt.diy 支持的 provider 在 <code>app/lib/modules/llm</code> 注册与管理,包括 OpenAI、Anthropic、Ollama、LMStudio 等 19+ 提供商。接入方式两种(第 1 课已介绍存法,这里讲怎么用):</p>
+  <ul>
+    <li><b>UI 设置面板</b>:点设置 → 选 provider → 粘 key(或本地 URL)。存浏览器 cookie,换浏览器会丢。适合试用与切换。</li>
+    <li><b><code>.env.local</code></b>:用环境变量固定,生产推荐。常见项:</li>
+  </ul>
+  <pre><code># .env.local
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+OLLAMA_BASE_URL=http://127.0.0.1:11434      # 本地 Ollama
+LMSTUDIO_BASE_URL=http://127.0.0.1:1234     # 本地 LMStudio</code></pre>
+  <p>本地模型(不想花钱 / 想离线)就走 Ollama 或 LMStudio,填一个本地 URL 即可——这是 bolt.diy 区别于闭源版的一个核心卖点。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.keySyntaxOrApis(provider + API key 配置) + whatItDoes</a></p>
+
+  <h2>2. 选哪个模型?默认与建议</h2>
+  <p>默认模型是 <code>claude-3-5-sonnet-latest</code>(<code>app/utils/constants.ts</code> 的 <code>DEFAULT_MODEL</code>)。<b>新手建议用 Anthropic Claude Sonnet 系列</b>,效果最好。为什么?因为 bolt.diy 的 system prompt(<code>optimized.ts</code>)是针对它调优的;小模型或本地模型可能跟不上复杂的协议约束(比如「写完整文件」「先装依赖再 start」),导致生成出来跑不起来。本地模型做实验可以,正式生成复杂项目时切回 Sonnet 更省心。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.gotchas(默认模型 + 新手建议)</a></p>
+
+  <h2>3. 14 个 Starter 模板:从零 vs 从模板起步</h2>
+  <p>新建项目时,bolt.diy 让你选一个 <b>Starter 模板</b>(<code>STARTER_TEMPLATES</code>,位于 <code>app/utils/constants.ts</code>)。每个模板指向一个 <code>githubRepo</code>——选中后,那个仓库会被灌进 WebContainer 作为起点,而不是让 AI 从零搭脚手架。14 个模板:</p>
+  <pre><code>Expo            Astro           NextJS+shadcn   Vite+shadcn
+Qwik            Remix           Slidev          SvelteKit ⚠️
+Vanilla Vite    Vite React      Vite TS         Vue
+Angular         SolidJS</code></pre>
+  <p><b>何时用模板</b>:你心里已经有技术栈(比如「我要个 Astro 站点」),选对应模板能让 AI 在成熟的脚手架上改,而不是自己发明一个奇怪的目录结构。<b>何时从零</b>:就是个小玩具(贪吃蛇、计算器),让 AI 自由发挥反而更干净。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.keySyntaxOrApis(STARTER_TEMPLATES)</a></p>
+
+  <h2>4. 一个已知坑:SvelteKit 模板</h2>
+  <p><b>注意</b>:SvelteKit 模板的 <code>githubRepo</code> 写成了 <code>bolt-sveltekit-template</code>(<b>缺 owner 前缀</b>,疑似笔误),用该模板时可能拉取失败。如果你非要 SvelteKit,可能要手动改成完整仓库名或自己 clone 后导入。其他 13 个模板未报此问题。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.gotchas(SvelteKit githubRepo 笔误)</a></p>
+
+  <h2>5. 动手:换一个模型 + 选一个模板</h2>
+  <ol>
+    <li>打开 http://localhost:5173,确保已经填好至少一个 provider 的 key。</li>
+    <li>新建一个项目,在 Starter 选择里挑 <b>Vite React</b>(最常用、最稳)。</li>
+    <li>在模型选择里确认是 Claude Sonnet(或你手头最强的)。</li>
+    <li>输入:<code>Add a counter button with increment/decrement, styled with tailwind</code>。</li>
+    <li>观察右侧 Preview:AI 会在 Vite React 脚手架基础上改 App.tsx,而不是从空目录开始。</li>
+  </ol>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你刚刚把 bolt.diy 从「跑默认贪吃蛇」升级成「用我选的模型 + 我选的脚手架」生成项目——这是从「玩」到「用」的关键一步。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 你想用本地的 Ollama 模型,该在 <code>.env.local</code> 里填?</q>
+    <ol>
+      <li><code>OPENAI_API_KEY=...</code></li>
+      <li><code>OLLAMA_BASE_URL=http://127.0.0.1:11434</code></li>
+      <li><code>OLLAMA_API_KEY=...</code></li>
+      <li><code>LOCAL_MODEL=true</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。Ollama 走的是本地 HTTP 端口,配置项是 <code>OLLAMA_BASE_URL=http://127.0.0.1:11434</code>(LMStudio 类似,端口 1234)。A 是 OpenAI 闭源云;C/D 不是真实配置项。本地模型靠 base URL 而非 API key。</div>
+    </details>
+
+    <q>2. 默认模型与新手推荐分别是?</q>
+    <ol>
+      <li>默认 GPT-4,推荐 GPT-4</li>
+      <li>默认 claude-3-5-sonnet-latest,推荐用 Anthropic Claude Sonnet 系列(因 system prompt 针对它调优)</li>
+      <li>默认本地模型,推荐换 OpenAI</li>
+      <li>默认 Llama,推荐换任意模型</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>DEFAULT_MODEL = claude-3-5-sonnet-latest</code>;system prompt 针对它调优,新手用 Sonnet 效果最好、最不容易生成出跑不起来的项目。A/C/D 的默认值都不对。</div>
+    </details>
+
+    <q>3. 新建项目时选了 SvelteKit Starter 却拉取失败,最可能的原因是?</q>
+    <ol>
+      <li>WebContainer 不支持 Svelte</li>
+      <li>该模板的 githubRepo 写成了 'bolt-sveltekit-template',缺 owner 前缀(已知笔误)</li>
+      <li>SvelteKit 模板已被官方移除</li>
+      <li>需要先手动 npm install svelte</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。research 的 gotchas 明确指出 SvelteKit 模板的 <code>githubRepo</code> 缺 owner 前缀(疑似笔误),导致拉取失败。A 错——Svelte 完全能在 WebContainer 跑;C 错——它还在 14 个模板列表里;D 错——模板拉取是 git 层面的事,与本地装包无关。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:想知道怎么加一个 research 没列出的新 provider、或本地 Ollama 该跑哪个模型,都可以追问。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://stackblitz-labs.github.io/bolt.diy/">stackblitz-labs.github.io/bolt.diy(官方文档站,各 provider 接入细节更全)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">bolt.diy 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-webcontainer-and-iframe-preview.html">← 上一课:WebContainer 与 iframe 预览</a>
+    <a class="btn" href="0005-extract-reusable-templates.html">下一课:动手抽取可复用模板(落点) →</a>
+  </div>
+
+</article>
+</body>
+</html>

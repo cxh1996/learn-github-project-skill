@@ -1,0 +1,35 @@
+{
+  "repo": "antvis/infographic",
+  "displayName": "AntV Infographic",
+  "category": "core-infographic",
+  "oneLine": "蚂蚁下一代声明式信息图可视化引擎：用一套信息图语法快速渲染高质量信息图，专为 AI 生成/流式输出调优。",
+  "whatItDoes": "AntV Infographic 是 AntV 的下一代「声明式信息图可视化引擎」。通过精心设计的信息图语法，快速灵活渲染高质量信息图，让信息呈现更高效、数据叙事更简单。内置约 200 个信息图模板、数据项组件与布局，分钟级产出专业信息图；内置编辑器可二次编辑 AI 结果；默认 SVG 输出保证保真与可编辑性。",
+  "htmlOutputMechanism": "提供 @antv/infographic npm 包。new Infographic({container, ...}).render(信息图语法字符串) 即在容器渲染。语法是「声明式文本 DSL」（infographic list-row-simple-horizontal-arrow / data / lists …）。渲染默认输出 SVG。支持流式渲染：AI 边吐边 render(buffer) 渐进呈现，语法高容错。",
+  "install": "npm install @antv/infographic",
+  "minimalExample": "import { Infographic } from '@antv/infographic';\\nconst ig = new Infographic({\\n  container: '#container', width: '100%', height: '100%', editable: true,\\n});\\nig.render(`\\ninfographic list-row-simple-horizontal-arrow\\ndata\\n  lists\\n    - label Step 1\\n      desc Start\\n    - label Step 2\\n      desc In Progress\\n    - label Step 3\\n      desc Complete\\n`);",
+  "keySyntaxOrApis": [
+    "new Infographic({container,width,height,editable})：创建实例，editable 开启内置编辑器",
+    "instance.render(语法字符串)：按声明式语法渲染信息图",
+    "信息图语法 DSL：首行 = 模板名（如 list-row-simple-horizontal-arrow）；随后 data 段 + lists 列表（- label / desc 缩进表达层级）",
+    "流式渲染：循环 chunk 累加 buffer 后反复 render(buffer)，渐进呈现（语法高容错）",
+    "约 200 个内置模板 + 主题系统（手绘/渐变/图案/预设主题，可深度定制）",
+    "默认 SVG 输出（高保真、易编辑）",
+    "Skills 集成 AI agent：infographic-creator（出 HTML）/ infographic-syntax-creator / structure-creator / item-creator"
+  ],
+  "reusablePatterns": "1) 一个挂载容器 + render(DSL) 的极简页面：AI 输出 DSL 文本即得信息图。2) 流式渲染循环：AI 边生成边渲染，做「实时信息图生成」演示。3) 200 内置模板做选型：list/timeline/流程/对比等，配主题快速出图。",
+  "templateExtractionStrategy": "派生模板：templates/infographic-card/ — standalone HTML 引入 @antv/infographic（CDN/npm），含一个 #container 与一段示例 DSL（list-row 类型），注释说明「把你的数据按 label/desc 填进 lists」。再加一个流式渲染版本。这是「把要点/步骤/对比秒变精美信息图」的核心可复用模板。",
+  "officialLinks": ["https://github.com/antvis/infographic", "https://infographic.antv.vision", "https://infographic.antv.vision/learn", "https://infographic.antv.vision/gallery"],
+  "gotchas": [
+    "包名 @antv/infographic；npm 装的是渲染引擎，模板随包内置",
+    "信息图语法是容错的 DSL，适合 AI 流式输出，但要遵循「模板名 + data 段」结构",
+    "editable:true 启用内置编辑器，AI 生成后可继续可视化编辑",
+    "默认 SVG 渲染，便于二次编辑与高保真"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"5 分钟第一张信息图：Infographic 实例 + render","goal":"装 @antv/infographic，new Infographic + render(list-row DSL)，浏览器看到 SVG 信息图。"},
+    {"n":2,"title":"读懂声明式语法：模板名 + data/lists","goal":"掌握「首行模板名 + data 段 + lists 的 label/desc 层级」结构，能照着写不同类型。"},
+    {"n":3,"title":"流式渲染：AI 边吐边出图","goal":"用 chunk 累加 + 反复 render 的循环，实现实时渐进式信息图渲染。"},
+    {"n":4,"title":"模板与主题：选内置模板 + 换主题","goal":"从约 200 模板里选型，切手绘/渐变主题，并把结果固化成可复用 HTML 模板。"}
+  ],
+  "confidence": "high"
+}

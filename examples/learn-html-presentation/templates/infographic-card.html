@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--
+  可复用模板 · 信息图卡片 (Infographic Card)
+  灵感来源: AntV Infographic (list-row / step 类模板)
+  特性: 零依赖、纯 CSS、打印友好、步骤/要点/对比一目了然
+  ───────────────────────────────────────────────
+  如何使用:
+    1) 替换 HEADLINE / 每个 .item 的 label 与 desc
+    2) 增删 .item 数量随意; 颜色改 :root 的 --c1..--c4
+    3) 双击打开; Ctrl+P 导 PDF/长图; 或丢给 AI 填充
+─────────────────────────────────────────────── -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{信息图标题}}</title>
+<style>
+  :root{
+    --c1:#3b82f6; --c2:#8b5cf6; --c3:#ec4899; --c4:#f59e0b; --c5:#10b981;
+    --ink:#1a1a1a; --muted:#6b7280; --bg:#f4f6f8; --paper:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:2rem 1rem;line-height:1.6}
+  .card{max-width:880px;margin:0 auto;background:var(--paper);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:2.4rem 2.8rem;overflow:hidden}
+  .eyebrow{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--c1);font-weight:700}
+  h1{font-size:2rem;margin:.4rem 0 .3rem;line-height:1.25}
+  .lede{color:var(--muted);font-size:1.05rem;margin-bottom:2rem;max-width:60ch}
+  .steps{display:flex;flex-direction:column;gap:1.1rem;position:relative}
+  .item{display:flex;gap:1.2rem;align-items:flex-start;padding:1rem 1.2rem;border-radius:12px;background:#f8f9fa;position:relative;transition:transform .2s}
+  .item:hover{transform:translateX(4px)}
+  .num{flex:0 0 auto;width:2.6rem;height:2.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.1rem;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  .item:nth-child(5n+1) .num{background:var(--c1)}
+  .item:nth-child(5n+2) .num{background:var(--c2)}
+  .item:nth-child(5n+3) .num{background:var(--c3)}
+  .item:nth-child(5n+4) .num{background:var(--c4)}
+  .item:nth-child(5n+5) .num{background:var(--c5)}
+  .item .body h3{font-size:1.15rem;margin-bottom:.2rem}
+  .item .body p{color:#4b5563;font-size:.95rem}
+  .stat-row{display:flex;gap:1rem;margin:2rem 0;flex-wrap:wrap}
+  .stat{flex:1;min-width:120px;background:linear-gradient(135deg,#1e293b,#334155);color:#fff;border-radius:12px;padding:1.2rem;text-align:center}
+  .stat .big{font-size:2rem;font-weight:800;display:block}
+  .stat .lbl{font-size:.8rem;opacity:.8}
+  footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #e5e7eb;font-size:.8rem;color:var(--muted)}
+  footer a{color:var(--c1);text-decoration:none}
+  @media print{body{background:#fff;padding:0}.card{box-shadow:none;max-width:none}}
+</style>
+</head>
+<body>
+<div class="card">
+  <!-- ▼▼▼ 替换区 ▼▼▼ -->
+  <div class="eyebrow">{{类别 / 主题词}}</div>
+  <h1>{{大标题}}</h1>
+  <p class="lede">{{一句话导语:这张信息图想让读者记住什么。}}</p>
+
+  <!-- 可选:关键数字 -->
+  <div class="stat-row">
+    <div class="stat"><span class="big">{{数字1}}</span><span class="lbl">{{标签1}}</span></div>
+    <div class="stat"><span class="big">{{数字2}}</span><span class="lbl">{{标签2}}</span></div>
+    <div class="stat"><span class="big">{{数字3}}</span><span class="lbl">{{标签3}}</span></div>
+  </div>
+
+  <!-- 步骤/要点:增删 .item 即可 -->
+  <div class="steps">
+    <div class="item"><div class="num">1</div><div class="body"><h3>{{要点一标题}}</h3><p>{{一句话说明这个要点。}}</p></div></div>
+    <div class="item"><div class="num">2</div><div class="body"><h3>{{要点二标题}}</h3><p>{{一句话说明这个要点。}}</p></div></div>
+    <div class="item"><div class="num">3</div><div class="body"><h3>{{要点三标题}}</h3><p>{{一句话说明这个要点。}}</p></div></div>
+    <div class="item"><div class="num">4</div><div class="body"><h3>{{要点四标题}}</h3><p>{{一句话说明这个要点。}}</p></div></div>
+    <div class="item"><div class="num">5</div><div class="body"><h3>{{要点五标题}}</h3><p>{{一句话说明这个要点。}}</p></div></div>
+  </div>
+  <!-- ▲▲▲ 替换区结束 ▲▲▲ -->
+
+  <footer>{{来源/署名}} · 参考 <a href="https://infographic.antv.vision/gallery" target="_blank">AntV Infographic Gallery</a></footer>
+</div>
+</body>
+</html>

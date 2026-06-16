@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 读懂模板范式：动画 HTML + template.html-video.yaml</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">html-video(use 模式) · 第 3 课 / 共 4 课</div>
+  <h1>读懂模板范式：动画 HTML + template.html-video.yaml</h1>
+
+  <div class="mission">
+    关联 Mission：本课程不只是「会用」，更要「能抽模板」。这节课的目标——看懂 html-video 21 个模板背后的统一范式
+    （standalone 动画 HTML + yaml manifest），并用 <code>search-templates --intent</code> 找到合适模板。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清「一个 html-video 模板 = 一个动画 HTML + 一个 manifest」这个范式。</li>
+      <li>列出 manifest 的关键字段（category / best_for / inputs / resolution / SPDX license / attribution）。</li>
+      <li>用 <code>search-templates --intent &lt;意图&gt; --top N</code> 按意图匹配模板。</li>
+    </ul>
+  </div>
+
+  <h2>1. 范式：每个模板 = 动画 HTML + manifest</h2>
+  <p>html-video 的 21 个模板不是一坨黑箱，而是<b>一对文件</b>：</p>
+  <ul>
+    <li><b>一个 standalone 动画 HTML</b>：带 CSS/JS 动画的单文件，self-contained，能独立渲染出一帧动画。</li>
+    <li><b>一个 <code>template.html-video.yaml</code> manifest</b>：描述这个模板的元信息。</li>
+  </ul>
+  <p>这就是 research 点明的可复用范式——「直接照搬到自己的模板库」。下一课我们就抽它。</p>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · keySyntaxOrApis / reusablePatterns</a></p>
+
+  <h2>2. manifest 都有哪些字段</h2>
+  <pre><code>category        # 分类
+tags            # 标签
+best_for        # 最适用场景(给 search-templates 用来匹配)
+inputs          # JSON schema 输入槽 —— 占位符定义
+resolution      # 分辨率
+aspect          # 宽高比
+fps             # 帧率
+duration        # 时长
+SPDX license    # 许可证标识
+attribution     # 是否需要署名 / 署名要求</code></pre>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · keySyntaxOrApis</a></p>
+  <p>注意两个对商用很关键的字段：<code>SPDX license</code> 给出标准许可证标识，<code>attribution</code> 标明署名要求。research 把这套做法总结为 <b>license-clean by construction</b>——manifest 带 SPDX 与 attribution，商用零审计。</p>
+
+  <h2>3. 用 search-templates 按意图找模板</h2>
+  <p>21 个模板怎么挑？不用一个个翻，用意图检索：</p>
+  <pre><code>node packages/cli/dist/bin.js search-templates \
+  --intent 'github stars race' \
+  --top 3</code></pre>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · minimalExample / keySyntaxOrApis</a></p>
+  <p><code>--intent</code> 写你想要的视频主题，<code>--top N</code> 限定返回前几个。它靠的就是 manifest 里的 <code>best_for</code> / <code>tags</code> 做语义匹配。这就是为什么 manifest 不能省——它既是给人看的元信息，也是机器匹配的依据。</p>
+
+  <h2>4. content-graph：模板之上的多帧编排</h2>
+  <p>单个模板是「一帧动画」。要做成多场景视频，html-video 用 <b>content-graph</b> 这个多帧 IR：</p>
+  <ul>
+    <li><b>节点</b>：entity / data / text</li>
+    <li><b>边</b>：sequence（顺序）/ dependency（依赖）/ contrast（对比）</li>
+    <li>拓扑排序 → 帧序与时长</li>
+  </ul>
+  <p class="src">来源：<a href="https://github.com/nexu-io/html-video">README · keySyntaxOrApis</a></p>
+  <p>理解到这一层就够了：模板负责「一帧长什么样」，content-graph 负责「这些帧按什么顺序、多长时长拼成视频」。use 模式不用深挖拓扑排序的源码，知道这个分工即可。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>跑一次 <code>search-templates --intent '你的主题' --top 3</code>，拿到 3 个匹配模板；任选一个，对照它的 manifest 说出 category / best_for / inputs / SPDX license 分别填了什么。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 一个 html-video 模板在文件层面由什么组成？</q>
+    <ol>
+      <li>一个 Python 脚本 + 一份 JSON 配置</li>
+      <li>一个 standalone 动画 HTML + 一个 template.html-video.yaml manifest</li>
+      <li>一个 ffmpeg 滤镜链 + 一张缩略图</li>
+      <li>一个 React 组件 + 一个 CSS 文件</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。keySyntaxOrApis 明确：21 个模板由 <code>template.html-video.yaml</code> manifest 描述；reusablePatterns 进一步点明「每个模板 = 一个 standalone 动画 HTML + 一个 yaml manifest」。A/C/D 都不是 html-video 的模板形态。</div>
+    </details>
+
+    <q>2. 想用「内容」反查「该用哪个模板」，正确命令是？</q>
+    <ol>
+      <li><code>doctor --list</code></li>
+      <li><code>studio --filter &lt;意图&gt;</code></li>
+      <li><code>search-templates --intent &lt;意图&gt; --top N</code></li>
+      <li><code>pnpm list templates</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。README 给的命令就是 <code>search-templates --intent &lt;i&gt; --top N</code>，例 <code>--intent 'github stars race' --top 3</code>。A 是环境自检；B 不是文档命令；D 只列依赖包不列模板。</div>
+    </details>
+
+    <q>3. manifest 里哪两个字段让模板「商用零审计」？</q>
+    <ol>
+      <li>category 与 tags</li>
+      <li>resolution 与 fps</li>
+      <li>SPDX license 与 attribution</li>
+      <li>aspect 与 duration</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。reusablePatterns 总结：license-clean by construction，manifest 带 SPDX 与 attribution，商用零审计。A/B/D 都与许可和署名无关。SPDX 是标准许可证标识，attribution 标明署名要求，二者配合就能判断商用合规。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如追问：「manifest 的 <code>inputs</code> 是 JSON schema，它和动画 HTML 里的占位符是怎么对应的？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/html-video">github.com/nexu-io/html-video（README · 模板与 manifest 一节）</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">html-video 核心 CLI / 模板 / 引擎速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-prompt-article-repo-to-video.html">← 第 2 课：一句话 / 一链接出视频</a>
+    <a class="btn" href="0004-extract-reusable-animated-frame-template.html">下一课：抽取模板 →</a>
+  </div>
+
+</article>
+</body>
+</html>

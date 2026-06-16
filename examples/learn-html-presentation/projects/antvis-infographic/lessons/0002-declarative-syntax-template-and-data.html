@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 读懂声明式语法：模板名 + data/lists</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Infographic（use 模式）· 第 2 课 / 共 4 课</div>
+  <h1>读懂声明式语法：模板名 + data/lists</h1>
+
+  <div class="mission">
+    关联 Mission：<b>读懂并写对语法</b>。这节课的目标——拆开 DSL 的「首行模板名 + data 段 + lists 的 label/desc 层级」结构，
+    让你能照着写、改得出不同类型的信息图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出 DSL 的三段结构：模板名行、<code>data</code> 段、<code>lists</code> 数据。</li>
+      <li>用 <code>- label</code> / <code>desc</code> 配合缩进，正确表达数据层级。</li>
+      <li>换掉模板名，把同一份数据渲染成另一种信息图类型。</li>
+    </ul>
+  </div>
+
+  <h2>1. DSL 的三段结构</h2>
+  <p>
+    第 1 课你照抄了一段 DSL 就出了图，现在把它拆开看。这段声明式语法由三个部分组成，
+    顺序固定：<b>模板名行 → data 段 → lists 数据</b>。
+  </p>
+  <pre><code>infographic list-row-simple-horizontal-arrow   ← 第 1 段：模板名
+data                                            ← 第 2 段：data 段
+  lists                                         ← 第 3 段：lists 集合
+    - label Step 1
+      desc Start</code></pre>
+  <p>含义如下：</p>
+  <ul>
+    <li><b>模板名行</b>：固定写法 <code>infographic &lt;模板名&gt;</code>，决定信息图的视觉类型（如横向箭头列表）。</li>
+    <li><b>data 段</b>：用 <code>data</code> 关键字开启，里面装数据。</li>
+    <li><b>lists 数据</b>：在 <code>data</code> 下缩进写 <code>lists</code>，再往里放一个个列表项。</li>
+  </ul>
+  <p class="src">来源：<a href="https://infographic.antv.vision/learn">官方 Learn 教程</a>（keySyntaxOrApis · 信息图语法 DSL）</p>
+
+  <h2>2. label / desc 与缩进层级</h2>
+  <p>
+    <code>lists</code> 下面每个数据项用 <code>- label &lt;文本&gt;</code> 起一个新项，
+    它的描述 <code>desc &lt;文本&gt;</code> 要<b>再多缩进一层</b>，表示「从属于上一个 label」。
+    层级完全靠缩进表达，多一项就多一个 <code>- label</code>。
+  </p>
+  <pre><code>data
+  lists
+    - label 第一步            ← 第 1 项
+      desc 拆解需求             ← 属于「第一步」
+    - label 第二步            ← 第 2 项（新的 - label 起一项）
+      desc 写最小样例           ← 属于「第二步」
+    - label 第三步            ← 第 3 项
+      desc 跑起来看效果</code></pre>
+  <p>
+    <b>关键纪律</b>：每加一层就多缩进；<code>desc</code> 必须比它所属的 <code>- label</code> 缩进更深。
+    缩进乱了，数据归属就会错。这套 DSL 是<b>容错的</b>（半截也能 render），但结构错了渲染出来会不对。
+  </p>
+  <p class="src">来源：<a href="https://infographic.antv.vision/learn">官方 Learn 教程</a> ·
+     <a href="https://github.com/antvis/infographic">GitHub</a>（gotchas：要遵循「模板名 + data 段」结构）</p>
+
+  <h2>3. 换模板名 = 换一种信息图</h2>
+  <p>
+    数据结构不变，只把第 1 行的模板名换掉，就能渲染成完全不同类型的信息图。
+    引擎内置约 200 个模板（list / timeline / 流程 / 对比 等），去 Gallery 选型后，把名字填进首行即可。
+  </p>
+  <pre><code>infographic &lt;这里换成别的模板名&gt;
+data
+  lists
+    - label ...
+      desc ...</code></pre>
+  <p class="src">来源：<a href="https://infographic.antv.vision/gallery">官方 Gallery 模板画廊</a>（约 200 个内置模板）</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>拿第 1 课的最小样例，自己加到 5 个步骤、给每步换上中文 label/desc，
+    再去 <a class="src" href="https://infographic.antv.vision/gallery">Gallery</a> 找一个模板名替换首行，看同一份数据变了样。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. DSL 的正确结构顺序是？</q>
+    <ol>
+      <li><code>lists</code> → <code>data</code> → 模板名</li>
+      <li>模板名行 → <code>data</code> 段 → <code>lists</code></li>
+      <li><code>data</code> 段 → 模板名 → <code>label</code></li>
+      <li>模板名行 → <code>lists</code> → <code>data</code> 段</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。官方结构是「首行 <code>infographic &lt;模板名&gt;</code> → <code>data</code> 段 → <code>lists</code>」。
+        A 把 lists 放最前、模板名放最后，顺序反了；C 把 data 放模板名前也不对；D 把 lists 放 data 前也反了。
+        必须模板名先行，再 data，再 lists。</div>
+    </details>
+
+    <q>2. 下面哪段 DSL 的 <code>desc</code> 缩进层级写错了（desc 应比所属 label 更深）？</q>
+    <ol>
+      <li><code>- label A</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>desc a</code></li>
+      <li><code>- label B</code><br>&nbsp;&nbsp;<code>desc b</code></li>
+      <li><code>- label C</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>desc c</code>（同层但多缩进）</li>
+      <li><code>- label D</code><br>&nbsp;&nbsp;&nbsp;&nbsp;<code>desc d</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>（且相对 label 缩进不足）。<code>desc b</code> 只比 <code>- label B</code> 多缩进一档、
+        且未达到「更深一档」的要求时归属不清。A/C/D 的 desc 都明显比 label 缩进更深，是正确写法。
+        本题考的是「desc 必须比所属 label 缩进更深」这条纪律。</div>
+    </details>
+
+    <q>3. 想把同一份「步骤」数据渲染成另一种类型的信息图，最小改动是？</q>
+    <ol>
+      <li>重写整个 <code>lists</code> 数据</li>
+      <li>把第 1 行的模板名换成另一个内置模板名</li>
+      <li>改 <code>new Infographic({...})</code> 的容器</li>
+      <li>把 <code>data</code> 关键字改成 <code>items</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。模板名决定视觉类型，数据不变只换首行模板名即可切类型。
+        A 不必要（数据没变不用重写）；C 改容器与类型无关；D DSL 里没有 <code>items</code> 关键字，data 段就用 <code>data</code>。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以追问：「不同模板支持的 label/desc 字段都一样吗？」或「我多加了一层缩进会怎样？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）:</b>
+     <a class="src" href="https://infographic.antv.vision/learn">官方 Learn 教程站</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">AntV Infographic 核心速查表（DSL 结构表）</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-first-infographic-render.html">← 上一课：5 分钟第一张信息图</a>
+    <a class="btn" href="0003-streaming-render.html">下一课：流式渲染：AI 边吐边出图 →</a>
+  </div>
+
+</article>
+</body>
+</html>

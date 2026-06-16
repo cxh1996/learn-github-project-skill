@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速查表 · AntV Chart Visualization Skills</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 820px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2rem; border-bottom: 1px solid var(--rule); padding-bottom:.3rem; }
+  h3 { font-size: .98rem; margin-top: 1.2rem; }
+  p, li { font-size: .95rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .9rem 1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.5; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  table { width:100%; border-collapse: collapse; font-size: .85rem; margin: .6rem 0 1rem; }
+  th, td { border: 1px solid var(--rule); padding: .4rem .55rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  code.inl { white-space: nowrap; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:100%; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Chart Visualization Skills(use 模式) · 速查表</div>
+  <h1>核心语法 / API / CLI 速查表</h1>
+  <p class="src">事实取自本地调研 JSON。打印友好（Ctrl/Cmd + P 直接打印）。</p>
+
+  <h2>1. 安装（三种形态）</h2>
+  <pre><code># Agent 形态：Claude Code 插件市场（推荐）
+/plugin marketplace add antvis/chart-visualization-skills
+
+# 多 Agent 直接装技能
+npx skills add antvis/chart-visualization-skills
+
+# npm 库 + CLI（技能知识库检索用）
+npm install -g @antv/chart-visualization-skills   # 提供 antv CLI
+npm install @antv/chart-visualization-skills      # import { retrieve, info }</code></pre>
+
+  <h2>2. 核心图表技能：curl 调云端 API（产物 = 图片 URL，非 HTML）</h2>
+  <p><b>endpoint</b>：<code class="inl">POST https://antv-studio.alipay.com/api/gpt-vis</code></p>
+  <p><b>请求体必含</b>：<code class="inl">type</code> 与 <code class="inl">"source":"chart-visualization-skills"</code>（缺 source 会失败）。</p>
+  <pre><code>curl -X POST https://antv-studio.alipay.com/api/gpt-vis \
+  -H "Content-Type: application/json" \
+  -d '{"type":"line","source":"chart-visualization-skills","data":[{"time":"2025-01","value":100},{"time":"2025-02","value":180}],"title":"示例","width":600,"height":400}'
+# 返回: {"success":true,"resultObj":"https://...png"}  →  输出 ![示例](URL)</code></pre>
+
+  <h2>3. 26+ 图表 type 与 data schema 速查</h2>
+  <table>
+    <tr><th>type</th><th>data schema（单条）</th><th>可选特定参数</th></tr>
+    <tr><td><code>line</code> / <code>area</code></td><td><code>{time, value, group?}</code></td><td>—</td></tr>
+    <tr><td><code>pie</code></td><td><code>{category, value}</code></td><td><code>innerRadius</code>(0-1) 环形</td></tr>
+    <tr><td><code>scatter</code></td><td><code>{x, y, group?}</code></td><td>—</td></tr>
+    <tr><td><code>sankey</code></td><td><code>{source, target, value}</code></td><td>—</td></tr>
+    <tr><td><code>network-graph</code> / <code>flow-diagram</code></td><td><code>{nodes:[{name}], edges:[{source,target,name?}]}</code></td><td>—</td></tr>
+    <tr><td><code>liquid</code></td><td><code>percent</code>(0-1)</td><td><code>shape</code>(circle/rect/pin/triangle)</td></tr>
+    <tr><td colspan="3">其余 type：bar/column、radar、funnel、waterfall、dual-axes、histogram、boxplot、violin、word-cloud、treemap、venn、fishbone-diagram、mind-map、organization-chart、spreadsheet</td></tr>
+  </table>
+
+  <h2>4. 通用可选参数</h2>
+  <table>
+    <tr><th>字段</th><th>取值</th><th>说明</th></tr>
+    <tr><td><code>theme</code></td><td><code>default</code> / <code>academy</code> / <code>dark</code></td><td>主题</td></tr>
+    <tr><td><code>width</code> / <code>height</code></td><td>数字，默认 600 / 400</td><td>像素</td></tr>
+    <tr><td><code>title</code></td><td>字符串</td><td>图标题</td></tr>
+    <tr><td><code>style.texture</code></td><td><code>default</code> / <code>rough</code>（手绘）</td><td>纹理风格</td></tr>
+    <tr><td><code>axisXTitle</code> / <code>axisYTitle</code></td><td>字符串</td><td>仅带坐标轴图表</td></tr>
+  </table>
+  <pre><code>{"type":"bar","source":"chart-visualization-skills","data":[...],"theme":"dark","width":800,"height":500,"style":{"texture":"rough"},"axisXTitle":"季度","axisYTitle":"销售额"}</code></pre>
+
+  <h2>5. antv CLI 与 retrieve API（技能知识库 BM25 检索）</h2>
+  <pre><code># CLI
+antv retrieve "bar chart" --library g2 --topk 10 --content
+antv list    --library g2 --category core
+antv info    --library g2
+
+# Node API
+import { retrieve, info } from '@antv/chart-visualization-skills';
+retrieve('bar chart', 'g2', 5, true);   // (query, library='g2', topk=7, content=false)
+info('g2');</code></pre>
+  <ul>
+    <li>默认 <code>library='g2'</code>；<code>content=true</code> 才返回 markdown 正文（去掉 frontmatter）。</li>
+    <li>默认 retrieve 返回轻量对象（无 content 字段）；<code>retrieve(...,true)</code> 才带正文。</li>
+  </ul>
+
+  <h2>6. Infographic 单文件 HTML 骨架（产物 = HTML，可导出 SVG）</h2>
+  <pre><code>&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;/head&gt;
+&lt;body&gt;&lt;div id="container"&gt;&lt;/div&gt;
+&lt;script src="https://unpkg.com/@antv/infographic@latest/dist/infographic.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const ig = new AntVInfographic.Infographic({ container:'#container', width:'100%', height:'100%' });
+document.fonts?.ready.then(() =&gt; ig.render(`infographic list-row-horizontal-icon-arrow
+data
+  title 技术演进
+  lists
+    - time 1991
+      label Web 1.0
+      icon web`));
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</code></pre>
+  <ul>
+    <li>DSL 第一行必须是 <code class="inl">infographic &lt;模板名&gt;</code>，模板名取自内置 54 个（自创名不渲染）。严禁输出 JSON 或额外解释。</li>
+    <li><code>width/height</code> 写 <code class="inl">'100%'</code> 才响应式；render 前用 <code class="inl">document.fonts?.ready.then(...)</code> 等字体，否则图标/字形错位。</li>
+  </ul>
+
+  <h2>7. T8 叙事报告 HTML 骨架</h2>
+  <pre><code>&lt;script src="https://unpkg.com/@antv/t8/dist/t8.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;new Text('#container').theme('light').render(`...T8 字符串...`);&lt;/script&gt;</code></pre>
+  <p>实体标注：<code class="inl">[显示文本](entityType, key=value,...)</code>，类型如 <code>metric_value/metric_name/delta_value/trend_desc/dim_value/rank/anomaly</code>，元数据 <code>origin</code>(数值)/<code>assessment</code>(positive|negative|equal|neutral)/<code>unit</code>。例：<code class="inl">[¥1.5M](metric_value, origin=1500000)</code>。</p>
+
+  <h2>8. G2 v5 硬约束（antv-g2-chart 技能，生成可运行代码时易踩坑）</h2>
+  <ul>
+    <li>容器 <code class="inl">new Chart({container:'container'})</code> 必填；只用 Spec 模式 <code class="inl">chart.options({type,data,encode,transform,style})</code>，只调一次。</li>
+    <li><code>transform</code> 必须是数组；<code>labels</code> 是复数；多 mark 用 <code>type:'view'</code> + <code>children</code>。</li>
+    <li>禁止 V4 链式 <code>.interval().encode()</code> / <code>.position('x*y')</code>；禁止 <code>d3.*</code>；禁止白色填充；palette 名非法会报 <code>Unknown palette</code>。</li>
+  </ul>
+
+  <h2>9. 最容易踩的坑</h2>
+  <ul>
+    <li>核心技能产物是<b>图片 URL</b>，不是 HTML！要 HTML 用 infographic-creator / narrative-text-visualization。</li>
+    <li>API 请求体缺 <code>source</code> 字段会失败。</li>
+    <li>Infographic DSL 模板名必须是内置 54 个之一，自创名不渲染。</li>
+    <li>该仓库仅合并 AI 生成代码，提 issue 后指派给 @copilot，不接受人工 PR。</li>
+    <li>T8 数据须来自公开权威来源，禁用虚构数据；内容不少于 800 字，所有数值都要做实体标注。</li>
+  </ul>
+
+  <p class="src">来源：<a href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库</a> · <a href="https://www.npmjs.com/package/@antv/chart-visualization-skills">npm 包</a> · <a href="https://infographic.antv.vision/">Infographic 在线试玩</a></p>
+
+</article>
+</body>
+</html>

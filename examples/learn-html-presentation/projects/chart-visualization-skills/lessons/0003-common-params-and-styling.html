@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 通用参数与样式调控</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  table { width:100%; border-collapse: collapse; font-size: .88rem; margin: .6rem 0 1rem; }
+  th, td { border: 1px solid var(--rule); padding: .4rem .55rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Chart Visualization Skills(use 模式) · 第 3 课 / 共 6 课</div>
+  <h1>通用参数与样式调控</h1>
+
+  <div class="mission">
+    关联 Mission：把图调到「能直接放进报告」的样子。这节课的目标——掌握通用与特定参数，对同一份数据产出 3 种风格不同的图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>theme / width / height / title</code> 调整图的整体外观与尺寸。</li>
+      <li>用 <code>style.texture</code> 切换手绘风格、用 <code>axisXTitle/axisYTitle</code> 标坐标轴。</li>
+      <li>对同一份数据，改 3 组参数拿到 3 张风格不同的图。</li>
+    </ul>
+  </div>
+
+  <h2>1. 通用可选参数表</h2>
+  <table>
+    <tr><th>字段</th><th>取值</th><th>说明</th></tr>
+    <tr><td><code>theme</code></td><td><code>default</code> / <code>academy</code> / <code>dark</code></td><td>主题</td></tr>
+    <tr><td><code>width</code> / <code>height</code></td><td>数字，默认 600 / 400</td><td>像素</td></tr>
+    <tr><td><code>title</code></td><td>字符串</td><td>图标题</td></tr>
+    <tr><td><code>style.texture</code></td><td><code>default</code> / <code>rough</code>（手绘）</td><td>纹理风格</td></tr>
+    <tr><td><code>axisXTitle</code> / <code>axisYTitle</code></td><td>字符串</td><td>仅带坐标轴的图表</td></tr>
+  </table>
+  <p class="src">来源：<a href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库 · 通用参数说明</a></p>
+
+  <h2>2. 特定参数</h2>
+  <ul>
+    <li><code>pie</code>：<code>innerRadius</code>(0-1)，>0 即环形图。</li>
+    <li><code>line/area/bar/column</code>：<code>group</code> 分组、<code>stack</code> 堆叠（在 data 里带 <code>group</code> 字段配合）。</li>
+    <li><code>liquid</code>：<code>shape</code>(circle/rect/pin/triangle)。</li>
+  </ul>
+
+  <h2>3. 同一份数据，三种风格</h2>
+  <p>用第 1 课的折线数据，改三组参数：</p>
+  <pre><code># 风格 A：默认
+{"type":"line","source":"chart-visualization-skills","data":[...],"title":"默认"}
+
+# 风格 B：暗色 + 大尺寸 + 坐标轴标题
+{"type":"line","source":"chart-visualization-skills","data":[...],
+ "theme":"dark","width":800,"height":500,"title":"暗色大图","axisXTitle":"月份","axisYTitle":"数值"}
+
+# 风格 C：手绘风（rough 纹理）+ 学术主题
+{"type":"line","source":"chart-visualization-skills","data":[...],
+ "theme":"academy","title":"手绘风","style":{"texture":"rough"}}</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>你用同一份数据跑了三次 curl，得到了三张风格完全不同的折线图 URL——默认、暗色大图、手绘学术风。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想让一张柱状图变成手绘风，应该设置哪个参数？</q>
+    <ol>
+      <li><code>"theme":"rough"</code></li>
+      <li><code>"style":{"texture":"rough"}</code></li>
+      <li><code>"rough":true</code></li>
+      <li><code>"texture":"rough"</code>（写在顶层）</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。纹理风格在 <code class="inl">style.texture</code> 里，取值 <code>default</code> 或 <code>rough</code>。<code>theme</code> 只有 default/academy/dark 三种，没有 rough；顶层也没有 <code>rough</code> / <code>texture</code> 字段。</div>
+    </details>
+
+    <q>2. 把一张 <code>pie</code> 图改成「环形图」，下列哪种配法对？</q>
+    <ol>
+      <li><code>"type":"donut"</code></li>
+      <li><code>"shape":"ring"</code></li>
+      <li><code>"innerRadius":0.5</code></li>
+      <li><code>"ring":true</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。pie 用 <code>innerRadius</code>(0-1) 控制内径，>0 即环形。<code>type</code> 没有 donut；<code>shape</code> 是 liquid 的参数；没有 <code>ring</code> 字段。</div>
+    </details>
+
+    <q>3. <code>axisXTitle / axisYTitle</code> 用在什么图上？</q>
+    <ol>
+      <li>所有图都用</li>
+      <li>只有带坐标轴的图表（如 line/bar/scatter 等）</li>
+      <li>只有 pie / liquid 用</li>
+      <li>只有 treemap / sankey 用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>axisXTitle/axisYTitle</code> 是坐标轴标题，只对带坐标轴的图表有意义。pie / liquid / treemap / sankey 没有传统坐标轴。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以追问：「academy 主题和 default 主题在配色上具体差在哪？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）：</b>
+     <a class="src" href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库主页</a></p>
+  <p><b>🔖 配套速查表：</b>
+     <a class="src" href="../reference/cheatsheet.html">核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-chart-types-and-data-schema.html">← 第 2 课：图表类型与 data schema</a>
+    <a class="btn" href="0004-antv-cli-and-retrieve-api.html">下一课：antv CLI 与 retrieve API →</a>
+  </div>
+
+</article>
+</body>
+</html>

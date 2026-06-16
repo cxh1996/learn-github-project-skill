@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>html-video 速查表 · 核心 CLI / 模板 / 引擎</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: .98rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  table { width:100%; border-collapse: collapse; margin: .6rem 0; font-size: .92rem; }
+  th, td { border:1px solid var(--rule); padding:.5rem .6rem; text-align:left; vertical-align:top; }
+  th { background: var(--soft); font-weight:600; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .tag { display:inline-block; font-size:.75rem; background:#eef2ff; color:#3730a3;
+         padding:.05rem .4rem; border-radius:4px; margin-right:.2rem; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2rem 0; }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:none; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">html-video(use 模式) · 打印友好速查表</div>
+  <h1>html-video 速查表</h1>
+  <p class="src">一句话：本地 coding agent + 可插拔渲染引擎 + 21 个 license-clean 单文件 HTML 视频模板，本地渲染真实 MP4。
+     来源：<a href="https://github.com/nexu-io/html-video">github.com/nexu-io/html-video</a></p>
+
+  <h2>1. 前置依赖</h2>
+  <table>
+    <tr><th>依赖</th><th>最低版本 / 说明</th></tr>
+    <tr><td>Node</td><td>20+</td></tr>
+    <tr><td>pnpm</td><td>9+</td></tr>
+    <tr><td>ffmpeg</td><td>需带 <code>libx264</code>（编码 mp4）</td></tr>
+    <tr><td>Chromium</td><td>headless 录帧；无系统 Chromium 时 <code>npx playwright install chromium</code></td></tr>
+  </table>
+
+  <h2>2. 安装三步</h2>
+  <pre><code>git clone https://github.com/nexu-io/html-video
+pnpm install
+pnpm -r build
+node packages/cli/dist/bin.js studio   # http://127.0.0.1:3071</code></pre>
+
+  <h2>3. 核心 CLI（三件套）</h2>
+  <table>
+    <tr><th>命令</th><th>作用</th></tr>
+    <tr><td><code>node packages/cli/dist/bin.js studio</code></td><td>开本地工作室（http://127.0.0.1:3071），是主入口</td></tr>
+    <tr><td><code>node packages/cli/dist/bin.js doctor</code></td><td>检测已装 agent + 渲染引擎；装好必跑一次</td></tr>
+    <tr><td><code>node packages/cli/dist/bin.js search-templates --intent &lt;意图&gt; --top N</code></td><td>按意图找模板，例 <code>--intent 'github stars race' --top 3</code></td></tr>
+  </table>
+
+  <h2>4. studio 工作流（最小回路）</h2>
+  <pre><code>选模板(或描述视频/贴链接)
+  → 和 agent 对话
+  → 逐帧改文本
+  → 加配乐
+  → 导出 MP4</code></pre>
+
+  <h2>5. 渲染 pipeline（5 步）</h2>
+  <pre><code>prompt / 链接 / repo
+  → ① 抓取 → Markdown
+  → ② agent + 模板风格 → content-graph(多帧 IR) + 每帧 HTML 块
+  → ③ 节点 → standalone 动画 HTML 帧文件
+  → ④ Hyperframes 用 headless Chromium 逐帧录 → webm
+  → ⑤ ffmpeg(libx264) 编码拼接 → mp4(可混 MiniMax 配乐/解说)
+核心:每帧 = 一个 standalone 动画 HTML</code></pre>
+
+  <h2>6. 模板范式：动画 HTML + <code>template.html-video.yaml</code></h2>
+  <p>21 个模板，每个 = 一个 standalone 动画 HTML + 一个 yaml manifest。manifest 字段：</p>
+  <table>
+    <tr><th>字段</th><th>含义</th></tr>
+    <tr><td><code>category</code></td><td>分类</td></tr>
+    <tr><td><code>tags</code></td><td>标签</td></tr>
+    <tr><td><code>best_for</code></td><td>最适用场景</td></tr>
+    <tr><td><code>inputs</code></td><td>JSON schema 输入槽（占位符定义）</td></tr>
+    <tr><td><code>resolution</code> / <code>aspect</code> / <code>fps</code> / <code>duration</code></td><td>分辨率 / 宽高比 / 帧率 / 时长</td></tr>
+    <tr><td><code>SPDX license</code></td><td>许可证标识</td></tr>
+    <tr><td><code>attribution</code></td><td>是否需要署名 / 署名要求</td></tr>
+  </table>
+
+  <h2>7. content-graph（多帧故事板 IR）</h2>
+  <ul>
+    <li><b>节点</b>：entity / data / text</li>
+    <li><b>边</b>：sequence（顺序）/ dependency（依赖）/ contrast（对比）</li>
+    <li>拓扑排序 → 帧序与时长</li>
+    <li>单帧视频走快路径，跳过 content-graph</li>
+  </ul>
+
+  <h2>8. 渲染引擎适配器</h2>
+  <table>
+    <tr><th>引擎</th><th>状态</th><th>机制</th></tr>
+    <tr><td><b>Hyperframes</b></td><td><span class="tag">已实现</span></td><td>headless Chromium 录帧 + ffmpeg 编码</td></tr>
+    <tr><td>Remotion</td><td><span class="tag">路线图</span></td><td>—</td></tr>
+    <tr><td>Motion Canvas</td><td><span class="tag">路线图</span></td><td>—</td></tr>
+    <tr><td>Manim</td><td><span class="tag">路线图</span></td><td>—</td></tr>
+  </table>
+  <p class="src">契约：<code>render(input, ctx)</code>。来源：<a href="https://github.com/heygen-com/hyperframes">heygen-com/hyperframes</a></p>
+
+  <h2>9. Agent 自动探测</h2>
+  <p>自动扫 PATH 探测本地 CLI：<code>claude</code> / <code>cursor-agent</code> / <code>codex</code> / <code>gemini</code> / <code>grok</code> / <code>qwen</code> / <code>copilot</code> / <code>aider</code> …（共 14 种），studio 顶栏切换。无 CLI 时可 Anthropic API BYOK。</p>
+
+  <h2>10. 目录结构</h2>
+  <pre><code>packages/
+  ├─ core
+  ├─ content-graph
+  ├─ runtime
+  ├─ adapter-hyperframes   # 当前唯一能跑的渲染引擎
+  ├─ cli
+  └─ project-studio
+templates/                 # 21 个模板</code></pre>
+
+  <h2>11. 可复用范式（课程终点）</h2>
+  <ul>
+    <li><b>模板 = 动画 HTML + manifest</b>：直接搬到自己的模板库。</li>
+    <li><b>content-graph 故事板</b>：内容拆节点 + 关系，每节点一帧。</li>
+    <li><b>license-clean by construction</b>：manifest 带 SPDX 与 attribution，商用零审计。</li>
+  </ul>
+
+  <hr>
+  <p class="src">⚠️ 当前仅 Hyperframes 能渲染 MP4；渲染必需 Chromium + ffmpeg(libx264)；
+     agent 无自身网络，文章抓取由 studio 服务端完成。来源：<a href="https://github.com/nexu-io/html-video">README（唯一真相）</a></p>
+
+</article>
+</body>
+</html>

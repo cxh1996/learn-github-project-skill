@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 装好 LIDA + 跑通 summarize/goals/visualize</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">LIDA(use 模式) · 第 1 课 / 共 4 课</div>
+  <h1>装好 LIDA + 跑通 summarize / goals / visualize</h1>
+
+  <div class="mission">
+    关联 Mission:本课对应 Success #1「装好 LIDA、设 key、跑出第一张图」。
+    目标——让 LIDA 的核心 pipeline 端到端跑通,建立「数据进、图出」的信心。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>在本地装好 lida 并设好 OpenAI API key。</li>
+      <li>用 <code>summarize</code> 生成数据摘要、用 <code>goals</code> 生成可视化目标。</li>
+      <li>用 <code>visualize</code> 生成并执行可视化代码,产出第一张自动生成的图。</li>
+    </ul>
+  </div>
+
+  <h2>1. LIDA 是什么、为什么值得学</h2>
+  <p>LIDA 是微软的库,用 LLM 从数据自动生成可视化与「数据保真」信息图。它是
+     <b>grammar-agnostic</b> 的——可与任何可视化库搭配(matplotlib、seaborn、altair、d3 等),
+     也支持多家 LLM(OpenAI、Azure OpenAI、PaLM、Cohere、HuggingFace)。它的核心是
+     <b>把可视化当作代码</b>:生成、执行、编辑、解释、评估、修复。</p>
+  <p class="src">来源:<a href="https://github.com/microsoft/lida">microsoft/lida README</a></p>
+
+  <h2>2. 安装与环境</h2>
+  <p>LIDA 需要 Python 3.10+,建议用 Conda 环境。装好 lida 后,补装 llmx 和 openai,再设 OpenAI key。</p>
+<pre><code>pip install -U lida              # Python 3.10+, 建议 Conda
+pip install -U llmx openai
+export OPENAI_API_KEY=&lt;your-key&gt;</code></pre>
+  <p class="src">来源:<a href="https://github.com/microsoft/lida">README · install</a></p>
+  <p><b>注意</b>:小 OSS LLM 指令遵循弱,示例默认用 OpenAI(GPT-3.5+/GPT-4);信息图功能为实验性,本课不装。</p>
+  <p class="src">来源:<a href="https://github.com/microsoft/lida">README · gotchas</a></p>
+
+  <h2>3. 三段式 pipeline:summarize → goals → visualize</h2>
+  <p>这是 LIDA 的主干。先用一份 ≤10 列的 csv(列多了效果差,大表要先取子集)。</p>
+<pre><code>from lida import Manager, llm
+
+lida = Manager(text_gen=llm('openai'))
+summary = lida.summarize('data/cars.csv')                  # 1. 数据摘要
+goals   = lida.goals(summary, n=2)                         # 2. 自动生成 2 个可视化目标
+charts  = lida.visualize(summary=summary, goal=goals[0])   # 3. 生成并执行代码出图</code></pre>
+  <p class="src">来源:<a href="https://github.com/microsoft/lida">README · minimal example</a></p>
+
+  <h3>三步各自在做什么</h3>
+  <ul>
+    <li><code>summarize(data)</code>:把数据浓缩成紧凑摘要,供 LLM 理解字段语义(≤10 列效果好)。</li>
+    <li><code>goals(summary, n=N)</code>:让 LLM 提出 N 个「值得可视化的问题/目标」;可带 <code>persona</code>。</li>
+    <li><code>visualize(summary, goal, library='matplotlib')</code>:按目标生成绘图代码,<b>在沙箱执行</b>产出图;<code>library</code> 可换 seaborn/ggplot/altair。</li>
+  </ul>
+  <p class="src">来源:<a href="https://microsoft.github.io/lida/">官方文档站</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你拿到一份 csv,跑完上面 4 行,得到 LIDA 自动生成的一张图——
+    整条「数据进、图出」的 pipeline 跑通了。把它截图存下来,后面几课都在这条主干上加东西。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 装好 lida 后,要让默认示例跑通,除了 OPENAI_API_KEY 还需要补装哪两个包?</q>
+    <ol>
+      <li>numpy 和 pandas</li>
+      <li>llmx 和 openai</li>
+      <li>matplotlib 和 seaborn</li>
+      <li>llmx 和 transformers</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。README 明确要求 <code>pip install -U llmx openai</code>。
+        numpy/pandas 是图表库的间接依赖但不是这里要补的;matplotlib/seaborn 是 <code>visualize</code> 的可选 library,装 lida 时通常已具备;
+        transformers 不是默认 provider 需要的。</div>
+    </details>
+
+    <q>2. 下面哪一步会把「可视化目标」翻译成真正可执行的绘图代码并出图?</q>
+    <ol>
+      <li>lida.summarize('data.csv')</li>
+      <li>lida.goals(summary, n=2)</li>
+      <li>lida.visualize(summary=summary, goal=goals[0])</li>
+      <li>lida.explain(code, summary)</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>visualize</code> 生成代码<b>并在沙箱执行</b>产出图。
+        <code>summarize</code> 只做数据摘要;<code>goals</code> 只生成可视化目标,不出图;
+        <code>explain</code> 是对已有图/代码做解释,不生成新图。</div>
+    </details>
+
+    <q>3. 一份有 80 列的宽表,LIDA 处理它最合适的做法是?</q>
+    <ol>
+      <li>直接喂给 summarize,LLM 能处理任意列数</li>
+      <li>先对大表取子集/预处理,保留 ≤10 列效果较好</li>
+      <li>必须先转成 JSON 才能用</li>
+      <li>换一个更贵的 LLM 就能解决列数问题</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。LIDA 对列数多的数据集效果差,≤10 列为佳,大表需预处理取子集。
+        换更贵的 LLM 不能从根本上解决「列太多」导致的上下文与噪声问题。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。例如可以问:
+    「我想换 altair 出图,该改哪个参数?」「goals 出来的目标里我能挑一个让 visualize 用吗?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/microsoft/lida">microsoft/lida(README + minimal example)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">LIDA 核心速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-viz-as-code.html">下一课:可视化即代码 →</a>
+  </div>
+
+</article>
+</body>
+</html>

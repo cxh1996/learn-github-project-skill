@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!--
+  可复用模板 · 流程/架构/决策图 (Flowchart / Diagram)
+  灵感来源: Mermaid
+  特性: 单文件、Mermaid ESM CDN、文本即图、可改主题、打印友好
+  ───────────────────────────────────────────────
+  如何使用:
+    1) 把下方 const SRC 里的 Mermaid 文本换成你的(语法见注释)
+    2) 双击打开即渲染; Ctrl+P 导 PDF/PNG(或用 mermaid-cli 导出)
+    3) 或把内容丢给 AI:「用 Mermaid flowchart 画出这个审批流程」
+─────────────────────────────────────────────── -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{图表标题}}</title>
+<style>
+  :root{--accent:#3b82f6;--ink:#1a1a1a;--muted:#6b7280;--bg:#f4f6f8;--paper:#fff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:2rem 1rem}
+  .wrap{max-width:1100px;margin:0 auto;background:var(--paper);border-radius:12px;box-shadow:0 4px 30px rgba(0,0,0,.06);padding:2rem 2.4rem}
+  h1{font-size:1.5rem;margin-bottom:.2rem}
+  .sub{color:var(--muted);font-size:.95rem;margin-bottom:1.4rem}
+  .toolbar{display:flex;gap:.6rem;align-items:center;margin-bottom:1.2rem;flex-wrap:wrap}
+  .toolbar label{font-size:.85rem;color:var(--muted)}
+  select,button{font:inherit;padding:.4rem .7rem;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  #diagram{display:flex;justify-content:center;align-items:center;min-height:300px;overflow:auto}
+  #diagram svg{max-width:100%;height:auto}
+  .src{margin-top:1.6rem;font-size:.8rem;color:var(--muted);border-top:1px solid #e5e7eb;padding-top:.8rem}
+  .src a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+  details pre{background:#0d1117;color:#e6edf3;padding:1rem;border-radius:8px;overflow:auto;font-size:.8rem;margin-top:.6rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>{{图表标题}}</h1>
+  <p class="sub">{{一句话说明这张图讲什么}}</p>
+
+  <div class="toolbar">
+    <label>主题</label>
+    <select id="theme">
+      <option value="default">default</option>
+      <option value="neutral">neutral</option>
+      <option value="dark">dark</option>
+      <option value="forest">forest</option>
+    </select>
+    <button class="primary" id="render">重新渲染</button>
+    <button id="zoomIn">放大</button>
+    <button id="zoomOut">缩小</button>
+  </div>
+
+  <div id="diagram"></div>
+
+  <details>
+    <summary>查看 / 编辑 Mermaid 源码（改完点「重新渲染」）</summary>
+    <pre id="code"></pre>
+  </details>
+
+  <p class="src">语法：<a href="https://mermaid.js.org/intro/syntax-reference.html" target="_blank">Mermaid 官方文档</a> ·
+     类型：flowchart / sequenceDiagram / gantt / pie / stateDiagram-v2 / classDiagram / gitGraph ·
+     导出：<code>mmdc -i in.mmd -o out.svg</code></p>
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+  // ▼▼▼ 替换区:把这段 Mermaid 文本换成你的图 ▼▼▼
+  const SRC = `flowchart LR
+    A([用户提交申请]) --> B{自动校验}
+    B -->|通过| C[人工审核]
+    B -->|不通过| Z([驳回])
+    C --> D{是否超标}
+    D -->|是| E[上级复核]
+    D -->|否| F[直接通过]
+    E --> F
+    F --> G([归档完成])
+    Z --> G`;
+  // ▲▲▲ 替换区结束 ▲▲▲
+  // 常用节点形状: A[方] A(圆) A{菱形} A([胶囊]) A((圆圈))
+  // 连线: --> --- -.- ->> 文本: A-->|文本|B
+
+  let zoom = 1;
+  const diagram = document.getElementById('diagram');
+  const themeSel = document.getElementById('theme');
+
+  async function render(){
+    mermaid.initialize({ startOnLoad:false, theme: themeSel.value, securityLevel:'loose' });
+    const { svg } = await mermaid.render('g', SRC);
+    diagram.innerHTML = svg;
+    applyZoom();
+    document.getElementById('code').textContent = SRC;
+  }
+  function applyZoom(){ diagram.style.transform = `scale(${zoom})`; diagram.style.transformOrigin='top center'; }
+
+  document.getElementById('render').onclick = render;
+  document.getElementById('zoomIn').onclick = ()=>{zoom=Math.min(2,zoom+.1);applyZoom()};
+  document.getElementById('zoomOut').onclick = ()=>{zoom=Math.max(.4,zoom-.1);applyZoom()};
+  themeSel.onchange = render;
+
+  render();
+</script>
+</body>
+</html>

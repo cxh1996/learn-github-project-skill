@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 抽取模板:HTML + Tailwind 单页幻灯骨架</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presenton(use 模式) · 第 4 课 / 共 4 课</div>
+  <h1>抽取模板:HTML + Tailwind 单页幻灯骨架</h1>
+
+  <div class="mission">
+    关联 Mission:这是本课程的最终交付——把 Presenton「幻灯 = HTML + Tailwind 模板」的理念抽成一份<b>脱离应用也能用</b>的可复用 HTML 模板,完成「学会用 → 能复用」的闭环。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清 Presenton 的核心模板理念:一张幻灯 = 一段结构化 HTML,AI 填占位。</li>
+      <li>写出一份 standalone 的单页幻灯 HTML 模板(Tailwind CDN,含标题/副标题/要点/配图占位)。</li>
+      <li>把多张这样的页串成一套 deck,并交给任意 LLM 填充内容。</li>
+    </ul>
+  </div>
+
+  <h2>1. 把理念从应用里抽出来</h2>
+  <p>前三课你都在用 Presenton。现在退一步看它的底层理念:</p>
+  <ul>
+    <li><b>单页幻灯 = HTML + Tailwind CSS 模板</b>:一张幻灯就是一段结构化 HTML(标题/正文/要点/配图),由 AI 把内容填进占位。</li>
+    <li><b>大纲 → 逐页填充</b>:先生成结构,再逐页灌内容。</li>
+    <li><b>品牌主题固化为 Tailwind 主题变量</b>:换主题 = 换一组变量。</li>
+  </ul>
+  <p>这套理念不依赖 Presenton 本身——只要有一份「占位清晰的 HTML 骨架」,任意 LLM 都能填充。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 · 可复用模式说明</a></p>
+
+  <h2>2. 最小可复用模板:单页幻灯骨架</h2>
+  <p>下面这份 HTML 是一个 standalone 的单页幻灯模板。用 Tailwind CDN,无需构建;每个内容位都用 <code>{{占位}}</code> 标注,LLM 只需替换这些占位即可。多个这样的页串起来就是一套 deck。</p>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;!-- Tailwind CDN:免构建,单文件即可用 --&gt;
+  &lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;
+  &lt;title&gt;{{slide_title}}&lt;/title&gt;
+&lt;/head&gt;
+&lt;!-- 16:9 幻灯画布;主题色用 Tailwind 任意类替换即可 --&gt;
+&lt;body class="bg-slate-900 text-slate-100"&gt;
+  &lt;section class="w-screen h-screen flex"&gt;
+
+    &lt;!-- 左:文字区(标题 / 副标题 / 要点) --&gt;
+    &lt;div class="flex-1 flex flex-col justify-center px-16"&gt;
+      &lt;h1 class="text-5xl font-bold mb-4"&gt;{{slide_title}}&lt;/h1&gt;
+      &lt;p class="text-xl text-slate-300 mb-8"&gt;{{slide_subtitle}}&lt;/p&gt;
+      &lt;ul class="space-y-3 text-2xl"&gt;
+        &lt;li&gt;{{bullet_1}}&lt;/li&gt;
+        &lt;li&gt;{{bullet_2}}&lt;/li&gt;
+        &lt;li&gt;{{bullet_3}}&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+
+    &lt;!-- 右:配图占位 --&gt;
+    &lt;div class="w-2/5 h-full"&gt;
+      &lt;img src="{{image_url}}" alt="{{slide_title}}"
+           class="w-full h-full object-cover"&gt;
+    &lt;/div&gt;
+
+  &lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <p class="src">理念来源:<a href="https://github.com/presenton/presenton">Presenton「幻灯 = HTML + Tailwind 模板」</a></p>
+
+  <h3>怎么用(三步)</h3>
+  <ol>
+    <li><b>复制这份骨架</b>,按需改 Tailwind 类(主题色/版式)。</li>
+    <li><b>把占位连同一份大纲</b>丢给任意 LLM,要求它「逐页填占位、生成 N 个这样的 HTML 文件」。</li>
+    <li><b>把 N 个文件串成 deck</b>(可放进一个目录 / 用 iframe 轮播 / 转 PDF)。</li>
+  </ol>
+
+  <h2>3. 抽取的复用价值</h2>
+  <p>这份模板的好处在于它<b>不再依赖 Presenton</b>:不跑容器、不需要 API Key,只要一个能输出 HTML 的 LLM 就能产出演示。你把 Presenton 的核心能力固化成了一个 50 行的可复用资产。</p>
+
+  <div class="win">
+    <b>本课的小胜利:</b>你拥有了一份 standalone 的单页幻灯 HTML 模板,并成功让一个 LLM 用它生成了一份多页 deck——完全脱离 Presenton 容器。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 按本课抽取的理念,「一张幻灯」的最小单位是什么?</q>
+    <ol>
+      <li>一个 PPTX 页对象</li>
+      <li>一段结构化 HTML(标题/要点/配图占位),由 AI 填占位</li>
+      <li>一张 PNG 图片</li>
+      <li>一个 Markdown 文件</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。Presenton 的核心理念是「幻灯 = HTML + Tailwind 模板」,AI 填占位。A 是导出格式不是模板单位;C/D 不是它渲染幻灯的方式。</div>
+    </details>
+
+    <q>2. 这份抽取出的模板最大的复用价值是?</q>
+    <ol>
+      <li>它必须运行在 Presenton 容器里</li>
+      <li>它脱离 Presenton 也能用,任意能输出 HTML 的 LLM 都能填充</li>
+      <li>它能直接替代 OpenAI API</li>
+      <li>它自动生成 PPTX 无需任何模型</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。模板是 standalone 的 HTML,不依赖 Presenton 容器或特定模型。A 错:它刻意脱离容器;C 错:它不替代任何 API;D 错:仍需 LLM 填充内容。</div>
+    </details>
+
+    <q>3. 把这套模板「换主题」,最贴合理念的做法是?</q>
+    <ol>
+      <li>重写整份 HTML 的结构</li>
+      <li>改 Tailwind 主题类/主题变量(如颜色),结构不变</li>
+      <li>换一个不同的 LLM provider</li>
+      <li>重新部署容器</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。Presenton 理念里「品牌主题固化为 Tailwind 主题变量复用」,换主题 = 换一组类/变量,版式结构不动。A 过度;C/D 与换主题无关。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「我想给这套模板加一个数据图表区(占位 + 一个图表库),应该怎么扩?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/presenton/presenton">GitHub 仓库 README</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Presenton 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-api-and-mcp-generation.html">← 上一课:API / MCP 程序化生成</a>
+    <span>这是最后一课 🎉</span>
+  </div>
+
+</article>
+</body>
+</html>

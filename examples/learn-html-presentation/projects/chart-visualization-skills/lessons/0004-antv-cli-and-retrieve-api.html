@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · antv CLI 与 retrieve API：技能知识库检索</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Chart Visualization Skills(use 模式) · 第 4 课 / 共 6 课</div>
+  <h1>antv CLI 与 retrieve API：技能知识库检索</h1>
+
+  <div class="mission">
+    关联 Mission：把技能知识库当工具用，而不是背。这节课的目标——装上 npm 包，跑通 <code>antv retrieve/list/info</code> 三条命令；在 Node 里 <code>import { retrieve, info }</code> 做 BM25 检索；理解 <code>content=true</code> 才返回正文、默认 <code>library=g2</code>。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>antv</code> CLI 检索某个图表类型的知识与示例。</li>
+      <li>在 Node 里用 <code>retrieve()</code> 做同样检索并拿到正文。</li>
+      <li>知道 <code>content</code> 参数、默认 library、检索底层（BM25）这些关键事实。</li>
+    </ul>
+  </div>
+
+  <h2>1. 安装 npm 包</h2>
+  <pre><code># 全局装，得到 antv CLI
+npm install -g @antv/chart-visualization-skills
+
+# 或项目内装，用 Node API
+npm install @antv/chart-visualization-skills   # import { retrieve, info }</code></pre>
+  <p class="src">来源：<a href="https://www.npmjs.com/package/@antv/chart-visualization-skills">npm 包主页</a></p>
+
+  <h2>2. antv CLI 三条命令</h2>
+  <pre><code># 检索：library 默认 g2；--content 才返回正文（去掉 frontmatter）
+antv retrieve "bar chart" --library g2 --topk 10 --content
+
+# 列出某 library 下某 category 的技能
+antv list --library g2 --category core
+
+# 查某 library 的元信息
+antv info --library g2</code></pre>
+  <p class="src">来源：<a href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库 · CLI 说明</a></p>
+
+  <h2>3. Node API：retrieve / info</h2>
+  <pre><code>import { retrieve, info } from '@antv/chart-visualization-skills';
+
+// retrieve(query, library='g2', topk=7, content=false)
+retrieve('bar chart', 'g2', 5, true);   // 第 4 个参数 true 才带 markdown 正文
+info('g2');</code></pre>
+  <p class="src">来源：<a href="https://www.npmjs.com/package/@antv/chart-visualization-skills">npm 包 · retrieve/info 签名</a></p>
+
+  <h2>4. 三个关键事实（易踩坑）</h2>
+  <ul>
+    <li><b>默认 library='g2'</b>：不传就是这个库。</li>
+    <li><b>底层是 BM25 检索</b>：检索对象是 <code>skills/*/references</code> 下的 markdown 文件。</li>
+    <li><b>content=true 才返回正文</b>：默认返回轻量对象（无 content 字段）；<code>retrieve(...,true)</code> 才带 markdown 正文（去掉 frontmatter）。</li>
+  </ul>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>你在终端跑了 <code class="inl">antv retrieve "bar chart" --content</code>，看到了一条带正文的 bar chart 技能文档片段——这就是知识库检索的入口。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. <code>retrieve('bar chart')</code> 不传后三个参数时，library 与 content 的默认值是？</q>
+    <ol>
+      <li>library='antv'，content=false</li>
+      <li>library='g2'，content=false</li>
+      <li>library='g2'，content=true</li>
+      <li>library='s2'，content=false</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。签名是 <code>retrieve(query, library='g2', topk=7, content=false)</code>，所以默认 g2、content=false（只返回轻量对象，不带正文）。要拿正文必须显式传 <code>true</code>。</div>
+    </details>
+
+    <q>2. 默认 <code>retrieve(...)</code>（content=false）的返回里，缺什么？</q>
+    <ol>
+      <li>缺 query 字段</li>
+      <li>缺 content（markdown 正文）字段</li>
+      <li>缺 library 字段</li>
+      <li>什么都不缺，和 content=true 完全一样</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。默认返回轻量对象（无 content 字段）；<code>retrieve(...,true)</code> 才带 markdown 正文（去掉 frontmatter）。</div>
+    </details>
+
+    <q>3. retrieve 检索的对象是什么？</q>
+    <ol>
+      <li>整个 GitHub 仓库的源码</li>
+      <li>npm 注册表里的包元数据</li>
+      <li><code>skills/*/references</code> 下的 markdown 文件（BM25 检索）</li>
+      <li>用户本地浏览器的历史图表</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。retrieve 实际是对 <code class="inl">skills/*/references</code> 下的 markdown 做 BM25 检索，<code>content=true</code> 时返回的是去掉 frontmatter 的 markdown 正文。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以追问：「<code>antv list --category core</code> 还能传哪些 category？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）：</b>
+     <a class="src" href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库主页</a></p>
+  <p><b>🔖 配套速查表：</b>
+     <a class="src" href="../reference/cheatsheet.html">核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-common-params-and-styling.html">← 第 3 课：通用参数与样式</a>
+    <a class="btn" href="0005-infographic-single-file-html.html">下一课：产出 HTML：Infographic 单文件骨架 →</a>
+  </div>
+
+</article>
+</body>
+</html>

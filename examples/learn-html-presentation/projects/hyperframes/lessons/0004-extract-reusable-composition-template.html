@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 抽取模板:把 animated-frame 升级成可渲染 composition</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Hyperframes(use 模式) · 第 4 课 / 共 4 课</div>
+  <h1>抽取模板:把 animated-frame 升级成可渲染 composition</h1>
+
+  <div class="mission">
+    关联 Mission:这是整套课的落点——抽取一个可复用的 HTML 模板。这节课的目标——把 <code>templates/animated-frame.html</code> 按 Hyperframes 模式升级成一个<b>可逐帧 seek 的 composition 骨架</b>,配 <code>npx hyperframes render</code> 说明,固化成一块「单文件 HTML 动画 → 可确定性渲染成 MP4」的可复用拼图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出 html-video 的单帧动画 HTML 与 Hyperframes composition 的同构关系。</li>
+      <li>把一个现成的单帧动画 HTML 改造成带 <code>data-*</code> 时序 + GSAP paused timeline 的 composition。</li>
+      <li>产出一份带渲染说明的可复用 HTML 模板文件。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么这是关键拼图</h2>
+  <p>在 html-video 课程里,你写过 <code>templates/animated-frame.html</code>——一个「单帧动画 HTML + manifest」。它能预览,但<b>不能确定性渲染成视频</b>。Hyperframes 正好补上这一环:它把同样的 HTML 升级成一个 composition,接上 headless Chrome + FFmpeg,就能出 MP4。</p>
+  <p>同构关系(<b>记住这一句</b>):</p>
+  <div class="win">
+    composition = 一个带 <code>data-*</code> 时序属性的 HTML 文件 = 视频模板的最小单位;<br>
+    它与 html-video 的「单帧动画 HTML + manifest」是同构的。
+  </div>
+  <p class="src">来源:调研 JSON <code>reusablePatterns</code> · <code>templateExtractionStrategy</code></p>
+
+  <h2>2. 改造四步法</h2>
+  <ol>
+    <li><b>根元素加 composition 属性</b>:<code>data-composition-id / data-start / data-width / data-height</code>。</li>
+    <li><b>给每个动画元素加 clip 属性</b>:<code>class="clip"</code> + <code>data-start / data-duration / data-track-index</code>。</li>
+    <li><b>把动画改成 seekable</b>:用 <code>gsap.timeline({ paused: true })</code>,注册到 <code>window.__timelines[&lt;composition-id&gt;]</code>。<b>删掉</b>所有 <code>setTimeout</code> / <code>performance.now</code> 驱动。</li>
+    <li><b>加渲染说明注释</b>:在文件头注明 <code>npx hyperframes preview</code> 与 <code>npx hyperframes render</code>。</li>
+  </ol>
+  <p class="src">来源:调研 JSON <code>templateExtractionStrategy</code>(强化 <code>templates/animated-frame.html</code>)</p>
+
+  <h2>3. 可复用模板(animated-frame → composition)</h2>
+  <p>下面是改造后的骨架。把它存成 <code>templates/animated-frame.html</code>,替换原文件即可:</p>
+  <pre><code>&lt;!--
+  可复用模板:单文件 HTML 动画 → 可确定性渲染成 MP4
+  基于 Hyperframes 模式(heygen-com/hyperframes,Apache-2.0)
+  用法:
+    npx hyperframes preview   # 浏览器实时预览
+    npx hyperframes render    # 出确定性 MP4
+  依赖:Node.js 22+ / FFmpeg
+--&gt;
+&lt;div id="stage"
+     data-composition-id="animated-frame"
+     data-start="0"
+     data-width="1920" data-height="1080"&gt;
+
+  &lt;!-- 背景(轨道 0,全程)--&gt;
+  &lt;div class="clip" data-start="0" data-duration="5"
+       data-track-index="0"&gt;&lt;/div&gt;
+
+  &lt;!-- 主标题(轨道 1,从第 0.5 秒起)--&gt;
+  &lt;h1 id="title" class="clip"
+      data-start="0.5" data-duration="4.5"
+      data-track-index="1"&gt;Hello, Hyperframes&lt;/h1&gt;
+
+  &lt;script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"&gt;&lt;/script&gt;
+  &lt;script&gt;
+    // 关键:paused + 注册到 window.__timelines[composition-id]
+    const tl = gsap.timeline({ paused: true });
+    tl.from("#title", { opacity: 0, y: 40, duration: 0.8 }, 0.5);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["animated-frame"] = tl;   // key === data-composition-id
+  &lt;/script&gt;
+&lt;/div&gt;</code></pre>
+  <p class="src">来源:调研 JSON <code>minimalExample</code> · <code>reusablePatterns</code></p>
+
+  <h2>4. 验收清单(模板能用 = 全部打勾)</h2>
+  <ul>
+    <li>根元素有完整四个 composition 属性。</li>
+    <li>每个动画元素都有 <code>class="clip"</code> 和三件套时序属性。</li>
+    <li>GSAP timeline 是 <code>paused:true</code>,且注册的 key 与 <code>data-composition-id</code> 完全一致。</li>
+    <li>文件里<b>没有</b> <code>setTimeout</code> / <code>performance.now</code> 驱动动画的代码。</li>
+    <li><code>npx hyperframes preview</code> 能在浏览器正确播放;<code>npx hyperframes render</code> 能出 MP4。</li>
+    <li>文件头有渲染说明注释。</li>
+  </ul>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(也是整套课的交付物):</b>把上面的模板存成 <code>templates/animated-frame.html</code>,<code>render</code> 出一个 MP4。从此你手里多了一块<b>可复用拼图</b>——任何「单文件 HTML 动画」,套这个骨架就能确定性渲染成视频。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 把 <code>templates/animated-frame.html</code> 升级成 Hyperframes composition,下面哪一步<b>不是</b>必须的?</q>
+    <ol>
+      <li>根元素加 <code>data-composition-id / data-start / data-width / data-height</code></li>
+      <li>动画元素加 <code>class="clip"</code> 与 <code>data-start / data-duration / data-track-index</code></li>
+      <li>用 <code>gsap.timeline({ paused: true })</code> 并注册到 <code>window.__timelines</code></li>
+      <li>把整个项目用 webpack 打包成单个 bundle.js</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">D</span>。Hyperframes 的核心理念之一就是<b>无构建步骤</b>,<code>index.html</code> 直接播,不需要 webpack 打包。A/B/C 都是改造的硬性步骤。</div>
+    </details>
+
+    <q>2. GSAP timeline 注册时,<code>window.__timelines</code> 的 key 应该用什么?</q>
+    <ol>
+      <li>随便取一个有语义的英文名</li>
+      <li>用 clip 元素的 id</li>
+      <li>用根元素的 <code>data-composition-id</code>,必须与之完全一致</li>
+      <li>用时间戳,保证唯一</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。key 必须与根元素的 <code>data-composition-id</code> 一致,渲染器才能按 id 找到对应 timeline。不一致的话渲染时找不到动画,逐帧状态会错。</div>
+    </details>
+
+    <q>3. 这套模板最核心的「可复用价值」是哪一句?</q>
+    <ol>
+      <li>它支持任意分辨率,改 <code>data-width/height</code> 即可</li>
+      <li>它把「单文件 HTML 动画」升级成「可逐帧 seek、可确定性渲染成 MP4 的 composition」</li>
+      <li>它自带 catalog 块,开箱即用</li>
+      <li>它不需要 Node.js,纯浏览器就能渲染</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。模板的核心价值在于补上了 html-video 缺失的「确定性渲染」这一环:把单文件 HTML 动画变成可逐帧 seek、可 <code>render</code> 出 MP4 的 composition。A 是附带好处;C 是 catalog 的事,不是模板本身;D 错,render 仍需 Node 22+ 与 FFmpeg。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「我原来的 <code>animated-frame.html</code> 用的是 CSS <code>@keyframes</code>,怎么改成 seekable?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/heygen-com/hyperframes">GitHub 仓库 heygen-com/hyperframes</a>(看真实 composition + catalog 块源码,作为模板进阶参考)</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Hyperframes 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-seekable-animation-gsap-timelines.html">← 第 3 课:可寻址动画 GSAP</a>
+    <span>这是最后一课 🎉 去用你的模板吧</span>
+  </div>
+
+</article>
+</body>
+</html>

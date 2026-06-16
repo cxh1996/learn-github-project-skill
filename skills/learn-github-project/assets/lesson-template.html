@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<!--
+  learn-github-project · 单课骨架模板
+  用法:复制本文件到 lessons/000N-<dash-case>.html,按 HTML 注释提示填内容。
+  自带排版(Tufte 风格、打印友好),尽量保持各课视觉一致。
+  所有文字用简体中文;命令/代码/路径保持原样。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 N 课 · <课标题></title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <!-- 填写:面包屑,如 "Slidev(use 模式)· 第 2 课 / 共约 6 课" -->
+  <div class="crumb"><项目>(use/internals) · 第 N 课</div>
+
+  <!-- 填写:课标题 -->
+  <h1><课标题></h1>
+
+  <!-- 填写:关联回 MISSION,点明这课如何服务于学习目标 -->
+  <div class="mission">
+    关联 Mission:<…>。这节课的目标——<一句话本课要达成的具体成果>。
+  </div>
+
+  <!-- 填写:学完能做到什么(2-3 条可观察能力) -->
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li><能力 1></li>
+      <li><能力 2></li>
+      <li><能力 3></li>
+    </ul>
+  </div>
+
+  <!-- 填写:正文小节。每节:讲清一个点,关键事实带来源链接(.src a)。
+       use 模式偏动手任务;internals 模式偏走读 + 架构图。 -->
+  <h2>1. <小节标题></h2>
+  <p><正文。引用真实资料时用:></p>
+  <p class="src">来源:<a href="<真实链接>"><资料名></a></p>
+
+  <!-- 可复制代码块(use 模式常用) -->
+  <pre><code><代码或命令></code></pre>
+
+  <!-- 一次小胜利:让学习者拿到具体成果 -->
+  <div class="win">
+    <b>🎉 本课的小胜利:</b><具体成果描述>
+  </div>
+
+  <hr>
+
+  <!-- 课末测验:3 题左右;选项等长;一个无歧义正确答案;用 <details> 给讲解。
+       use 模式考操作,internals 模式考推理。 -->
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. <题干></q>
+    <ol>
+      <li><选项 A></li>
+      <li><选项 B(正确)></li>
+      <li><选项 C></li>
+      <li><选项 D></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<为什么 B 对、其它为什么错></div>
+    </details>
+
+    <!-- 按需增加第 2、3 题 -->
+  </div>
+
+  <!-- 鼓励多轮提问 -->
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。<可选:给一个追问示例>
+  </div>
+
+  <hr>
+  <!-- 填写:推荐一个首要权威资料 + 配套速查表链接 -->
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="<链接>"><资料名></a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/<文件>.html"><速查表名></a></p>
+
+  <div class="nav">
+    <span>← <上一课或"这是第 1 课"></span>
+    <a class="btn" href="#">下一课:<标题> →</a>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 抽取模板:把 skill 范式迁移到自己的模板库</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">HTML Anything(use 模式) · 第 4 课 / 共 4 课(终课)</div>
+
+  <h1>抽取模板:把 skill 范式迁移到自己的模板库</h1>
+
+  <div class="mission">
+    关联 Mission:学会用的终点,是把别人的范式变成自己的资产。这节课的目标——把 HTML Anything 的「SKILL.md 填充指令 + 硬约束 + example.html」范式,固化成你自己 templates/ 里一个可复用 HTML 模板。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用一句话说清 HTML Anything 的「skill 范式」由哪三部分组成。</li>
+      <li>给自己 templates/ 的某个模板配一段「填充指令 + 硬约束」注释。</li>
+      <li>选择一种导出技术(juice / 截图 PNG)扩展该模板的可分享性。</li>
+    </ul>
+  </div>
+
+  <h2>1. skill 范式 = 模板本体 + 填充指令 + 硬约束</h2>
+  <p>回顾前 3 课,一个 HTML Anything skill 可复用的本质是三件套:</p>
+  <ul>
+    <li><b>example.html</b> — 模板本体(单文件 HTML,排版骨架)。</li>
+    <li><b>SKILL.md 的填充指令</b> — 告诉 agent「往哪个槽填什么、用什么语气」。</li>
+    <li><b>SKILL.md 的硬约束</b> — CJK 字体栈 / 8px 网格 / 圆角软阴影 / 对比度≥4.5 / 真实数据。</li>
+  </ul>
+  <p>这三者解耦:模板管「长什么样」,指令管「填什么」,约束管「不许偷懒」。把它整体搬走,你就有了一个「AI 填充时守规矩」的可复用模板。</p>
+  <p class="src">来源:<a href="https://github.com/nexu-io/html-anything">README(reusablePatterns / templateExtractionStrategy)</a></p>
+
+  <h2>2. 三个可迁移的具体动作</h2>
+  <ol>
+    <li><b>强化硬约束</b> — 借鉴其 8px 基线网格 + CJK 字体栈,给你 templates/ 现有模板加「打印友好 + 中文优先」的 CSS/注释。</li>
+    <li><b>配填充指令</b> — 学其 SKILL.md 结构,给每个模板配一段「填充指令 + 硬约束」注释(HTML 注释或同目录 README),让 AI 填充时守规矩。</li>
+    <li><b>扩展可分享性</b> — 借鉴其导出思路(juice 内联 CSS / modern-screenshot→PNG),让你的模板产物也能一键贴微信、贴 X。</li>
+  </ol>
+  <p class="src">来源:<a href="https://github.com/nexu-io/html-anything">README(templateExtractionStrategy)</a></p>
+
+  <h2>3. 落地:固化一个可复用 HTML 模板</h2>
+  <p>挑你 templates/ 里的一个模板(或新开一个),做这三步,得到一个自洽的可复用单元:</p>
+  <pre><code>templates/&lt;my-template&gt;/
+  ├── index.html        # 模板本体:套用 8px 网格 + CJK 字体栈
+  ├── README.md         # 填充指令:槽位说明 + 真实数据要求
+  └── &lt;!-- 硬约束 --&gt;     # 内联进 index.html 顶部注释:
+                         #   CJK 字体栈 / 8px 网格 / 圆角软阴影
+                         #   对比度≥4.5 / 必须真实数据
+                         # 导出提示:juice→微信 / screenshot→PNG→X</code></pre>
+  <p>这样无论是你手填,还是丢给某个 agent(包括同源的 Hyperframes→html-video 那条链),它都能守住质量底线、产物可直接发。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(也是整套课程的总胜利):</b>你产出了自己 templates/ 里的第一个「三件套」可复用 HTML 模板——模板本体 + 填充指令 + 硬约束注释。HTML Anything 的范式,现在是你模板库的资产了。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 一个 skill 范式由哪三部分组成?</q>
+    <ol>
+      <li>README + LICENSE + package.json</li>
+      <li>example.html(模板本体)+ 填充指令 + 硬约束</li>
+      <li>CSS + JS + 图片资源</li>
+      <li>schema + validator + runner</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。前 3 课拆出来的三件套正是:example.html(本体)、SKILL.md 的填充指令、SKILL.md 的硬约束。A/C/D 都不是本课程总结的范式。</div>
+    </details>
+
+    <q>2. 想让模板产物能一键贴微信,应借鉴 HTML Anything 的哪个技术?</q>
+    <ol>
+      <li>mjx 渲染公式图</li>
+      <li>modern-screenshot 截成 2× PNG</li>
+      <li>juice 把 CSS 内联进 style 属性</li>
+      <li>把内容塞进 iframe sandbox</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。微信编辑器丢弃 <code>&lt;style&gt;</code> 块,必须用 juice 把 CSS 内联到元素 style 属性才能正确显示。A 用于知乎,B 用于 X/微博/小红书,D 是预览沙箱不是导出。</div>
+    </details>
+
+    <q>3. 把硬约束写进模板注释的根本目的是?</q>
+    <ol>
+      <li>让模板文件看起来更专业</li>
+      <li>让 AI agent 在填充时守住质量底线、防 slop</li>
+      <li>减少模板的文件体积</li>
+      <li>满足 Apache-2.0 许可证要求</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。硬约束写进 SKILL.md/模板注释,是为了框住 agent 的填充行为、防止 CJK 字体丢、间距乱、对比度低、假数据等 slop。A/C/D 都不是其目的。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如追问:「我这个模板该配哪几个槽位?」或「怎么把 8px 网格写进我现有 CSS?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/html-anything">nexu-io/html-anything(GitHub)</a> — 重点读其 SKILL.md 与 example.html,对照你自己的三件套。</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">HTML Anything 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-constraints-and-export.html">← 第 3 课:硬约束 + 导出</a>
+    <span>已是最后一课 🎓</span>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,75 @@
+{
+  "repo": "proyecto26/slides-ai-plugin",
+  "displayName": "Slides AI Plugin",
+  "category": "core-presentation",
+  "oneLine": "Claude Code 插件/skill：从一句提示词生成单文件、零运行时依赖、带 GSAP/CSS 动画的视口适配 HTML 幻灯片（可同时输出可编辑 PPTX）。",
+  "whatItDoes": "它是一组 Claude Code skills（slide-design 编排器 + html-slides + pptx-slides 生成器），不是库也不是 CLI 工具。用户用自然语言描述主题/时长/风格，Claude 在本地把内容规划、样式选择、幻灯片生成串成一条流水线，最终在工作目录写出一个 .html 文件（CSS/JS 全部 inline，单文件零运行时依赖）和/或一个可编辑的 .pptx。HTML 产物强制 100vh/100dvh 视口锁定、clamp() 响应式字号、prefers-reduced-motion 支持。",
+  "htmlOutputMechanism": "HTML 产物完全是 Claude（LLM）按 skill 文档（SKILL.md + references/html-template.md + assets/viewport-base.css + style-presets.md）逐字写出的单一 .html 文件——没有构建步骤、没有模板引擎、没有打包器。机制是「LLM 即渲染器」：1) viewport-base.css 提供强制视口规则（每页 .slide { height:100vh; height:100dvh; overflow:hidden }，所有字号用 clamp()，图片 max-height: min(50vh,400px)）；2) :root CSS 自定义属性承载整套主题（--bg-primary/--accent/--font-heading/--title-size/--ease-out-expo 等），12 个 preset 各自映射到一组变量；3) 动画 CSS-first：.reveal/.reveal-scale/.reveal-left/.reveal-blur 类 + IntersectionObserver 加 .visible；进阶时从 CDN 引入 GSAP+ScrollTrigger+SplitText（https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/）；4) 代码高亮用 Prism.js CDN，图表用 Mermaid CDN；5) contenteditable=\"true\" 实现浏览器内即时编辑；6) @media print 走 page-break-after 导出 PDF。产物形态：单文件 HTML（也支持 .pptx 经 PptxGenJS+Bun+skia-canvas 生成，但本目标聚焦 HTML）。验证靠 hooks/hooks.json 的 PostToolUse/Stop prompt-hook 自动校验 100vh/dvh、clamp()、reduced-motion、speaker notes。",
+  "install": "推荐：npx skills add proyecto26/slides-ai-plugin（装到 .claude/skills/）。也可在 Claude Code 内 /plugin marketplace add proyecto26/slides-ai-plugin 再 /plugin install slides-ai-plugin；或 git clone 后 cp -r slides-ai-plugin/skills/* .claude/skills/；或 git submodule。PPTX 依赖（pptxgenjs/skia-canvas/prismjs/fontkit/linebreak）首跑时自动安装；PPTX→HTML 转换需要 python3 + python-pptx；运行时用 npx -y bun 跑 TS。",
+  "minimalExample": "在 Claude Code 里安装 skill 后，直接对 Claude 说：\"Create a 5-min lightning talk about caching, darkMonospace style, HTML only.\" Claude 会写出 deck.html。若想手写一个最小可跑的单文件 HTML（直接照搬 viewport-base.css 的骨架），核心结构是：\n\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Caching in 5 min</title>\n<link href=\"https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=IBM+Plex+Mono&display=swap\" rel=\"stylesheet\">\n<style>\n:root{\n  --bg-primary:#0d1117; --bg-secondary:#161b22;\n  --text-primary:#e6edf3; --text-secondary:#8b949e;\n  --accent:#58a6ff; --accent-secondary:#3fb950;\n  --font-heading:'JetBrains Mono',monospace;\n  --font-body:'IBM Plex Mono',monospace;\n  --ease-out-expo:cubic-bezier(0.16,1,0.3,1);\n  --title-size:clamp(2rem,6vw,5rem);\n  --body-size:clamp(0.9rem,2vw,1.25rem);\n}\n*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}\nbody{background:var(--bg-primary);color:var(--text-primary);\n  font-family:var(--font-body);line-height:1.5;overflow-x:hidden}\n.slide{width:100vw;height:100vh;height:100dvh;overflow:hidden;\n  display:flex;flex-direction:column;justify-content:center;align-items:center;\n  padding:clamp(1.5rem,4vw,4rem)}\n.slide-content{max-width:min(90vw,1200px);max-height:100%}\n.slide-title{font-family:var(--font-heading);font-size:var(--title-size);\n  font-weight:700;line-height:1.1;margin-bottom:clamp(.5rem,2vw,1.5rem)}\n.slide-body{font-size:var(--body-size);line-height:1.6}\n.reveal{opacity:0;transform:translateY(20px);\n  transition:opacity .6s var(--ease-out-expo),transform .6s var(--ease-out-expo))}\n.reveal:nth-child(2){transition-delay:.1s}\n.reveal:nth-child(3){transition-delay:.2s}\n.reveal.visible{opacity:1;transform:none}\n@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}\n@media print{.slide{page-break-after:always;height:100vh}.nav{display:none}}\n</style>\n</head>\n<body>\n<section class=\"slide\" data-theme=\"dark\">\n  <div class=\"slide-content\">\n    <h1 class=\"slide-title reveal\" contenteditable=\"true\">Caching in 5 Minutes</h1>\n    <p class=\"slide-body reveal\" contenteditable=\"true\">Why, where, and how fast</p>\n  </div>\n</section>\n<section class=\"slide\" data-theme=\"dark\">\n  <div class=\"slide-content\">\n    <h2 class=\"slide-title reveal\">Three Levels</h2>\n    <ul class=\"slide-body\">\n      <li class=\"reveal\">Browser / CDN</li>\n      <li class=\"reveal\">Application (Redis)</li>\n      <li class=\"reveal\">Database buffer</li>\n    </ul>\n  </div>\n</section>\n<script>\nconst io=new IntersectionObserver(es=>es.forEach(e=>{\n  if(e.isIntersecting){e.target.classList.add('visible')}\n}),{threshold:.2});\ndocument.querySelectorAll('.reveal').forEach(el=>io.observe(el));\n</script>\n</body>\n</html>\n\n双击即可在浏览器查看，每页锁一屏、动画随滚动触发、尊重 reduced-motion。",
+  "keySyntaxOrApis": [
+    "强制视口规则（每页）：`.slide{width:100vw;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(1.5rem,4vw,4rem)}` —— 单页内容超出时必须拆页，绝不滚动、绝不缩字号。",
+    "响应式字号 clamp()：标题 `font-size:var(--title-size,clamp(2rem,6vw,5rem))`；正文 `clamp(0.9rem,2vw,1.25rem)`；图片 `max-height:min(50vh,400px)`。这是 hook 强制校验项，禁止写死 px。",
+    "主题全走 :root 自定义属性：`--bg-primary / --bg-secondary / --text-primary / --text-secondary / --accent / --accent-secondary / --font-heading / --font-body / --title-size / --body-size / --ease-out-expo(cubic-bezier(0.16,1,0.3,1))`。换 preset = 只换这十几个变量。",
+    "CSS-first 动画：`.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s var(--ease-out-expo),transform .6s var(--ease-out-expo)}` + `.reveal.visible{opacity:1;transform:none}`；交错用 `:nth-child(n){transition-delay:.1s*(n-1)}`；变体 `.reveal-scale / .reveal-left / .reveal-blur`。IntersectionObserver 加 .visible。",
+    "GSAP 增强（进阶）：CDN `https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js`（+ScrollTrigger/SplitText）。时间线编排用 position 参数：`tl.to('.heading',{opacity:1,duration:.6}).to('.subtitle',{opacity:1,duration:.4},'<0.2')`。Remotion 弹性映射：damping 200→elastic.out(1,0.1)，20→(1,0.35)，8→(1,0.5)。",
+    "slide 类型词汇表（15 种，决定模板与密度）：title / section-divider / content / image-focus / comparison / quote / code / feature-grid / timeline / metrics / meme-gif / diagram / demo-divider / audience-question / closing。feature-grid ≤6 卡，timeline ≤5 节点，code ≤15 行，metrics 3-4 个大数字。",
+    "mixed-background deck：每个 `<section class=\"slide\" data-theme=\"coral\">` 加 data-theme，用 `[data-theme=\"coral\"]{--bg-primary:#E8845C;--text-primary:#fff}` 覆盖变量，字体与布局保持一致以区分章节情绪。",
+    "inline 编辑：`<h1 contenteditable=\"true\">`，配 `[contenteditable]:hover{outline:2px dashed var(--accent)} [contenteditable]:focus{outline:2px solid var(--accent)}`。",
+    "PDF/打印导出：`@media print{.slide{page-break-after:always;height:100vh} .nav{display:none} .reveal{opacity:1;transform:none}}`。",
+    "CLI/转换：PPTX→JSON 抽取 `python ${CLAUDE_PLUGIN_ROOT}/skills/html-slides/scripts/extract-pptx.py deck.pptx`；项目级覆盖写 `.claude/slides-ai-plugin.local.md`（YAML frontmatter: default_format/default_preset/default_language/aspect_ratio）。"
+  ],
+  "reusablePatterns": "可抽取的「单文件可复用 HTML 幻灯片骨架」= 一份模板 + 一组占位符。骨架结构：`<!DOCTYPE html>` + `<head>`(viewport meta + Google Fonts/Fontshare link + 内联 `<style>`) + `<body>` 内 N 个 `<section class=\\\"slide\\\" data-theme=\\\"...\\\">` + 底部 `<nav class=\\\"nav\\\">` 导航点 + 一个 `<script>`(IntersectionObserver/键盘/触摸)。可参数化层有四层：(1) 主题层——把 12 个 preset 的 :root 变量做成可替换的「调色板块」，加一个 data-theme 属性切换；(2) 布局层——把 .slide-content 抽成「内容槽」，复用 7 种版式：title hero / content+bullets / two-column split / image-focus / feature-grid(auto-fit minmax) / timeline / quote；(3) 动画层——统一 .reveal 家族 + nth-child 交错 + 可选 GSAP 时间线开关；(4) 背景氛围层——noise / gradient-mesh / geometric-grid / grain 四个 recipe 作为可选 ::before/::after 注入。占位符命名建议：{{PRESET_VARS}}、{{SLIDES_LOOP}}、{{NAV_HTML}}、{{GSAP_CDN_TOGGLE}}。最大复用价值在于「换 preset 不改结构、加 slide 不改样式」，正好对应 skill 文档里「换变量即换皮」的设计哲学。",
+  "templateExtractionStrategy": "从该项目派生一个 reusable-slide-template.html 骨架，做法：1) 直接把 assets/viewport-base.css 的全部规则作为模板的「不可变基线」（视口锁定、clamp 字号、reveal 动画、断点、reduced-motion、print）；2) 在 :root 里预留一组占位变量并用注释标明 12 个 preset 的取值（让换肤=粘贴 preset 块）；3) body 内放一个 `{{#slides}}<section class=\\\"slide\\\" data-theme=\\\"{{theme}}\\\">...</section>{{/slides}}` 循环槽，每页内部支持 7 种 layout 的占位（title/content/split/grid/timeline/quote/code）；4) 底部 nav-dots + progress-bar + IntersectionObserver + 键盘左右/空格/PageUp-Down + 触摸滑动脚本作为「固定运行时」；5) 提供一个 `--enable-gsap` 开关注释块（默认关，纯 CSS-first）。关键占位符：{{TITLE}}、{{SUBTITLE}}、{{SPEAKER}}、{{PRESET_VARS}}、{{SLIDES_JSON}}、{{GSAP_TOGGLE}}。这样课程末尾「抽取模板」=产出一份填空即可用的 deck.html，并附 12 个 preset 的变量速查表。",
+  "officialLinks": [
+    "https://github.com/proyecto26/slides-ai-plugin",
+    "https://proyecto26.com/slides-ai-plugin/",
+    "https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/SKILL.md",
+    "https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/references/html-template.md",
+    "https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/assets/viewport-base.css",
+    "https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/slide-design/references/style-presets.md"
+  ],
+  "gotchas": [
+    "zread MCP 报「repo not found」——该工具对该仓库不可用；只能靠 raw.githubusercontent.com + web reader 抓 markdown/css。confidence 因此受限（已尽量用多份一手文件交叉印证）。",
+    "这不是库/CLI，是 Claude Code skill/plugin。HTML 完全由 LLM 按 SKILL.md「手写」生成，没有 template engine、没有 build step——理解产物机制时这点最关键。",
+    "「零依赖」指运行时：生成的 .html 不依赖本地 node_modules。但开发/生成端依赖 pptxgenjs/skia-canvas/prismjs（PPTX 路径）和 python3+python-pptx（转换路径），PPTX 用 npx -y bun 跑 TS。HTML 路径则用 CDN（GSAP/Prism/Mermaid）。",
+    "100vh 在 iOS Safari 含地址栏会溢出——必须配对写 100dvh，这是 hook 硬校验项之一。",
+    "强制 overflow:hidden + 内容超容自动拆页；正文最小 18pt，feature-grid ≤6 卡，绝不能用缩字号来塞内容。",
+    "只有 5 次提交、10 star、2 fork（调研时点），非常新；SKILL.md 里各 skill 标注 version（slide-design 0.5.0 / html-slides 0.2.1），API 仍可能变动。",
+    "README 里混入了一些其他项目的内容痕迹（标题区出现过 'sherlock-ai-plugin' 的 mascot 图链接），说明仓库仍在快速迭代，引用具体文件时以 raw main 分支为准。",
+    "hooks/hooks.json 用 type:\"prompt\" 的 hook——即校验本身也由 LLM 执行，不是确定性脚本，偶尔可能误判或漏判。"
+  ],
+  "lessonsProposal": [
+    {
+      "n": 1,
+      "title": "装好 skill，跑出第一份 deck.html",
+      "goal": "用 npx skills add 或 git clone 装 skill；在 Claude Code 里用一句话（如 5 分钟 caching 闪电演讲 + darkMonospace + HTML only）让 Claude 生成 deck.html，在浏览器双击打开，确认每页锁一屏、滚动可翻页、reduced-motion 生效。建立「LLM 即渲染器」的直觉。"
+    },
+    {
+      "n": 2,
+      "title": "读懂 viewport-base.css：单文件不滚动的基石",
+      "goal": "精读 assets/viewport-base.css，亲手复制其规则写一个最小 2 页 deck：.slide 的 100vh/100dvh/overflow:hidden、clamp() 字号、图片 max-height:min(50vh,400px)、三个 height 断点。理解为什么 iOS Safari 必须配 100dvh。"
+    },
+    {
+      "n": 3,
+      "title": "主题即变量：12 个 preset 的换皮术",
+      "goal": "对照 style-presets.md，在同一个 3 页 deck 上分别套 darkMonospace、boldSignal、warmMinimal，只改 :root 变量不动结构；再用 data-theme 做 mixed-background（首页 dark、内容页 cream、分隔页 accent），体会「换变量=换皮」。"
+    },
+    {
+      "n": 4,
+      "title": "CSS-first 动画与可选 GSAP 时间线",
+      "goal": "先纯 CSS：.reveal + nth-child 交错 + IntersectionObserver。再开 GSAP 开关（CDN 3.12.5）做时间线编排与 SplitText 逐字 reveal，用 position 参数 '<0.2' 做无缝衔接；验证 prefers-reduced-motion 下动画全关。"
+    },
+    {
+      "n": 5,
+      "title": "slide 类型 × 密度上限：用模板组装一份 15 分钟演讲",
+      "goal": "按 slide 类型词汇表（title/content/comparison/feature-grid/timeline/code/quote/metrics）与密度上限（grid≤6、timeline≤5、code≤15 行），手动组装一份 12-18 页的 outline 并落地成 deck.html；超容内容用自动拆页，绝不缩字号。"
+    },
+    {
+      "n": 6,
+      "title": "抽取一个可复用 HTML 幻灯片模板",
+      "goal": "把前 5 课沉淀成 reusable-slide-template.html：viewport-base 作不可变基线 + :root 占位变量 + 7 种 layout 内容槽 + nav/IO/键盘/触摸固定运行时 + GSAP 开关注释块；附 12 个 preset 变量速查表。填占位符即可产出新 deck，达成课程目标。"
+    }
+  ],
+  "confidence": "high"
+}

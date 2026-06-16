@@ -1,0 +1,74 @@
+{
+  "repo": "antvis/chart-visualization-skills",
+  "displayName": "AntV Chart Visualization Skills",
+  "category": "core-data-chart",
+  "oneLine": "AntV 出品的 AI Agent 技能包：把数据丢进来，自动选 26+ 图表类型并生成图（核心 skill 走 API 返回图片 URL，T8/Infographic skill 产出单文件 HTML）。",
+  "whatItDoes": "它不是一个传统图表库，而是一组面向 Claude Code / 通用 Agent 的「可视化技能」（SKILL.md + references 知识库）。核心 chart-visualization 技能：分析数据→按规则选 26+ 种图表类型→构造 JSON→用 curl 调 AntV 云端 API（gpt-vis）拿到渲染好的图表图片 URL，直接以 Markdown 图片输出。另有 antv-g2-chart（生成 G2 v5 可运行代码）、antv-s2-expert（透视表）、infographic-creator（生成单文件 HTML 信息图）、narrative-text-visualization（T8 叙事文本，生成 HTML/React/Vue）、icon-retrieval（图标检索）。同时发布为 npm 库 @antv/chart-visualization-skills，提供 antv CLI 与 retrieve/info API 做技能知识库 BM25 检索。",
+  "htmlOutputMechanism": "分两种产物路径，务必区分：(1) 核心图表技能 = 不产出 HTML，而是 POST JSON 到 https://antv-studio.alipay.com/api/gpt-vis，返回 {success, resultObj:\"图片URL\"}，最终输出 ![图表](URL) 这一行 Markdown。请求体必含 type 与 source:\"chart-visualization-skills\"。(2) infographic-creator / narrative-text-visualization 技能 = 用 Write 工具生成【单文件 HTML】：infographic 走 https://unpkg.com/@antv/infographic@latest/dist/infographic.min.js + new AntVInfographic.Infographic({container:'#container',width:'100%',height:'100%'}).render(`DSL语法`)；T8 走 https://unpkg.com/@antv/t8/dist/t8.min.js + new Text(container).theme('light').render(T8字符串)。两个 HTML 都是「一个 #container div + 一个 CDN script + 一段渲染调用」的极简骨架，浏览器直接打开即可看图/导出 SVG。",
+  "install": "# 作为 Claude Code 插件市场安装（推荐，Agent 形态）\n/plugin marketplace add antvis/chart-visualization-skills\n\n# 或给多个 Agent 直接装技能\nnpx skills add antvis/chart-visualization-skills\n\n# 作为 npm 库 + CLI（用于技能知识库检索）\nnpm install -g @antv/chart-visualization-skills   # 提供 antv CLI\n# 或项目内：\nnpm install @antv/chart-visualization-skills      # import { retrieve, info }",
+  "minimalExample": "# 最小可用：核心图表技能（生成图片 URL，非 HTML）\ncurl -X POST https://antv-studio.alipay.com/api/gpt-vis \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"type\":\"line\",\"source\":\"chart-visualization-skills\",\"data\":[{\"time\":\"2025-01\",\"value\":100},{\"time\":\"2025-02\",\"value\":180},{\"time\":\"2025-03\",\"value\":240}],\"title\":\"示例折线图\",\"width\":600,\"height\":400}'\n# 返回: {\"success\":true,\"resultObj\":\"https://...png\"}  → 输出 ![示例折线图](URL)\n\n# 最小可用：Infographic 单文件 HTML（浏览器直开可导出 SVG）→ 存为 demo-infographic.html\ncat > demo-infographic.html <<'EOF'\n<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Infographic</title></head>\n<body><div id=\"container\"></div>\n<script src=\"https://unpkg.com/@antv/infographic@latest/dist/infographic.min.js\"></script>\n<script>\nconst ig = new AntVInfographic.Infographic({ container:'#container', width:'100%', height:'100%' });\ndocument.fonts?.ready.then(()=>ig.render(`infographic list-row-horizontal-icon-arrow\ndata\n  title 技术演进\n  lists\n    - time 1991\n      label Web 1.0\n      icon web\n    - time 2023\n      label 大模型\n      icon brain`));\n</script></body></html>\nEOF",
+  "keySyntaxOrApis": [
+    "图表类型 type（26+，API 字段）: line/area/bar/column/scatter/pie/radar/funnel/waterfall/dual-axes/histogram/boxplot/violin/liquid/word-cloud/sankey/treemap/venn/network-graph/flow-diagram/fishbone-diagram/mind-map/organization-chart/spreadsheet。例: {\"type\":\"pie\",\"source\":\"chart-visualization-skills\",\"data\":[{\"category\":\"A\",\"value\":10}]}",
+    "通用可选参数: theme(default/academy/dark)、width(600)、height(400)、title、style.texture(default/rough手绘)、axisXTitle/axisYTitle（带坐标轴图表）。例: {...\"theme\":\"dark\",\"width\":800,\"height\":500}",
+    "data 格式按 type 不同: line/area → [{time,value,group?}]；pie → [{category,value}] 可选 innerRadius(0-1)；scatter → [{x,y,group?}]；sankey → [{source,target,value}]；network-graph/flow-diagram → {nodes:[{name}],edges:[{source,target,name?}]}；liquid → percent(0-1)+shape(circle/rect/pin/triangle)",
+    "CLI（技能检索）: antv retrieve \"bar chart\" --library g2 --topk 10 --content  ;  antv list --library g2 --category core  ;  antv info --library g2",
+    "API（Node 库）: import { retrieve, info } from '@antv/chart-visualization-skills'; retrieve('bar chart','g2',5,true); info('g2')  // retrieve 参数: query, library='g2', topk=7, content=false",
+    "Infographic DSL: 第一行 infographic <模板名>，data/theme 两段缩进块，主数据字段按模板选(lists/sequences/compares/items/values/nodes+relations/root)。例: infographic list-grid-badge-card / data / title X / lists / - label Y / icon star fill",
+    "T8 叙事实体标注: [显示文本](entityType, key=value,...)，类型如 metric_name/metric_value/ratio_value/delta_value/trend_desc/dim_value/time_desc/rank/anomaly/seasonality；元数据 origin(数值)/assessment(positive|negative|equal|neutral)/unit/detail。例: [¥1.5M](metric_value, origin=1500000)",
+    "G2 v5 Spec 约束（antv-g2-chart 技能）: 必须容器 new Chart({container:'container'}); 仅用 chart.options({type,data,encode,transform,style}) 一次调用; transform 必须是数组; labels 是复数; 多 mark 用 type:'view'+children; 禁止 V4 链式 .interval().encode()/.position('x*y')"
+  ],
+  "reusablePatterns": "可抽取三类可复用 HTML 模板：(A)「Infographic 单文件骨架」=<div id=container>+CDN infographic.min.js+new AntVInfographic.Infographic({container,width,height}).render(`DSL`)，可参数化：模板名(templateName)、title/desc、主数据数组、theme.palette 色1-3 色、stylize(rough/pattern/linear-gradient)、font-family；唯一变量是 DSL 字符串本身。(B)「T8 叙事报告骨架」=<div id=container>+CDN t8.min.js+new Text(container).theme('light'|'dark').render(`T8字符串`)，可参数化：主题、整段 T8 文本（内含实体标注）。(C)「核心图表即时嵌入」其实没有 HTML 模板，只有一行 Markdown 图片 + 一份请求体 JSON 模板 {type,source:'chart-visualization-skills',data:[...],title,theme,width,height,style}，可参数化为「按 type 切换 data schema」的生成器。建议主推 (A) 作为可复用 HTML 模板来源——它是真正纯前端、离线可跑、可导出 SVG 的成品。",
+  "templateExtractionStrategy": "从 infographic-creator 技能派生一个通用「AntV 信息图单文件 HTML 模板」。骨架长这样：<!DOCTYPE html><meta charset=utf-8><title>{{TITLE}} - Infographic</title><body><div id=container></div><script src=https://unpkg.com/@antv/infographic@latest/dist/infographic.min.js></script><script>const ig=new AntVInfographic.Infographic({container:'#container',width:'100%',height:'100%'});document.fonts?.ready.then(()=>ig.render(`{{DSL}}`));</script>。关键占位符：{{TITLE}}（标题，也用于文件名）、{{DSL}}（整段 infographic DSL，第一行是 infographic {{TEMPLATE_NAME}}，随后 data/theme 块）。可参数化部分：模板名（54 个内置模板：list-*/sequence-*/hierarchy-*/compare-*/chart-*/relation-*）、data 块里的 title/desc/主数据数组、theme 块里的 palette/字体/stylize 样式。建议把「type→主数据字段名→单条数据 schema」做成一张查表（list→lists，sequence→sequences，chart→values，relation→nodes+relations），让模板能根据所选模板自动填正确字段。从 narrative-text-visualization 可再派生一个「T8 报告 HTML 模板」，把渲染目标换成 t8.min.js + new Text().render(`{{T8}}`)。",
+  "officialLinks": [
+    "https://github.com/antvis/chart-visualization-skills",
+    "https://www.npmjs.com/package/@antv/chart-visualization-skills",
+    "https://zread.ai/antvis/chart-visualization-skills",
+    "https://infographic.antv.vision/",
+    "https://github.com/antvis/T8",
+    "https://github.com/antvis/T8/blob/main/site/en/tutorial/quick-start.md"
+  ],
+  "gotchas": [
+    "核心 chart-visualization 技能的产物是【图片 URL】，不是 HTML！想拿 HTML 要用 infographic-creator 或 narrative-text-visualization 技能——这点最容易误解。",
+    "API 请求体必须带 source:\"chart-visualization-skills\" 字段，缺了会失败；endpoint 是 https://antv-studio.alipay.com/api/gpt-vis（POST JSON）。",
+    "该仓库仅合并 AI 生成的代码：贡献方式是提 issue 后指派给 @copilot，不接受人工 PR。",
+    "antv CLI / retrieve API 默认 library='g2'；技能知识库实际是 BM25 检索 skills/*/references 下的 markdown，content=true 才返回正文（去掉 frontmatter）。",
+    "默认 retrieve 返回轻量对象（无 content 字段）；retrieve(...,true) 才带 markdown 正文。",
+    "G2 v5 技能（antv-g2-chart）有一堆硬约束：container 必填、只用 Spec 模式 chart.options()、只调一次、transform 必须数组、labels 复数、禁止 d3.*、禁止白色填充、palette 名非法会报 Unknown palette——生成代码时极易踩坑。",
+    "Infographic HTML 模板里 width/height 必须写 '100%' 才响应式；render 前要 document.fonts?.ready.then(...) 等字体，否则图标/字形会错位。",
+    "Infographic DSL 严禁输出 JSON 或额外解释文字，第一行必须是 infographic <template-name>，且模板名必须来自内置 54 个模板列表（自创名字不渲染）。",
+    "T8 数据要求：必须来自公开权威来源，禁用虚构/AI 编造数据；内容不少于 800 字；所有数值都要做实体标注。"
+  ],
+  "lessonsProposal": [
+    {
+      "n": 1,
+      "title": "跑起来：装技能并生成第一张图",
+      "goal": "用 /plugin marketplace add 或 npx skills add 安装技能包，在 Agent 里触发 chart-visualization 技能，用一行 curl 调 https://antv-studio.alipay.com/api/gpt-vis 拿到一张折线图 URL，理解「产物是图片 URL 而非 HTML」这一关键事实。"
+    },
+    {
+      "n": 2,
+      "title": "26+ 图表类型选型与 data schema 速查",
+      "goal": "对照 SKILL.md 的图表选择指南（时间序列/比较/占比/关系/层级/流程/多维/表格），按数据特征选对 type，并掌握每种 type 的 data 字段格式（line/area、pie、scatter、sankey、network-graph、liquid 等），做出一张「type→data schema」查表。"
+    },
+    {
+      "n": 3,
+      "title": "通用参数与样式调控",
+      "goal": "掌握 theme(default/academy/dark)、width/height、title、style.texture(rough 手绘)、axisXTitle/axisYTitle、innerRadius、stack/group 等通用与特定参数，能对同一份数据生成 3 种风格不同的图。"
+    },
+    {
+      "n": 4,
+      "title": "antv CLI 与 retrieve API：技能知识库检索",
+      "goal": "npm i -g @antv/chart-visualization-skills，跑通 antv retrieve/list/info 三条命令；在 Node 里 import { retrieve, info } 做 BM25 检索，理解 content=true 才返回正文，默认 library=g2。"
+    },
+    {
+      "n": 5,
+      "title": "产出 HTML：Infographic 单文件骨架",
+      "goal": "用 infographic-creator 技能生成 demo-infographic.html，掌握 DSL 语法（infographic <模板> + data/theme 两段缩进块、54 个内置模板、icon/theme.palette/stylize rough），在浏览器直开并导出 SVG。"
+    },
+    {
+      "n": 6,
+      "title": "抽取可复用 HTML 模板",
+      "goal": "把第 5 课的 HTML 固化成模板：占位符 {{TITLE}}/{{TEMPLATE_NAME}}/{{DSL}}/palette/字体/stylize，配一张「模板名→主数据字段(lists/sequences/values/nodes+relations/root)→单条 schema」查表，做出能按模板名自动填正确字段的可复用信息图模板（并附带一份 T8 叙事报告 HTML 模板作为补充）。"
+    }
+  ],
+  "confidence": "high"
+}

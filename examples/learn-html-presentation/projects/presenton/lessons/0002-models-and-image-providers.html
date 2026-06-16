@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 模型与图片源:BYOK + Ollama 本地</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presenton(use 模式) · 第 2 课 / 共 4 课</div>
+  <h1>模型与图片源:BYOK + Ollama 本地</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Presenton。这节课的目标——用环境变量在多个 LLM provider 和图片源之间切换,理解 BYOK(Bring Your Own Key)的组合,把它真正变成「你自己的工具」。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>-e</code> 在 OpenAI / Google / Anthropic / Ollama 之间切换底层 LLM。</li>
+      <li>切换 <code>IMAGE_PROVIDER</code> 改变配图来源。</li>
+      <li>解释为什么这套组合让成本、隐私、可用性可控。</li>
+    </ul>
+  </div>
+
+  <h2>1. BYOK:LLM 由你决定</h2>
+  <p>Presenton 不绑死某一家模型。通过环境变量 <code>LLM</code> 你可以在以下 provider 之间切换:</p>
+  <ul>
+    <li><code>openai</code></li>
+    <li><code>google</code>(Gemini)</li>
+    <li><code>anthropic</code>(Claude)</li>
+    <li><code>ollama</code>(本地自托管)</li>
+    <li><code>custom</code></li>
+  </ul>
+  <p>对应的 Key 通过各自的环境变量传入,例如 <code>OPENAI_API_KEY</code> / <code>GOOGLE_API_KEY</code> / <code>ANTHROPIC_API_KEY</code>;模型名通过 <code>*_MODEL</code> 指定。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 · 环境变量说明</a></p>
+
+  <h2>2. 图片源也能换</h2>
+  <p>配图不一定要走付费 API。用 <code>IMAGE_PROVIDER</code> 切换来源,可选值包括:</p>
+  <ul>
+    <li><code>dall-e-3</code>(OpenAI 文生图)</li>
+    <li><code>gemini_flash</code></li>
+    <li><code>pexels</code> / <code>pixabay</code>(图库,通常更便宜/免费额度)</li>
+    <li><code>comfyui</code>(本地自托管图像生成)</li>
+  </ul>
+  <p class="src">来源:<a href="https://docs.presenton.ai">官方文档 · 配置</a></p>
+
+  <h2>3. 组合示例:用 Ollama 全本地 + 免费图库</h2>
+  <p>把 LLM 和图片源都用环境变量注入:</p>
+  <pre><code>docker run -it --name presenton \
+  -p 5000:80 \
+  -v "./app_data:/app_data" \
+  -e LLM=ollama \
+  -e IMAGE_PROVIDER=pixabay \
+  ghcr.io/presenton/presenton:latest</code></pre>
+  <p>这样 LLM 走本地 Ollama(需要本机已起 Ollama 服务),配图走 Pixabay 图库。如果有 NVIDIA GPU,可加 <code>--gpus=all</code> 配合 NVIDIA Container Toolkit 加速本地推理。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 · GPU / Ollama 说明</a></p>
+
+  <h3>团队部署小贴士</h3>
+  <p>想隐藏并锁定 API Key,不让使用者在 UI 改,设 <code>CAN_CHANGE_KEYS=false</code>。</p>
+
+  <div class="win">
+    <b>本课的小胜利:</b>你用两个环境变量(<code>LLM</code> 与 <code>IMAGE_PROVIDER</code>)重新启动容器,生成同一主题的演示,并对比不同模型/图源的结果差异。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 要让 Presenton 用本地 Ollama 作为大模型,应设置哪个环境变量?</q>
+    <ol>
+      <li><code>LLM=ollama</code></li>
+      <li><code>MODEL=local</code></li>
+      <li><code>PROVIDER=offline</code></li>
+      <li><code>USE_GPU=true</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。<code>LLM</code> 是选 provider 的开关,取值含 <code>ollama</code>。B/C 不是 Presenton 的环境变量;D 只与 GPU 加速有关,不决定用哪个模型。</div>
+    </details>
+
+    <q>2. <code>IMAGE_PROVIDER=pexels</code> 的作用是?</q>
+    <ol>
+      <li>切换 LLM 到 Pexels 模型</li>
+      <li>把幻灯配图来源设为 Pexels 图库</li>
+      <li>导出格式改为图片</li>
+      <li>关闭配图</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>IMAGE_PROVIDER</code> 决定配图来源,Pexels 是可选图库之一。A 错:它不碰 LLM;C 错:导出格式由 <code>export_as</code> 决定;D 错:它不是关闭而是指定来源。</div>
+    </details>
+
+    <q>3. 团队部署时想锁定 API Key、不让使用者在 UI 改,应该?</q>
+    <ol>
+      <li>不挂载数据卷</li>
+      <li>把容器端口改掉</li>
+      <li>设 <code>CAN_CHANGE_KEYS=false</code></li>
+      <li>改用 Ollama</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>CAN_CHANGE_KEYS=false</code> 会隐藏并锁定 Key。A 会丢数据;B 改端口与 Key 锁定无关;D 切 Ollama 只换模型,不锁定云端 Key。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「如果我同时想用 OpenAI 的文生图但用 Anthropic 写文案,该怎么配?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/presenton/presenton">GitHub 仓库 README</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Presenton 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-docker-run-and-first-deck.html">← 上一课:Docker 一行跑起来</a>
+    <a class="btn" href="0003-api-and-mcp-generation.html">下一课:API / MCP 程序化生成 →</a>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · WebContainer 运行时与 iframe 预览</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">bolt.diy(use 模式) · 第 3 课 / 共 5 课</div>
+  <h1>WebContainer 运行时与 iframe 预览</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 bolt.diy 并抽取可复用 HTML 模板。这节课的目标——搞清「生成的代码到底在哪跑、为什么能在 iframe 里看到」。理解这条预览链路,是第 5 课抽「iframe 沙箱预览壳」模板的前置。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清 WebContainer 是什么、为什么 bolt.diy 不需要后端服务器跑你的代码。</li>
+      <li>解释 <code>WebContainer.boot</code> 的 <code>coep</code> 参数,以及预览 URL 为什么长成 <code>*.local-credentialless.webcontainer-api.io</code>。</li>
+      <li>看懂 Preview iframe 的 <code>sandbox</code> 白名单设定,知道它为什么是安全的。</li>
+    </ul>
+  </div>
+
+  <h2>1. WebContainer:跑在你浏览器里的 Node</h2>
+  <p>第 2 课我们看到 <code>&lt;boltAction type="file"&gt;</code> 写文件、<code>type="shell"</code> 跑命令。这些文件和命令<b>不在服务器上跑</b>——它们跑在 <b>WebContainer</b>(<code>@webcontainer/api</code> 1.6.1)里:一个完全在浏览器内运行的 Node 运行时。这就是为什么 bolt.diy 自托管时不需要为「执行用户代码」单独配后端:浏览器自己就是那台「机器」。</p>
+  <p>启动方式在 <code>app/lib/webcontainer/index.ts</code>:</p>
+  <pre><code>WebContainer.boot({
+  coep: 'credentialless',
+  workdirName: 'project',         // 工作目录 /home/project
+  forwardPreviewErrors: true
+})</code></pre>
+  <p>boot 之后,所有 <code>file</code> 写进 <code>/home/project</code>,所有 <code>shell</code>/<code>start</code> 在这个虚拟环境里执行。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.keySyntaxOrApis(WebContainer.boot 参数) + gotchas</a></p>
+
+  <h2>2. coep:'credentialless' 是什么、为什么需要它</h2>
+  <p>WebContainer 依赖 <code>SharedArrayBuffer</code>,而浏览器只在页面设置了 <b>COOP/COEP</b> 跨源隔离头时才放开 <code>SharedArrayBuffer</code>。bolt.diy 用 <code>coep: 'credentialless'</code>(比传统 <code>require-corp</code> 更宽松、不需要每资源都带 CORP 头)来满足这个要求。</p>
+  <p><b>实际后果(易踩坑)</b>:必须用支持 COEP 的现代浏览器;非 HTTPS 的本地环境、或被代理改了响应头的环境,可能 boot 失败,表现为「预览空白 / dev server 起不来」。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.gotchas(浏览器要求)</a></p>
+
+  <h2>3. 预览 URL:dev server 怎么暴露出来</h2>
+  <p>当 <code>type="start"</code> 跑起 Vite dev server,WebContainer 会把它暴露成一个特殊的 URL,形如:</p>
+  <pre><code>https://&lt;id&gt;.local-credentialless.webcontainer-api.io</code></pre>
+  <p>注意域名里的 <code>local-credentialless</code> 正对应上面的 <code>coep:'credentialless'</code>。这个 URL 直接指向浏览器内那个虚拟环境里跑着的 dev server,任何浏览器标签都能访问它。</p>
+
+  <h2>4. Preview.tsx:iframe 沙箱是怎么搭的</h2>
+  <p><code>app/components/workbench/Preview.tsx</code> 把上面那个 URL 塞进一个 <code>&lt;iframe&gt;</code> 渲染出来。它的 sandbox 属性是一个白名单:</p>
+  <pre><code>&lt;iframe
+  sandbox="allow-scripts allow-forms ... allow-same-origin"
+  src={baseUrl}
+&gt;&lt;/iframe&gt;</code></pre>
+  <ul>
+    <li><code>allow-scripts</code>:允许预览页跑 JS(否则没法交互)。</li>
+    <li><code>allow-forms</code>:允许表单提交。</li>
+    <li><code>allow-same-origin</code>:让预览页能正常加载自己的资源(配合沙箱,否则会被当跨源 opaque)。</li>
+  </ul>
+  <p>此外还注入 <code>inspector-script.js</code>,实现「点页面元素高亮源码」和「截图」这类开发者工具能力。bolt.diy 还提供设备尺寸预设(iPhone SE … 4K),让你在不同外框下看预览。</p>
+  <p class="src">来源:<a href="https://github.com/stackblitz-labs/bolt.diy">research.htmlOutputMechanism + reusablePatterns(iframe 沙箱预览壳)</a></p>
+
+  <h2>5. 一条完整链路回顾</h2>
+  <p>把三课串起来,「一句 prompt 到一个可玩页面」的完整链路是:</p>
+  <ol>
+    <li>LLM 输出 <code>&lt;boltArtifact&gt;</code> + 若干 <code>&lt;boltAction&gt;</code>(第 2 课)。</li>
+    <li><code>StreamingMessageParser</code> 流式解析,把 <code>file</code> 写入 WebContainer 的 <code>/home/project</code>,把 <code>shell</code>/<code>start</code> 在 WebContainer 里执行(本课)。</li>
+    <li><code>type="start"</code> 跑起 Vite,暴露 <code>*.local-credentialless.webcontainer-api.io</code> URL(本课)。</li>
+    <li><code>Preview.tsx</code> 把该 URL 塞进 sandbox iframe,你看到画面(本课)。</li>
+  </ol>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>打开浏览器开发者工具的 Network 面板,刷新 bolt.diy 的预览区,你能找到一个发往 <code>*.local-credentialless.webcontainer-api.io</code> 的请求——这就是「浏览器内 Node」在喂给你的 iframe。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. bolt.diy 生成的代码(如 npm run dev)实际在哪里执行?</q>
+    <ol>
+      <li>bolt.diy 自己的后端服务器上</li>
+      <li>用户浏览器内的 WebContainer 里(无需后端执行用户代码)</li>
+      <li>StackBlitz 的公共云容器里</li>
+      <li>用户本地文件系统上</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。WebContainer 是浏览器内 Node 运行时,你的代码全在浏览器里跑——这正是 bolt.diy 自托管不需要为「执行用户代码」配后端的原因。A/C 错(无后端执行用户代码);D 错(是浏览器内虚拟 FS,不是宿主文件系统)。</div>
+    </details>
+
+    <q>2. 为什么 <code>WebContainer.boot</code> 要传 <code>coep: 'credentialless'</code>?</q>
+    <ol>
+      <li>为了加密预览流量</li>
+      <li>为了让 dev server 监听更多端口</li>
+      <li>WebContainer 依赖 SharedArrayBuffer,需要 COEP 跨源隔离头才放开</li>
+      <li>为了减少内存占用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。浏览器只在设置了 COOP/COEP 跨源隔离时才放开 <code>SharedArrayBuffer</code>,而 WebContainer 依赖它,所以 boot 时传 <code>coep:'credentialless'</code>。这也是「必须用现代浏览器、非 HTTPS 本地可能起不来」的根因。A/B/D 都与该参数真实作用无关。</div>
+    </details>
+
+    <q>3. Preview iframe 的 <code>sandbox</code> 白名单里有 <code>allow-scripts allow-forms allow-same-origin</code>,这些的作用是?</q>
+    <ol>
+      <li>把 iframe 完全隔离,什么都不允许</li>
+      <li>在保持沙箱的前提下,放行预览页运行 JS、提交表单、加载自身资源所需的最小权限</li>
+      <li>给预览页管理员权限</li>
+      <li>让 iframe 能访问父页面 cookie</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>sandbox</code> 默认禁用一切,白名单逐项放行:<code>allow-scripts</code> 跑 JS、<code>allow-forms</code> 提交表单、<code>allow-same-origin</code> 让预览页当同源正常加载资源——这是「在沙箱里给最小必要权限」的标准做法。A 错(那样预览就没法用了);C/D 错(sandbox 的目的恰恰是限制而非提权)。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:预览区一片空白是不是 COEP 没生效、或想知道 <code>inspector-script.js</code> 怎么实现「点元素高亮源码」,都可以追问。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/stackblitz-labs/bolt.diy">github.com/stackblitz-labs/bolt.diy</a>(重点看 <code>app/lib/webcontainer/index.ts</code> 与 <code>app/components/workbench/Preview.tsx</code>)</p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">bolt.diy 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-boltartifact-and-boltaction-protocol.html">← 上一课:读懂产物语言</a>
+    <a class="btn" href="0004-providers-and-starter-templates.html">下一课:多模型接入与 Starter 模板体系 →</a>
+  </div>
+
+</article>
+</body>
+</html>

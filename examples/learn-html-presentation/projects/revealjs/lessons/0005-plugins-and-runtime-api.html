@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课 · 插件化与运行期 API</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">reveal.js(use 模式) · 第 5 课 / 共 6 课</div>
+  <h1>插件化与运行期 API</h1>
+
+  <div class="mission">
+    关联 Mission:代码高亮、演讲者备注、数学公式都靠插件;运行期 API 让 deck 能被外部代码控制——这是抽模板时 <code>{{PLUGINS}}</code> 占位符的依据。这节课的目标——掌握插件的「两步启用」与编程导航。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>启用 Highlight/Notes/Math/Search/Zoom 插件(两步:引脚本 + 注册数组)。</li>
+      <li>用 <code>Reveal.slide()/next()/on('slidechanged')</code> 做编程导航与事件挂钩。</li>
+      <li>用 <code>hash/history</code> 实现深链与刷新保持。</li>
+    </ul>
+  </div>
+
+  <h2>1. 插件启用的铁律:两步都做</h2>
+  <p>插件必须「先引入脚本、再在 <code>plugins:[...]</code> 数组里注册」两步都做,缺一不可。下面是带全部常用插件的进阶版(摘自 <code>examples/markdown.html</code>):</p>
+  <pre><code>&lt;!-- head --&gt;
+&lt;link rel="stylesheet" href="dist/reveal.css"&gt;
+&lt;link rel="stylesheet" href="dist/theme/white.css" id="theme"&gt;
+&lt;link rel="stylesheet" href="dist/plugin/highlight/monokai.css"&gt;
+
+&lt;!-- body 末尾:先引 reveal.js,再依次引各 plugin --&gt;
+&lt;script src="dist/reveal.js"&gt;&lt;/script&gt;
+&lt;script src="dist/plugin/markdown.js"&gt;&lt;/script&gt;
+&lt;script src="dist/plugin/highlight.js"&gt;&lt;/script&gt;
+&lt;script src="dist/plugin/notes.js"&gt;&lt;/script&gt;
+&lt;script src="dist/plugin/math.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  Reveal.initialize({
+    controls: true, progress: true, history: true, center: true,
+    markdown: { smartypants: true },
+    plugins: [ RevealMarkdown, RevealHighlight, RevealNotes, RevealMath.KaTeX ]
+  });
+&lt;/script&gt;</code></pre>
+  <p class="src">来源:仓库 <code>examples/markdown.html</code></p>
+
+  <h2>2. 插件 → 全局变量对照</h2>
+  <table style="border-collapse:collapse;width:100%;font-size:.9rem;margin:.5rem 0;">
+    <tr style="background:var(--soft);"><th style="border:1px solid var(--rule);padding:.3rem;text-align:left;">插件</th><th style="border:1px solid var(--rule);padding:.3rem;text-align:left;">注册时用的全局变量</th><th style="border:1px solid var(--rule);padding:.3rem;text-align:left;">用途</th></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.3rem;">markdown</td><td style="border:1px solid var(--rule);padding:.3rem;"><code>RevealMarkdown</code></td><td style="border:1px solid var(--rule);padding:.3rem;">Markdown 解析</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.3rem;">highlight</td><td style="border:1px solid var(--rule);padding:.3rem;"><code>RevealHighlight</code></td><td style="border:1px solid var(--rule);padding:.3rem;">代码高亮</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.3rem;">notes</td><td style="border:1px solid var(--rule);padding:.3rem;"><code>RevealNotes</code></td><td style="border:1px solid var(--rule);padding:.3rem;">演讲者备注</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.3rem;">math</td><td style="border:1px solid var(--rule);padding:.3rem;"><code>RevealMath.KaTeX</code></td><td style="border:1px solid var(--rule);padding:.3rem;">KaTeX 数学公式</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.3rem;">search</td><td style="border:1px solid var(--rule);padding:.3rem;"><code>RevealSearch</code></td><td style="border:1px solid var(--rule);padding:.3rem;">全 deck 搜索</td></tr>
+    <tr><td style="border:1px solid var(--rule);padding:.3rem;">zoom</td><td style="border:1px solid var(--rule);padding:.3rem;"><code>RevealZoom</code></td><td style="border:1px solid var(--rule);padding:.3rem;">Alt+点击放大</td></tr>
+  </table>
+
+  <h2>3. 代码高亮的行号与高亮行</h2>
+  <p>用 Highlight 插件时,代码块写法:</p>
+  <pre><code>&lt;pre&gt;&lt;code class="hljs" data-line-numbers data-trim&gt;...代码...&lt;/code&gt;&lt;/pre&gt;
+&lt;!-- 高亮指定行:1 行,再 3-5 行 --&gt;
+&lt;code data-line-numbers="1|3-5"&gt;
+&lt;!-- Markdown 里写 --&gt;
+```js [1|3-5]
+...</code></pre>
+
+  <h2>4. 运行期 JS API</h2>
+  <pre><code>Reveal.slide(h, v, f);     // 跳到第 h 横 / v 纵 / f fragment
+Reveal.next();             // 下一页
+Reveal.prev();             // 上一页
+Reveal.left();  Reveal.right();
+Reveal.toggleOverview();   // 切换总览
+Reveal.sync();             // DOM 变了之后重新解析
+
+Reveal.on('slidechanged', e =&gt; {
+  console.log('现在在第', e.indexh, '页');
+});</code></pre>
+  <p class="src">来源:<a href="https://revealjs.com/api">revealjs.com/api</a></p>
+
+  <h2>5. 深链与刷新保持:hash / history</h2>
+  <pre><code>Reveal.initialize({
+  hash: true,      // URL 末尾记录当前页(#/slide-x)
+  history: true    // 刷新后保持当前页
+});</code></pre>
+  <p>给 section 加 <code>id="slide-x"</code> 后,可直接用 <code>deck.html#/slide-x</code> 深链到该页。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你的 deck 现在有代码高亮(配 monokai 配色)、按 <code>S</code> 弹出演讲者备注窗口,且刷新后能保持在当前页——它已经是「能上讲台」的状态。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 启用 Markdown 插件,需要哪两步?</q>
+    <ol>
+      <li>只在 <code>initialize</code> 里写 <code>markdown:true</code></li>
+      <li>只 <code>&lt;script src="plugin/markdown.js"&gt;</code></li>
+      <li>引入 <code>plugin/markdown.js</code> 脚本,且在 <code>plugins:[RevealMarkdown]</code> 数组里注册</li>
+      <li>在 <code>&lt;section&gt;</code> 上加 <code>data-plugin="markdown"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。插件铁律是「引脚本 + 注册数组」两步都做,缺一不可;A/B 只做了一半,D 是编造的属性。调研 JSON 把这点列为关键 gotcha。</div>
+    </details>
+
+    <q>2. 数学公式插件注册时用的全局变量是?</q>
+    <ol>
+      <li><code>RevealMath</code></li>
+      <li><code>RevealMath.KaTeX</code></li>
+      <li><code>RevealKatex</code></li>
+      <li><code>RevealMath3</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>examples/markdown.html</code> 里注册的是 <code>RevealMath.KaTeX</code>(math 插件下挂 KaTeX 渲染器);A 不够具体,C/D 是编造的名字。</div>
+    </details>
+
+    <q>3. 想监听「翻到新一页」的事件,应写?</q>
+    <ol>
+      <li><code>Reveal.on('slidechanged', e =&gt; {...})</code></li>
+      <li><code>Reveal.onChange(e =&gt; {...})</code></li>
+      <li><code>document.addEventListener('slide', e =&gt; {...})</code></li>
+      <li><code>Reveal.bind('next', e =&gt; {...})</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。官方 API 文档给出的事件名是 <code>slidechanged</code>,用 <code>Reveal.on(...)</code> 绑定;B/C/D 都不是真实 API。事件对象含 <code>indexh / indexv / currentSlide / previousSlide</code> 等字段。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以问:「我注册了 Highlight 但代码不高亮,是不是 monokai.css 没引?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://revealjs.com/api">revealjs.com/api 官方 API 参考</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">reveal.js 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0004-fragment-and-auto-animate.html">← 上一课:动画:Fragment 与 Auto-Animate</a>
+    <a class="btn" href="0006-reusable-template-and-pdf.html">下一课:抽取可复用模板 + PDF/部署交付 →</a>
+  </div>
+
+</article>
+</body>
+</html>

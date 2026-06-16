@@ -1,0 +1,35 @@
+{
+  "repo": "markmap/markmap",
+  "displayName": "Markmap",
+  "category": "infra-mindmap",
+  "oneLine": "把 Markdown 渲染成交互式思维导图（标题层级即节点层级）。",
+  "whatItDoes": "Markmap 把 Markdown 文档可视化为思维导图。Markdown 的标题嵌套层级（#、##、###）直接映射为思维导图的父子节点，支持链接、代码、图片、公式等 Markdown 元素。灵感来自 dundalek/markmap。可在 REPL 在线试用。",
+  "htmlOutputMechanism": "markmap-lib 把 Markdown 文本 transform 成一棵数据树（root），markmap-view 基于这棵树用 d3 在 SVG 上渲染并交互（缩放/折叠）。markmap-cli 可直接把 .md 文件导出成一个 standalone HTML（内嵌数据与渲染脚本）。也提供 VSCode/Vim/Emacs 插件。",
+  "install": "CLI 一步出 HTML：npx markmap-cli input.md -o output.html。库形式：npm install markmap-lib markmap-view（前者解析，后者渲染）。",
+  "minimalExample": "库形式最小用法：\\nimport { Transformer } from 'markmap-lib';\\nimport { Markmap } from 'markmap-view';\\nconst transformer = new Transformer();\\nconst { root } = transformer.transform('# 主题\\n## 分支1\\n### 子点\\n## 分支2');\\nMarkmap.create('#markmap', null, root);  // 容器需是 <svg id='markmap'>\\n\\nCLI：npx markmap-cli notes.md -o notes.html  # 生成单文件可分享",
+  "keySyntaxOrApis": [
+    "new Transformer()：markmap-lib 的解析器",
+    "transformer.transform(markdownString)：返回 { root, frontmatter }，root 是树",
+    "Markmap.create(svgSelector, opts, root)：markmap-view 渲染；opts 控制配色/间距/duration",
+    "Markmap 实例 .setData(root)/.fit()：更新数据与自适应缩放",
+    "Markdown 用标题层级表达父子；列表 - 也能成节点；frontmatter 可配置 markmap 选项",
+    "CLI: npx markmap-cli <file.md> -o <out.html>；--no-open / --watch 选项",
+    "REPL 在线：https://markmap.js.org/repl"
+  ],
+  "reusablePatterns": "1) 单文件思维导图模板：CLI 导出的 standalone HTML 直接复用，替换 Markdown 内容即可。2) 嵌入式思维导图组件：用 markmap-lib + markmap-view 在任意 HTML 里挂一个 <svg> 容器渲染。3) AI 流式输出 Markdown → 实时 transform → 思维导图（配合 setData）。",
+  "templateExtractionStrategy": "派生模板：templates/mindmap/ — 一个 standalone HTML，内嵌 markmap-view + markmap-lib（CDN 或打包），内含一个 <svg> 容器和一段占位 Markdown，注释说明「把你的 Markdown 标题层级填这里」。即一个「把任何结构化笔记秒变思维导图」的可复用模板。",
+  "officialLinks": ["https://github.com/markmap/markmap", "https://markmap.js.org/repl", "https://markmap.js.org/docs"],
+  "gotchas": [
+    "容器必须是 <svg> 元素（不是 div）",
+    "markmap-lib 负责解析、markmap-view 负责渲染，两者都要装",
+    "顶层仓库 README 较简略，详细 API 见 markmap.js.org/docs 与各子包 README",
+    "CLI 导出的 HTML 是自带依赖的单文件，便于直接分享"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"最快路径：用 CLI 把 Markdown 一键变思维导图 HTML","goal":"npx markmap-cli notes.md -o notes.html，理解标题层级→节点层级，浏览器打开看效果。"},
+    {"n":2,"title":"嵌入到任意页面：markmap-lib + markmap-view","goal":"用 Transformer 解析、Markmap.create 渲染到一个 <svg> 容器，理解解析与渲染分离。"},
+    {"n":3,"title":"配置与交互：配色/间距/折叠/fit","goal":"调整 create 的 opts、用实例 setData/fit 动态更新，做出可交互导图。"},
+    {"n":4,"title":"抽取模板：单文件 Markdown→思维导图查看器","goal":"把第 1-2 课固化成一个可复用的 standalone HTML 模板，占位 Markdown 即插即用。"}
+  ],
+  "confidence": "medium"
+}

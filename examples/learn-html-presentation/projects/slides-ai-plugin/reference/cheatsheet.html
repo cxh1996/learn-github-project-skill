@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slides AI Plugin · 核心速查表</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 820px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 2px solid var(--accent); padding-bottom:.3rem; }
+  h3 { font-size: .98rem; margin-top: 1.2rem; color:var(--accent); }
+  p, li { font-size: .95rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .82em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .9rem 1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.5; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  ol, ul { padding-left: 1.2rem; } li { margin: .2rem 0; }
+  table { border-collapse: collapse; width:100%; font-size: .85rem; margin:.5rem 0; }
+  th, td { border:1px solid var(--rule); padding:.35rem .55rem; text-align:left; vertical-align:top; }
+  th { background: var(--soft); font-weight:600; }
+  .tag { display:inline-block; background:var(--soft); border:1px solid var(--rule);
+         border-radius:4px; padding:0 .4rem; font-size:.78rem; color:var(--muted); margin:.1rem; }
+  .src { font-size: .8rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  @media print {
+    body { background:#fff; padding:0; }
+    article { box-shadow:none; max-width:100%; }
+    pre, h2 { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slides AI Plugin(use 模式) · 核心速查表</div>
+  <h1>Slides AI Plugin · 核心速查表</h1>
+  <p class="src">打印友好（<code>@media print</code> 已适配）。全部规则取自仓库 raw main 分支。</p>
+
+  <h2>1. 安装与生成（CLI / 一句话）</h2>
+  <pre><code># 推荐：装 skill 到 .claude/skills/
+npx skills add proyecto26/slides-ai-plugin
+
+# 或：在 Claude Code 内
+/plugin marketplace add proyecto26/slides-ai-plugin
+/plugin install slides-ai-plugin
+
+# 或：git clone 后手动拷 skill
+git clone https://github.com/proyecto26/slides-ai-plugin
+cp -r slides-ai-plugin/skills/* .claude/skills/
+
+# 装好后，对 Claude 说一句话：
+# Create a 5-min lightning talk about caching, darkMonospace style, HTML only.</code></pre>
+  <p class="src">来源：<a href="https://github.com/proyecto26/slides-ai-plugin">仓库 README</a></p>
+
+  <h2>2. viewport-base.css 不可变基线（hook 硬校验项）</h2>
+  <pre><code>/* 每页：锁一屏、不滚动 */
+.slide{
+  width:100vw; height:100vh; height:100dvh; overflow:hidden;
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  padding:clamp(1.5rem,4vw,4rem);
+}
+/* 响应式字号：禁止写死 px */
+.slide-title{ font-size:var(--title-size, clamp(2rem,6vw,5rem)); }
+.slide-body { font-size:clamp(0.9rem,2vw,1.25rem); }
+img          { max-height:min(50vh,400px); }</code></pre>
+  <table>
+    <tr><th>校验项</th><th>正确写法</th><th>为什么</th></tr>
+    <tr><td>视口高度</td><td><code>height:100vh; height:100dvh;</code> 成对</td><td>iOS Safari 地址栏会让 100vh 溢出，100dvh 才准</td></tr>
+    <tr><td>字号</td><td><code>clamp()</code>，正文最小约 18pt</td><td>hook 强制；禁止缩字号塞内容</td></tr>
+    <tr><td>超容内容</td><td>拆页，绝不滚动</td><td><code>overflow:hidden</code> 是硬规则</td></tr>
+  </table>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/assets/viewport-base.css">viewport-base.css</a></p>
+
+  <h2>3. :root 主题变量（换皮 = 改这十几个）</h2>
+  <pre><code>:root{
+  --bg-primary:#0d1117;   --bg-secondary:#161b22;
+  --text-primary:#e6edf3; --text-secondary:#8b949e;
+  --accent:#58a6ff;       --accent-secondary:#3fb950;
+  --font-heading:'JetBrains Mono',monospace;
+  --font-body:'IBM Plex Mono',monospace;
+  --ease-out-expo:cubic-bezier(0.16,1,0.3,1);
+  --title-size:clamp(2rem,6vw,5rem);
+  --body-size:clamp(0.9rem,2vw,1.25rem);
+}
+/* mixed-background：按页切换主题 */
+[data-theme="coral"]{ --bg-primary:#E8845C; --text-primary:#fff; }</code></pre>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/slide-design/references/style-presets.md">style-presets.md</a>（12 个 preset）</p>
+
+  <h2>4. CSS-first 动画（.reveal 家族）</h2>
+  <pre><code>.reveal{ opacity:0; transform:translateY(20px);
+  transition:opacity .6s var(--ease-out-expo), transform .6s var(--ease-out-expo); }
+.reveal:nth-child(2){ transition-delay:.1s; }
+.reveal:nth-child(3){ transition-delay:.2s; }
+.reveal.visible{ opacity:1; transform:none; }
+/* 变体：.reveal-scale / .reveal-left / .reveal-blur */
+
+/* IntersectionObserver 加 .visible */
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){ e.target.classList.add('visible'); }
+}),{threshold:.2});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* reduced-motion：全关 */
+@media (prefers-reduced-motion:reduce){
+  .reveal{ opacity:1; transform:none; transition:none; }
+}</code></pre>
+
+  <h2>5. GSAP 增强（可选，CDN 3.12.5）</h2>
+  <pre><code>&lt;script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"&gt;&lt;/script&gt;
+&lt;!-- 可选：ScrollTrigger + SplitText 同目录 --&gt;
+
+/* 时间线 + position 参数无缝衔接 */
+const tl=gsap.timeline();
+tl.to('.heading' ,{opacity:1,duration:.6})
+  .to('.subtitle',{opacity:1,duration:.4}, '&lt;0.2');
+
+/* Remotion 弹性 → GSAP 缓动映射 */
+/* damping 200 → elastic.out(1,0.1)
+          20  → elastic.out(1,0.35)
+          8   → elastic.out(1,0.5)  */</code></pre>
+
+  <h2>6. 15 种 slide 类型 + 密度上限</h2>
+  <p>
+    <span class="tag">title</span><span class="tag">section-divider</span><span class="tag">content</span>
+    <span class="tag">image-focus</span><span class="tag">comparison</span><span class="tag">quote</span>
+    <span class="tag">code</span><span class="tag">feature-grid</span><span class="tag">timeline</span>
+    <span class="tag">metrics</span><span class="tag">meme-gif</span><span class="tag">diagram</span>
+    <span class="tag">demo-divider</span><span class="tag">audience-question</span><span class="tag">closing</span>
+  </p>
+  <table>
+    <tr><th>类型</th><th>密度上限</th></tr>
+    <tr><td>feature-grid</td><td>≤ 6 卡</td></tr>
+    <tr><td>timeline</td><td>≤ 5 节点</td></tr>
+    <tr><td>code</td><td>≤ 15 行</td></tr>
+    <tr><td>metrics</td><td>3-4 个大数字</td></tr>
+  </table>
+  <p class="src">来源：<a href="https://raw.githubusercontent.com/proyecto26/slides-ai-plugin/main/skills/html-slides/SKILL.md">html-slides/SKILL.md</a></p>
+
+  <h2>7. 编辑 / 打印导出</h2>
+  <pre><code>&lt;!-- 浏览器内即时编辑 --&gt;
+&lt;h1 contenteditable="true"&gt;标题&lt;/h1&gt;
+[contenteditable]:hover { outline:2px dashed var(--accent); }
+[contenteditable]:focus { outline:2px solid var(--accent); }
+
+/* PDF / 打印导出 */
+@media print{
+  .slide{ page-break-after:always; height:100vh; }
+  .nav{ display:none; }
+  .reveal{ opacity:1; transform:none; }
+}</code></pre>
+
+  <h2>8. PPTX 转换 CLI（顺带）</h2>
+  <pre><code># PPTX → JSON 抽取（需 python3 + python-pptx）
+python ${CLAUDE_PLUGIN_ROOT}/skills/html-slides/scripts/extract-pptx.py deck.pptx
+
+# 项目级默认值覆盖：写 .claude/slides-ai-plugin.local.md
+# YAML frontmatter: default_format / default_preset / default_language / aspect_ratio</code></pre>
+
+  <h2>9. 抽模板：关键占位符</h2>
+  <pre><code>{{TITLE}}  {{SUBTITLE}}  {{SPEAKER}}
+{{PRESET_VARS}}      # :root 变量块（12 选 1）
+{{SLIDES_LOOP}}      # N 个 &lt;section class="slide"&gt;
+{{NAV_HTML}}         # nav-dots + progress-bar
+{{GSAP_TOGGLE}}      # 默认关，纯 CSS-first</code></pre>
+
+</article>
+</body>
+</html>

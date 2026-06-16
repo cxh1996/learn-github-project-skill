@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 5 分钟出第一张图</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Mermaid(use 模式) · 第 1 课 / 共 4 课</div>
+  <h1>5 分钟出第一张图：CDN 单文件 + flowchart</h1>
+
+  <div class="mission">
+    关联 Mission:「跑起来」是第一个成功标准——先建立「文本 → SVG」的最小闭环。这节课的目标——从零写一个单文件 HTML，引入 mermaid ESM CDN，看到第一张流程图在浏览器里渲染出来。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>新建一个 HTML 文件，用一行 CDN 把 mermaid 引进来。</li>
+      <li>写出一个带分支判断的 <code>flowchart LR</code>，并在浏览器里看到它变成 SVG。</li>
+      <li>说清楚 <code>startOnLoad</code> 这一个配置的作用。</li>
+    </ul>
+  </div>
+
+  <h2>1. Mermaid 的最小循环</h2>
+  <p>Mermaid 的核心思路：你写一段 Markdown 风格的文本放进 <code>&lt;pre class="mermaid"&gt;</code> 或 <code>&lt;div class="mermaid"&gt;</code>，引入它的脚本后，浏览器会把这段文本<strong>解析成 SVG 图表</strong>。这一课我们只要把这个最小循环跑通。</p>
+  <p class="src">来源:<a href="https://github.com/mermaid-js/mermaid">GitHub 仓库(README 安装说明)</a></p>
+
+  <h2>2. 引入 CDN：用 ESM 版</h2>
+  <p>浏览器直用最简单的方式是走 CDN。注意 mermaid@11 要用 <strong>ESM 版</strong> <code>mermaid.esm.min.mjs</code>，并通过 <code>type="module"</code> 导入——这是最容易踩的坑（老版本是 <code>mermaid.min.js</code> + 全局 <code>mermaid</code>）。</p>
+<pre><code>&lt;script type="module"&gt;
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true });
+&lt;/script&gt;</code></pre>
+  <p><code>startOnLoad: true</code> 的意思是：页面加载后自动扫描并渲染所有 <code>class="mermaid"</code> 的元素。这是「零配置就出图」的关键开关。</p>
+  <p class="src">来源:<a href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考</a></p>
+
+  <h2>3. 写第一个 flowchart</h2>
+  <p>把下面这段直接取自官方最小样例的文本放进 <code>&lt;pre class="mermaid"&gt;</code>：</p>
+<pre><code>&lt;pre class="mermaid"&gt;
+  flowchart LR
+    A[开始] --&gt; B{判断}
+    B --&gt;|是| C[结果1]
+    B --&gt;|否| D[结果2]
+&lt;/pre&gt;</code></pre>
+  <p>语法速读：<code>LR</code> 是方向（左→右）；<code>A[方框]</code> 是矩形节点，<code>B{菱形}</code> 是判断节点；<code>A--&gt;B</code> 是连线，<code>--&gt;|文本|</code> 是带标签的连线。</p>
+
+  <h2>4. 完整的单文件 HTML</h2>
+  <p>把上面两段拼起来，存成 <code>flow.html</code>，双击在浏览器打开即可看到渲染后的流程图：</p>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;&lt;body&gt;
+&lt;script type="module"&gt;
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true });
+&lt;/script&gt;
+&lt;pre class="mermaid"&gt;
+  flowchart LR
+    A[开始] --&gt; B{判断}
+    B --&gt;|是| C[结果1]
+    B --&gt;|否| D[结果2]
+&lt;/pre&gt;
+&lt;/body&gt;&lt;/html&gt;</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>双击打开你写的 <code>flow.html</code>，浏览器里出现一张带「开始→判断→两个结果」的流程图 SVG。这就是 Mermaid 的「文本 → 图」魔法。这个文件也是第 4 课「图表查看器模板」的原型——留着它。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 引入 mermaid@11 的 CDN 时，下面哪个做法是对的？</q>
+    <ol>
+      <li>用 <code>&lt;script src="...mermaid.min.js"&gt;</code> 不写 type</li>
+      <li>用 <code>type="module"</code> 导入 <code>mermaid.esm.min.mjs</code></li>
+      <li>把脚本放在 <code>&lt;style&gt;</code> 标签里</li>
+      <li>用 <code>&lt;link rel="import"&gt;</code> 引入</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。mermaid@11 走 ESM，要用 <code>type="module"</code> 导入 <code>mermaid.esm.min.mjs</code>。A 是老版本（<code>mermaid.min.js</code> + 全局变量）的做法；C 把脚本放 <code>&lt;style&gt;</code> 是错的；D 的 <code>&lt;link rel="import"&gt;</code> 是废弃的 HTML Import，与 ESM 无关。</div>
+    </details>
+
+    <q>2. 页面里写好 <code>&lt;pre class="mermaid"&gt;</code> 后，要让它在加载时自动渲染，配置项是？</q>
+    <ol>
+      <li><code>autoRun: true</code></li>
+      <li><code>render: 'on'</code></li>
+      <li><code>startOnLoad: true</code></li>
+      <li><code>lazy: false</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>startOnLoad: true</code> 让页面加载后自动扫描并渲染所有 <code>class="mermaid"</code> 元素，这是「零配置出图」的开关。A、B、D 都不是 mermaid 的真实配置项。</div>
+    </details>
+
+    <q>3. 在 <code>flowchart LR</code> 里，下面哪行画的是「判断节点并分两条带文字的支路」？</q>
+    <ol>
+      <li><code>A[开始] --&gt; B(结束)</code></li>
+      <li><code>B{判断} --&gt;|是| C / B --&gt;|否| D</code></li>
+      <li><code>flowchart B(A,B)</code></li>
+      <li><code>node B = diamond()</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>B{菱形}</code> 是判断节点，<code>--&gt;|文字|</code> 是带标签连线，分两支正是判断分支的写法。A 是普通方框/圆角节点无分支；C、D 都不是 mermaid 语法。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以问「为什么我的图没渲染出来，是不是没联网」。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Mermaid 速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-core-diagram-types.html">下一课:核心图类型速成 →</a>
+  </div>
+
+</article>
+</body>
+</html>

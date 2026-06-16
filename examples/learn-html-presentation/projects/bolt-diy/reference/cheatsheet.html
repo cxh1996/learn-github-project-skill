@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bolt.diy · 核心速查表</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 760px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; border-bottom: 2px solid var(--accent); padding-bottom: .3rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: .95rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .9rem 1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  table { width:100%; border-collapse: collapse; margin: .6rem 0; font-size: .9rem; }
+  th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .src { font-size: .82rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .tag { color:#7dd3fc; } .attr { color:#fca5a5; } .val { color:#a5e3a5; }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:100%; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">bolt.diy(use 模式) · 核心速查表</div>
+  <h1>bolt.diy · 打印友好速查表</h1>
+  <p class="src">事实来源:<a href="https://github.com/stackblitz-labs/bolt.diy">github.com/stackblitz-labs/bolt.diy</a></p>
+
+  <h2>一、安装(四选一)</h2>
+  <table>
+    <tr><th>方式</th><th>命令 / 操作</th><th>适用</th></tr>
+    <tr>
+      <td>Node(推荐新手)</td>
+      <td><code>npm install -g pnpm</code> → <code>pnpm install</code> → <code>pnpm run dev</code></td>
+      <td>想本地跑、能改配置</td>
+    </tr>
+    <tr>
+      <td>Git(stable)</td>
+      <td><pre style="margin:0"><code>git clone -b stable https://github.com/stackblitz-labs/bolt.diy.git
+cd bolt.diy && pnpm install && pnpm run dev</code></pre></td>
+      <td>开发者 / 想看源码</td>
+    </tr>
+    <tr>
+      <td>桌面应用</td>
+      <td>去 <a class="src" href="https://github.com/stackblitz-labs/bolt.diy/releases/latest">releases/latest</a> 下二进制;macOS 报「已损坏」执行 <code>xattr -cr /path/to/Bolt.app</code></td>
+      <td>零配置</td>
+    </tr>
+    <tr>
+      <td>Docker</td>
+      <td><code>cp .env.example .env.local</code> 填 key → <code>pnpm run dockerbuild:prod</code> → <code>docker run --rm -p 5173:5173 --env-file .env.local bolt-ai:latest</code></td>
+      <td>生产 / 隔离环境</td>
+    </tr>
+  </table>
+  <p>默认地址:<code>http://localhost:5173</code>。要求:Node <code>&gt;=18.18.0</code>,pnpm 硬性要求(<code>pnpm@9.14.4</code>),现代浏览器(支持 SharedArrayBuffer/COEP)。</p>
+
+  <h2>二、产物语言:<code>&lt;boltArtifact&gt;</code> / <code>&lt;boltAction&gt;</code> 协议</h2>
+  <pre><code><span class="tag">&lt;boltArtifact</span> <span class="attr">title</span>=<span class="val">"项目名"</span> <span class="attr">id</span>=<span class="val">"xxx"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;boltAction</span> <span class="attr">type</span>=<span class="val">"file"</span> <span class="attr">filePath</span>=<span class="val">"index.html"</span><span class="tag">&gt;</span>完整文件内容<span class="tag">&lt;/boltAction&gt;</span>
+  <span class="tag">&lt;boltAction</span> <span class="attr">type</span>=<span class="val">"shell"</span><span class="tag">&gt;</span>npm install<span class="tag">&lt;/boltAction&gt;</span>
+  <span class="tag">&lt;boltAction</span> <span class="attr">type</span>=<span class="val">"start"</span><span class="tag">&gt;</span>npm run dev<span class="tag">&lt;/boltAction&gt;</span>
+<span class="tag">&lt;/boltArtifact&gt;</span></code></pre>
+  <table>
+    <tr><th>type</th><th>作用</th><th>关键约束</th></tr>
+    <tr><td><code>file</code></td><td>写文件</td><td>必须写<strong>整个文件</strong>;不支持 diff/patch;<code>filePath</code> 相对 <code>/home/project</code></td></tr>
+    <tr><td><code>shell</code></td><td>跑 shell 命令</td><td>白名单:<code>cat/cp/ls/mkdir/node/python3/curl/jq</code> 等;<strong>无 git、无 C 编译</strong></td></tr>
+    <tr><td><code>start</code></td><td>启动 dev server</td><td>触发 Preview iframe 刷新;仅在必要时或装完依赖后用</td></tr>
+    <tr><td><code>supabase</code></td><td>数据库迁移/查询</td><td><code>operation="migration"</code> 与 <code>operation="query" projectId="…"</code> 成对出现</td></tr>
+  </table>
+
+  <h2>三、运行时关键事实</h2>
+  <ul>
+    <li><strong>WebContainer</strong>(<code>@webcontainer/api</code> 1.6.1):浏览器内 Node 运行时,boot 用 <code>coep:'credentialless'</code>,工作目录 <code>/home/project</code>。</li>
+    <li><strong>预览 URL</strong>:形如 <code>https://&lt;id&gt;.local-credentialless.webcontainer-api.io</code>。</li>
+    <li><strong>iframe</strong>:<code>&lt;iframe sandbox="allow-scripts allow-forms ... allow-same-origin" src={baseUrl}&gt;</code>;注入 <code>inspector-script.js</code> 实现元素检查/截图。</li>
+    <li><strong>解析入口</strong>:<code>app/lib/runtime/message-parser.ts</code> 的 <code>StreamingMessageParser</code>,回调 <code>onArtifactOpen/onActionOpen/onActionStream/onActionClose</code>。</li>
+    <li><strong>提示词</strong>:<code>app/lib/common/prompts/optimized.ts</code>(含 <code>&lt;artifact_info&gt;</code> + <code>&lt;examples&gt;</code> + CRITICAL RULES)。</li>
+  </ul>
+
+  <h2>四、API key 配置(两种存法)</h2>
+  <pre><code># .env.local(生产推荐)
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+LMSTUDIO_BASE_URL=http://127.0.0.1:1234</code></pre>
+  <p>或在 UI 设置面板里填(存浏览器 cookie,换浏览器会丢)。默认模型 <code>claude-3-5-sonnet-latest</code>(建议用 Claude Sonnet 系列效果最好)。</p>
+
+  <h2>五、14 个 Starter 模板(<code>STARTER_TEMPLATES</code>)</h2>
+  <p style="font-size:.9rem;color:var(--muted)">位于 <code>app/utils/constants.ts</code>,新建项目时可选;每个指向一个 <code>githubRepo</code>。</p>
+  <table>
+    <tr><td>Expo</td><td>Astro</td><td>NextJS + shadcn</td><td>Vite + shadcn</td></tr>
+    <tr><td>Qwik</td><td>Remix</td><td>Slidev</td><td>SvelteKit ⚠️</td></tr>
+    <tr><td>Vanilla Vite</td><td>Vite React</td><td>Vite TS</td><td>Vue</td></tr>
+    <tr><td>Angular</td><td>SolidJS</td><td></td><td></td></tr>
+  </table>
+  <p class="src">⚠️ SvelteKit 模板的 <code>githubRepo</code> 写成 <code>bolt-sveltekit-template</code>(缺 owner 前缀),用该模板可能拉取失败。</p>
+
+  <h2>六、最小验证 prompt(第 1 课用)</h2>
+  <pre><code># 起服务后,在 http://localhost:5173 聊天框输入:
+Build a snake game</code></pre>
+  <p>AI 会输出含 <code>package.json</code> + <code>index.html</code> + <code>npm install</code> + <code>npm run dev</code> 的 artifact,右侧 Preview 自动显示可玩页面。</p>
+
+  <h2>七、易踩的坑</h2>
+  <ul>
+    <li>必须写<strong>完整文件</strong>而非增量补丁(WebContainer 不支持 diff/patch)。</li>
+    <li>必须用支持 COEP 的现代浏览器;非 HTTPS 本地可能起不来。</li>
+    <li>用 <code>stable</code> 分支,<code>main</code> 含 beta 更易出 bug。</li>
+    <li>商用生产跑 WebContainer API 需向 StackBlitz 购买商业授权(POC/原型免费)。</li>
+    <li>API key 存 cookie 换浏览器会丢,生产用 <code>.env.local</code>。</li>
+  </ul>
+
+  <hr>
+  <p class="src">📚 推荐:先读 <a href="https://github.com/stackblitz-labs/bolt.diy">README</a> 装环境,再看 <a href="https://stackblitz-labs.github.io/bolt.diy/">官方文档站</a> 查配置。配套课程见 <code>../lessons/</code>。</p>
+
+</article>
+</body>
+</html>

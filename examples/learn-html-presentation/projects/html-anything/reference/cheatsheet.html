@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML Anything(use 模式)· 速查表</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 760px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2rem; border-bottom: 1px solid var(--rule); padding-bottom: .3rem; }
+  h3 { font-size: .98rem; margin-top: 1.2rem; color: var(--accent); }
+  p, li { font-size: .95rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .82em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .9rem 1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  table { width:100%; border-collapse: collapse; font-size: .9rem; margin: .6rem 0; }
+  th, td { border: 1px solid var(--rule); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-size: .85rem; }
+  ul { padding-left: 1.2rem; } li { margin: .2rem 0; }
+  .src { font-size: .82rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2rem 0; }
+  @media print {
+    body { background:#fff; padding:0; }
+    article { box-shadow:none; max-width:100%; padding:1.2rem; }
+    pre, table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">HTML Anything(use 模式) · 速查表</div>
+  <h1>HTML Anything 核心速查表</h1>
+  <p class="src">事实来源:<a href="https://github.com/nexu-io/html-anything">nexu-io/html-anything</a>(Apache-2.0)。打印友好。</p>
+
+  <h2>1. 安装与启动</h2>
+  <pre><code>git clone https://github.com/nexu-io/html-anything
+cd html-anything
+pnpm install
+pnpm -F @html-anything/next dev
+# 浏览器打开 http://localhost:3000</code></pre>
+  <p>无需 API key——复用你已 <code>claude login</code> / <code>cursor login</code> / <code>gemini auth</code> 的会话。</p>
+  <p class="src">来源:<a href="https://github.com/nexu-io/html-anything">README install</a></p>
+
+  <h2>2. 支持的 8 个 coding-agent CLI(自动探测 PATH)</h2>
+  <table>
+    <tr><th>CLI</th><td>claude</td><td>codex</td><td>cursor-agent</td><td>gemini</td></tr>
+    <tr><th>CLI</th><td>copilot</td><td>opencode</td><td>qwen</td><td>aider</td></tr>
+  </table>
+  <p>PATH 扫描含 <code>~/.local/bin</code>、<code>~/.bun/bin</code>、<code>/opt/homebrew/bin</code>、<code>~/.npm-global/bin</code>(GUI 启动的 Node 常漏的目录)。</p>
+
+  <h2>3. 9 种交付面(surface)</h2>
+  <table>
+    <tr><th>surface</th><th>用途</th></tr>
+    <tr><td>magazine article</td><td>杂志长文</td></tr>
+    <tr><td>keynote deck</td><td>演讲幻灯</td></tr>
+    <tr><td>résumé</td><td>简历</td></tr>
+    <tr><td>poster</td><td>海报</td></tr>
+    <tr><td>Xiaohongshu card</td><td>小红书卡片</td></tr>
+    <tr><td>tweet card</td><td>推文卡片</td></tr>
+    <tr><td>web prototype</td><td>网页原型</td></tr>
+    <tr><td>data report</td><td>数据报告</td></tr>
+    <tr><td>Hyperframes video</td><td>HTML→视频(开发中)</td></tr>
+  </table>
+
+  <h2>4. SSE 流式渲染链路</h2>
+  <pre><code>POST /api/convert  (SSE)
+  → spawn 本地 coding-agent CLI
+  → 解析 stdout 的 JSON-line,取出 text delta
+  → 作为 SSE 事件推给前端
+  → 客户端追加进 &lt;iframe srcdoc&gt; 实时渲染
+  → 可随时中断</code></pre>
+  <p>沙箱预览:<code>&lt;iframe sandbox="allow-scripts allow-same-origin"&gt;</code>,第三方脚本可跑但 cookie/localStorage 隔离。</p>
+
+  <h2>5. 硬约束(写进每个 SKILL.md,防 AI slop)</h2>
+  <ul>
+    <li><b>CJK 字体栈</b> — 中文优先排版</li>
+    <li><b>8px 基线网格</b> — 对齐节奏统一</li>
+    <li><b>圆角 + 软阴影,无纯黑白</b></li>
+    <li><b>对比度 ≥ 4.5</b></li>
+    <li><b>必须使用真实数据</b></li>
+  </ul>
+
+  <h2>6. skill 结构(75 个)</h2>
+  <pre><code>next/src/lib/templates/skills/&lt;skill-name&gt;/
+  ├── SKILL.md          # 填充指令 + 硬约束
+  └── example.html      # 真实产物参考
+# 重启即被 picker 发现;mode × scenario 两个轴</code></pre>
+
+  <h2>7. 一键导出对应关系</h2>
+  <table>
+    <tr><th>目标平台</th><th>技术</th></tr>
+    <tr><td>微信</td><td>juice 内联 CSS</td></tr>
+    <tr><td>X / 微博 / 小红书</td><td>modern-screenshot → 2× PNG → 剪贴板</td></tr>
+    <tr><td>知乎</td><td>mjx → data-eeimg 公式图</td></tr>
+    <tr><td>通用</td><td>下载 .html / .png</td></tr>
+  </table>
+
+  <h2>8. 输入自动识别(浏览器内解析,不上传)</h2>
+  <table>
+    <tr><th>格式</th><td>Markdown / CSV / TSV / JSON / SQL / 纯文本</td></tr>
+    <tr><th>解析库</th><td>papaparse + xlsx</td></tr>
+  </table>
+
+  <h2>9. 安全与环境变量</h2>
+  <ul>
+    <li><code>/api/*</code> 有 Host 头白名单防 DNS rebinding。</li>
+    <li>LAN / 反代:<code>HTML_ANYTHING_ALLOWED_HOSTS</code>(指定)或 <code>HTML_ANYTHING_ALLOW_ANY_HOST</code>(放开,慎用)。</li>
+  </ul>
+
+  <h2>10. 可复用范式(Mission 终点)</h2>
+  <ul>
+    <li><b>skill = 一个带 example.html 的文件夹</b> = 可复用 HTML 模板 + 硬约束 prompt。</li>
+    <li><b>输入→agent→单文件 HTML</b> 的 pipeline 可整体迁移。</li>
+    <li><b>硬约束注释</b>可搬进自己模板,让 AI 填充时守规矩。</li>
+    <li><b>juice 内联 CSS / 截图 PNG</b> 可扩展模板的可分享性。</li>
+  </ul>
+
+  <hr>
+  <p class="src">同源生态:Open Design(母体)→ HTML Anything(agent HTML 编辑器)→ Hyperframes(HTML→MP4)→ html-video。首页:<a href="https://open-design.ai/html-anything/">open-design.ai/html-anything</a></p>
+
+</article>
+</body>
+</html>

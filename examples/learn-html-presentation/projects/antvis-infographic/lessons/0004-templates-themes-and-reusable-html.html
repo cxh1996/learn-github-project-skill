@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 模板与主题：选型 + 固化可复用 HTML 模板</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Infographic（use 模式）· 第 4 课 / 共 4 课</div>
+  <h1>模板与主题：选内置模板 + 换主题 + 固化可复用 HTML</h1>
+
+  <div class="mission">
+    关联 Mission：<b>抽取可复用模板</b>。这是最后一课，目标是——从约 200 个内置模板里选型、切换手绘/渐变主题，
+    并把成果<b>固化成一个 standalone 可复用 HTML 模板</b>（容器 + 示例 DSL + 注释占位），下次秒出图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>去 Gallery 选模板、在 DSL 首行套用，并把主题改成手绘/渐变等风格。</li>
+      <li>把一个「容器 + render + 示例 DSL」打包成不依赖构建的 standalone HTML。</li>
+      <li>在自己的 HTML 模板里用注释标出「填数据/换模板/换主题」的位置，做到拿来即用。</li>
+    </ul>
+  </div>
+
+  <h2>1. 模板选型：约 200 个内置模板怎么挑</h2>
+  <p>
+    引擎内置约 200 个信息图模板（list / timeline / 流程 / 对比 等）+ 主题系统，
+    模板随 npm 包自带，不需要额外安装。选型流程：
+  </p>
+  <ol>
+    <li>去 <a class="src" href="https://infographic.antv.vision/gallery">官方 Gallery</a> 看真实渲染效果。</li>
+    <li>记下想要的模板名（如 <code>list-row-simple-horizontal-arrow</code>）。</li>
+    <li>把模板名填进 DSL 第 1 行： <code>infographic &lt;模板名&gt;</code>。</li>
+    <li>数据按上一课的 <code>label / desc</code> 结构填进 <code>lists</code>。</li>
+  </ol>
+  <p class="src">来源：<a href="https://infographic.antv.vision/gallery">官方 Gallery 模板画廊</a>（keySyntaxOrApis · 约 200 个内置模板）</p>
+
+  <h2>2. 换主题：手绘 / 渐变 / 图案 / 预设</h2>
+  <p>
+    引擎带主题系统（手绘 / 渐变 / 图案 / 预设主题，可深度定制）。
+    常见切换方式：在创建实例时指定，或在 DSL 里声明对应主题。
+    配合模板，能快速把同一份数据渲染成完全不同观感。
+  </p>
+  <p class="src">来源：<a href="https://infographic.antv.vision/learn">官方 Learn 教程</a>（keySyntaxOrApis · 主题系统）</p>
+
+  <h2>3. 固化可复用 HTML 模板（本课重点）</h2>
+  <p>
+    把第 1-3 课学到的「容器 + render(DSL)」抽成一个<b>不依赖构建工具的 standalone HTML</b>，
+    注释里标好「改数据 / 换模板 / 换主题 / 接 AI 流式」四个位置。这就是你以后随手出图的种子。
+  </p>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;!-- 1) 引入引擎（npm 项目用 import；纯 HTML 可用 CDN/打包产物） --&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;!-- 2) 挂载容器 --&gt;
+  &lt;div id="container" style="width:100%;height:100%"&gt;&lt;/div&gt;
+
+  &lt;script type="module"&gt;
+    import { Infographic } from '@antv/infographic';
+
+    const ig = new Infographic({
+      container: '#container',
+      width: '100%', height: '100%',
+      editable: true,        // 开内置编辑器，出图后可改
+    });
+
+    /* ===== 3) 模板 + 数据：把你的数据按 label/desc 填进 lists =====
+       换模板：改第 1 行的模板名（去 Gallery 选）
+       换主题：在创建实例或 DSL 里指定主题
+    */
+    const dsl = `
+infographic list-row-simple-horizontal-arrow
+data
+  lists
+    - label 你的要点 1
+      desc 在这里写描述
+    - label 你的要点 2
+      desc 在这里写描述
+    - label 你的要点 3
+      desc 在这里写描述
+`;
+    ig.render(dsl);
+
+    /* ===== 4) 想要流式？把 ig.render(dsl) 换成累加循环：=====
+       let buffer = '';
+       for (const chunk of aiStream) { buffer += chunk; ig.render(buffer); }
+    */
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <p>
+    把这段保存为 <code>infographic-card.html</code>。以后只要改三处：①第 1 行模板名；②<code>lists</code> 里的 label/desc；
+    ③可选接 AI 流式。这就是「把要点 / 步骤 / 对比秒变精美信息图」的核心可复用模板。
+  </p>
+  <p class="src">来源：综合 research 的 <code>templateExtractionStrategy</code> 与 <code>reusablePatterns</code>
+     （templates/infographic-card/：standalone HTML + #container + 示例 DSL + 注释占位）</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>你已经把四节课的成果固化为一个 standalone HTML 文件。
+    把它放进你自己的模板库，下次任何「要点 → 信息图」的需求，改三处就能交付。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想用一个内置模板，正确的做法是？</q>
+    <ol>
+      <li>用 npm 单独安装该模板包</li>
+      <li>去 Gallery 选模板，把模板名填进 DSL 第 1 行 <code>infographic &lt;模板名&gt;</code></li>
+      <li>在构造函数里加 <code>template: '...'</code></li>
+      <li>把模板名写在 <code>container</code> 的 data 属性里</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。模板随 <code>@antv/infographic</code> 包内置，无需单独安装；
+        用法就是把模板名填进 DSL 首行。
+        A 错：没有「模板包」要装；C/D 错：构造函数没有 <code>template</code> 参数，也不是用 data 属性选模板。</div>
+    </details>
+
+    <q>2. 抽取一个「拿来即用」的 standalone HTML 模板时，最该用注释标清楚的是？</q>
+    <ol>
+      <li>渲染引擎的源码原理</li>
+      <li>改数据 / 换模板 / 换主题 / 接流式 的位置</li>
+      <li>SVG 与 Canvas 的差异</li>
+      <li>AntV 的公司背景</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。可复用模板的价值在「改哪、怎么改」，所以要在注释里标清
+        「填数据 / 换模板 / 换主题 / 接 AI 流式」四个改动点。
+        A/C/D 与「拿来即用」无关，写在模板里只会干扰复用者。</div>
+    </details>
+
+    <q>3. 同一份数据想同时得到「横向列表」和「时间线」两种信息图，最省事的做法是？</q>
+    <ol>
+      <li>写两份不同的 <code>lists</code> 数据</li>
+      <li>用同一个 <code>ig</code> 实例，分别 <code>render(模板名不同的两段 DSL)</code></li>
+      <li>重新 <code>npm install</code> 一次</li>
+      <li>改 <code>editable</code> 为 <code>false</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。数据不变、只换 DSL 首行模板名即可，
+        同一个实例用不同 DSL 各 render 一次就能得到两种类型。
+        A 多此一举（数据没变）；C 与渲染类型无关；D <code>editable</code> 只控制是否开编辑器，不影响模板类型。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以追问：「我的 standalone HTML 不想用构建工具，怎么用 CDN 引入？」或「主题能深度定制到什么程度？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）:</b>
+     <a class="src" href="https://infographic.antv.vision/gallery">官方 Gallery 模板画廊（选型用）</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">AntV Infographic 核心速查表（含模板/主题/坑）</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-streaming-render.html">← 上一课：流式渲染</a>
+    <span>这是最后一课 · 回到 <a class="btn" href="../OUTLINE.md">课程大纲</a></span>
+  </div>
+
+</article>
+</body>
+</html>

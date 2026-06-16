@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 接本地模型:Ollama / LM Studio</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  table { width:100%; border-collapse: collapse; margin: .8rem 0; font-size: .9rem; }
+  th, td { border: 1px solid var(--rule); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presentation-AI(use 模式) · 第 3 课 / 共 4 课</div>
+
+  <h1>接本地模型:Ollama / LM Studio</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Presentation-AI 并抽取可复用 HTML 模板。这节课的目标——
+    让模型选择器发现你的本地模型,并用它跑通一次生成,零成本、可离线。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 Ollama 或 LM Studio 在本机起一个本地模型服务。</li>
+      <li>在项目的模型选择器里看到并选中这个本地模型。</li>
+      <li>说清「多 provider 架构」为什么让本地/云端模型可互换。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么要接本地模型</h2>
+  <p>
+    默认走 OpenAI 需要 API key、要联网、要花钱。接本地模型的好处:零 token 成本、可离线、
+    数据不出本机。调研明确把「本地模型可插拔」列为项目的关键特性之一。
+  </p>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(keySyntaxOrApis:本地模型 Ollama / LM Studio)</p>
+
+  <h2>2. 两条路线对比</h2>
+  <table>
+    <tr><th>Provider</th><th>怎么起服务</th><th>发现方式</th></tr>
+    <tr>
+      <td><b>Ollama</b></td>
+      <td><code>ollama pull llama3.1</code> 拉模型;Ollama 服务常驻即可。</td>
+      <td>模型选择器<b>自动发现</b>。</td>
+    </tr>
+    <tr>
+      <td><b>LM Studio</b></td>
+      <td>在 LM Studio 里加载模型,开启 <b>Server</b>,并开启 <b>CORS</b>。</td>
+      <td>模型选择器<b>自动发现</b>。</td>
+    </tr>
+  </table>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(keySyntaxOrApis;gotchas:本地模型需 LM Studio 开 CORS 或 Ollama 常驻)</p>
+
+  <h2>3. Ollama 路线:三步搞定</h2>
+  <pre><code># 1. 拉一个模型(llama3.1 为例)
+ollama pull llama3.1
+
+# 2. 确保 Ollama 服务在跑(默认监听本地端口,常驻即可)
+
+# 3. 回到 Presentation-AI 的模型选择器,选中本地模型 → 生成</code></pre>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(keySyntaxOrApis:<code>ollama pull llama3.1</code>;模型选择器自动发现)</p>
+
+  <h2>4. LM Studio 路线:别忘了 CORS</h2>
+  <p>LM Studio 的坑点最容易被忽略:</p>
+  <ol>
+    <li>在 LM Studio 里加载你想用的模型。</li>
+    <li>开启 <b>Local Server</b>(Server 模式)。</li>
+    <li><b>开启 CORS</b>——浏览器跨域调用必须,不开的话前端请求会被拦。</li>
+    <li>回到 Presentation-AI 的模型选择器,选中本地模型 → 生成。</li>
+  </ol>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(gotchas:LM Studio 开 CORS;keySyntaxOrApis:模型选择器自动发现)</p>
+
+  <h2>5. 为什么这么容易切换:多 provider 架构</h2>
+  <p>
+    项目的 AI 调用层在 <code>src/ai</code>(agents / tools),把「调哪个模型」做成了可插拔的 provider。
+    OpenAI、Ollama、LM Studio 对上层都是「一个能生成文本的端点」,所以模型选择器换一个就能换一套后端。
+    这也是为什么你能「云端跑得通,本地也跑得通,代码几乎不用改」。
+  </p>
+  <p class="src">来源:<a href="https://github.com/allweonedev/presentation-ai">GitHub 仓库</a>(keySyntaxOrApis:结构 <code>src/ai</code> agents/tools;htmlOutputMechanism)</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>用 Ollama 或 LM Studio 起一个本地模型,在 Presentation-AI 的模型选择器里看到它,选中后成功生成一份大纲——全程不花一分钱、不联外网(模型已下载的情况下)。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 用 Ollama 接本地模型,拉模型的标准命令是?</q>
+    <ol>
+      <li><code>ollama run --serve llama3.1</code></li>
+      <li><code>ollama pull llama3.1</code></li>
+      <li><code>ollama install llama3.1</code></li>
+      <li><code>pnpm ollama llama3.1</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。调研原文给出的是 <code>ollama pull llama3.1</code>。A 的 <code>--serve</code> 不是拉模型的写法;C Ollama 没有 install 子命令;D Ollama 是独立工具,不通过 pnpm 调用。</div>
+    </details>
+
+    <q>2. 用 LM Studio 接本地模型时,最容易被忽略、但不开就连不通的设置是?</q>
+    <ol>
+      <li>给模型起一个英文名</li>
+      <li>开启 CORS</li>
+      <li>把模型下载到项目目录</li>
+      <li>在 .env 里写 LM_STUDIO_TOKEN</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。调研 gotchas 明确:「本地模型需 LM Studio 开 CORS」。因为浏览器前端跨域调用本地 Server,不开 CORS 请求会被拦。A/C/D 都不是项目要求的步骤——LM Studio 不需要 token,也不要求把模型放进项目目录。</div>
+    </details>
+
+    <q>3. 模型选择器发现本地模型的方式是?</q>
+    <ol>
+      <li>需要在 .env 里手动逐个注册每个本地模型名</li>
+      <li>把模型文件复制进 src/ai 目录后才会出现</li>
+      <li>自动发现(Ollama 常驻 / LM Studio 开了 Server 即可)</li>
+      <li>必须重启 Postgres 才能刷新模型列表</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。调研原文:「模型选择器自动发现」。只要 Ollama 常驻或 LM Studio 开了 Server,选择器就能列出来。A/B/D 都不必要——不需要手动注册、不需要拷模型文件、与 Postgres 无关。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如:模型选择器里看不到我的 Ollama 模型,该怎么排查?或者想确认某个本地模型够不够格生成幻灯?直接问。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/allweonedev/presentation-ai">GitHub 仓库 README(本地模型章节)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">核心命令 / API / 机制速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-generate-flow-outline-first-38-themes.html">← 上一课:生成流程</a>
+    <a class="btn" href="0004-reusable-template-outline-driven-content-style-split.html">下一课:抽取可复用模板 →</a>
+  </div>
+
+</article>
+</body>
+</html>

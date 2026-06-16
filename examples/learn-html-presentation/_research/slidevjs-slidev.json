@@ -1,0 +1,79 @@
+{
+  "repo": "slidevjs/slidev",
+  "displayName": "Slidev",
+  "category": "core-presentation",
+  "oneLine": "面向开发者的 Markdown 演示工具：用 slides.md 写幻灯片，Vite + Vue 3 实时渲染成可交互 Web 幻灯片，并能导出 PDF/PPTX/PNG 或构建为 SPA。",
+  "whatItDoes": "Slidev 把一份 Markdown（默认 slides.md）作为幻灯片入口，每个 --- 分隔一页，frontmatter 配置主题/布局/背景。底层用 Vite 启动 dev server，把 Markdown 通过 unplugin-vue-markdown + Shiki 编译成 Vue 组件，运行时是一套 Vue 3 SPA（@slidev/client），支持代码高亮、Mermaid/PlantUML 图、LaTeX、点击动画、Monaco 实时编辑等。最终可 build 成静态 SPA 部署，或用 Playwright 导出 PDF/PPTX/PNG。",
+  "htmlOutputMechanism": "三条路径，核心都在「把 Markdown 编译成 Vue/Vite 应用」：(1) Dev/预览：`slidev [entry]` 启动 Vite dev server（默认端口 3030），Markdown 经 `unplugin-vue-markdown` + `@shikijs/markdown-it` 编译为 Vue SFC，由 `packages/client`（main.ts -> App.vue）渲染为 SPA，每页幻灯片是一个路由视图；可写 HTML/Vue 组件/`<style>`/UnoCSS 类直接内联。(2) 构建产物：`slidev build [entry]` 产出静态 SPA 到 `dist/`（index.html + JS/CSS 资源），可直接托管到 GitHub Pages/Netlify/Vercel，部署需 SPA fallback 重写规则（见 docs/guide/hosting.md 的 deploy.yml / netlify.toml / vercel.json）。(3) 导出非 HTML 产物：`slidev export` 用 Playwright（需 peer 依赖 playwright-chromium）把每页渲染截图，生成 PDF/PNG/PPTX/MD。注意它不是单文件 HTML 输出，而是 Vite 标准多文件 SPA；产物形态本质是「可托管的 Web 幻灯片应用」。",
+  "install": "需要 Node.js >= 20.12.0。官方脚手架（推荐）：`npm init slidev`（等价 `npx create-slidev`，包名 create-slidev）。也可在线秒开：https://sli.dev/new（StackBlitz）。导出 PDF/PPTX 需额外：`pnpm/npm i -D playwright-chromium`。注意 `npx slidev` 通常不可用，包名是 `@slidev/cli`（README/cli.md 明确警告）。",
+  "minimalExample": "在空目录执行 `npm init slidev` 后会得到 slides.md；最小可跑样例（手动建一个 slides.md 再 `npx slidev` 或本地 `@slidev/cli` 的 slidev 命令启动）：\n\n```md\n---\ntheme: seriph            # 主题：default / seriph / 第三方 npm 主题\ntitle: 我的第一个 Slidev\nclass: text-center       # UnoCSS 类应用到封面\ntransition: slide-left   # 整套幻灯片翻页过渡\n---\n\n# 欢迎来到 Slidev\n\n按空格键翻页 · 用 Markdown 写内容\n\n<div class=\"abs-br m-6 text-xl\">\n  <button @click=\"$slidev.nav.openInEditor()\">在编辑器中打开</button>\n</div>\n\n---\nlayout: two-cols         # 内置两栏布局\nlayoutClass: gap-16\n---\n\n# 左栏标题\n\n左栏内容，写 Markdown 即可。\n\n::right::                # 用具名插槽标记分隔右栏\n\n# 右栏标题\n\n右栏内容。\n\n---\nlayout: image-right\nimage: https://cover.sli.dev\n---\n\n# 代码高亮\n\n```ts {all|2|4} twoslash    // {all|2|4} = 点击逐行高亮；twoslash = 类型悬浮\nimport { ref, computed } from 'vue'\n\nconst count = ref(0)\nconst double = computed(() => count.value * 2)\n```\n\n---\nlayout: center\nclass: text-center\n---\n\n# 谢谢\n\n<PoweredBySlidev />\n```\n\n启动：`slidev`（dev，默认 http://localhost:3030）；构建：`slidev build`；导出：先装 playwright-chromium，再 `slidev export`。",
+  "keySyntaxOrApis": [
+    "幻灯片分隔：用空行包裹的 `---` 分页；每页开头可放 YAML frontmatter，首个 frontmatter 叫 headmatter（配整套 deck，如 theme/transition/title）。",
+    "布局 layout：frontmatter 里 `layout: two-cols|center|cover|image-right|iframe|quote|fact|section|...`；两栏用 `::right::` 插槽分隔，`two-cols-header` 用 `::left::`/`::right::`（见 docs/builtin/layouts.md）。",
+    "代码块增强：```ts {1|2-3|all} 逐行点击高亮；`{monaco}` 变可编辑编辑器；`{monaco-run}` 可直接运行；`twoslash` 启用 TS 类型悬浮；`````md magic-move`````（四反引号）包裹多个代码块做平滑变形（shiki-magic-move）。",
+    "点击动画：`<v-click>…</v-click>` 组件、`v-click` 指令（可带值如 `v-click=\"3\"` 绝对位 / `v-click=\"'+1'\"` 相对位）、`v-after`、`<v-clicks>` 批量（对列表/表格友好，支持 `every`/`depth`）。加 `.hide` 修饰符变「点击后隐藏」。",
+    "Motion 动画：`v-motion` 指令配 `:initial`/`:enter`/`:click-N`/`:leave`（@vueuse/motion），如 `:enter=\"{ x:0 }\" :initial=\"{ x:-80 }\"`。",
+    "翻页过渡 transition（headmatter 或单页 frontmatter）：内置 `fade`/`fade-out`/`slide-left`/`slide-right`/`slide-up`/`slide-down`/`view-transition`；支持 `forward|backward` 双向，如 `transition: go-forward | go-backward`。",
+    "CLI（bin: `slidev`，包 @slidev/cli）：`slidev [entry]` 开发（`-p/--port 3030` `-o/--open` `--remote [密码]` 远程控制 `--theme/-t`）；`slidev build [entry]`（`-o/--out dist` `--base /path/` `--download` `--without-notes`）；`slidev export [...entry]`（`--format pdf|png|pptx|md` `--range 1,6-8` `--with-clicks/-c` `--dark` `--timeout`）；`slidev format`；`slidev theme eject`。",
+    "内置组件（docs/builtin/components.md）：`<Arrow x1 y1 x2 y2/>`、`<Toc/>`、`<Tweet id/>`、`<Youtube id/>`、`<SlidevVideo controls>`、`<Link to=\"42\">`、`<LightOrDark>`、`<Transform :scale>`、`<SlideCurrentNo/>`/`<SlidesTotal/>`；全局上下文 `$slidev.nav.next`/`openInEditor()`，单页可用 `<script setup lang=\"ts\">`。"
+  ],
+  "reusablePatterns": "可复用 HTML/Markdown 骨架模板的典型套路（落地为「一份 slides.md 骨架 + 一组 frontmatter 占位符」）：\n\n1. 封面页模式：`layout: cover` + `background` 图片 + `class: text-center` + 渐变 `<style>` 改 h1（demo/starter/slides.md 第二页就有渐变标题写法）。\n2. 两栏内容模式：`layout: two-cols` + `::right::` 插槽 + `layoutClass: gap-16` 调间距。\n3. 图文/网页旁模式：`layout: image-right`/`iframe-right` + `image:`/`url:` frontmatter。\n4. 代码讲解模式：代码块 `{all|2|4-5}` 行高亮 + `<arrow v-click=\\\"[4,5]\\\" x1 y1 x2 y2/>` 指向 + 演讲注释里 `[click]` 同步。\n5. 逐步揭晓模式：`<v-clicks>` 包裹列表逐条出现，或 magic-move 四反引号块做代码演进动画。\n6. 目录页模式：`<Toc minDepth=\\\"1\\\" maxDepth=\\\"2\\\"/>`，靠 frontmatter 的 `level`/`hideInToc` 控制层级。\n7. 末页模式：`layout: center` + `<PoweredBySlidev/>`。\n\n可参数化部分：theme、transition、layout、background、class（UnoCSS）、exportFilename、clicks 总数；这些全部是 frontmatter 字段，适合做成模板占位符。",
+  "templateExtractionStrategy": "从 demo/starter/slides.md 派生一个「通用技术分享 slides.md 骨架模板」，关键占位符如下（YAML + Markdown）：\n\n```\n---\ntheme: {{THEME|seriph}}              # default / seriph / @slidev-theme-xxx\ntitle: {{TITLE}}\ninfo: {{ABSTRACT_MARKDOWN}}\nclass: text-center\ntransition: {{TRANSITION|slide-left}}\nexportFilename: {{SLUG}}\ndrawings: { persist: false }\n---\n\n# {{COVER_TITLE}}\n\n{{COVER_SUBTITLE}}\n\n---\nlayout: two-cols\nlayoutClass: gap-16\n---\n\n## {{AGENDA_TITLE}}\n\n<Toc maxDepth=\\\"2\\\"/>\n\n::right::\n\n<div class=\\\"pt-12\\\">\n{{KEY_POINTS_MARKDOWN}}\n</div>\n\n---\nlayout: {{CODE_LAYOUT|image-right}}\nimage: {{IMAGE_URL}}\n---\n\n## {{SECTION_TITLE}}\n\n```{{LANG|ts}} {all|{{HIGHLIGHT_LINES}} } {{EXTRA|twoslash}}\n{{CODE_BLOCK}}\n```\n\n<arrow v-click=\\\"{{CLICK_RANGE}}\\\" x1=\\\"350\\\" y1=\\\"310\\\" x2=\\\"195\\\" y2=\\\"342\\\"/>\n\n---\nlayout: center\nclass: text-center\n---\n\n# {{THANKS_TITLE}}\n\n{{CONTACT_LINKS}}\n\n<PoweredBySlidev />\n```\n\n抽取要点：(a) frontmatter 全部字段化，做成 {{KEY}} 占位；(b) 复用 `two-cols` + `Toc` 做目录页、`image-right` 做图文/代码页、`center` 做封底，三页式骨架覆盖 90% 技术演讲；(c) 代码块的 `{all|N}` 与 `<arrow>` 的坐标作为可填参数；(d) 配套一份 deploy.yml/netlify.toml/vercel.json（hosting.md 已给原文）让模板一键上 GitHub Pages。",
+  "officialLinks": [
+    "https://github.com/slidevjs/slidev",
+    "https://sli.dev",
+    "https://sli.dev/guide/syntax",
+    "https://sli.dev/builtin/cli",
+    "https://sli.dev/guide/exporting",
+    "https://sli.dev/guide/hosting",
+    "https://sli.dev/resources/theme-gallery",
+    "https://sli.dev/new (StackBlitz 在线秒开)",
+    "https://cn.sli.dev (中文文档)"
+  ],
+  "gotchas": [
+    "`npx slidev` 通常不可用——CLI 包名是 `@slidev/cli`；正确姿势是用 `npm init slidev`（create-slidev）建项目后走本地脚本，或全局装 `@slidev/cli`。",
+    "Node 版本硬要求 >= 20.12.0（packages/slidev/package.json engines 字段）。",
+    "导出 PDF/PPTX/PNG 必须先装 `playwright-chromium`（peerDependencies，optional）；不装则 export 报缺依赖。",
+    "PPTX 导出是「每页截图成图片」，文字不可选；默认开启 `--with-clicks`。",
+    "build 产物是 SPA，部署到 GitHub Pages/Netlify/Vercel 必须配 SPA fallback（hosting.md 给了 rewrite 规则），否则刷新子路由 404。",
+    "Markdown 里的演讲注释（每页结尾的 `<!-- -->`）才算该页 notes；放中间的不算（syntax.md 明确）。",
+    "SPA 默认会打包 speaker notes，公开分享时记得 `slidev build --without-notes`。",
+    "v0.48.0 重写了 click 动画系统，旧 v-click 行为可能变化；v0.48.9 之前用 v-motion 需在 frontmatter 加 `preload: false`。",
+    "v-click 的 `at`/值要区分相对绝对：`'+1'`（带引号、加号开头）才是相对，`1`/`'1'` 都是绝对位。",
+    "导出大 deck 或带动画/视频时容易内容缺失，需加 `--wait N` 或调 `--wait-until none`/`--timeout`；视频在 Chromium 可能因缺 codec 失败，要 `--executable-path` 指本地 Chrome/Edge。",
+    "Emoji 在容器化/CI 的 Linux 导出时可能缺失，需装 Noto Color Emoji 字体。"
+  ],
+  "lessonsProposal": [
+    {
+      "n": 1,
+      "title": "5 分钟跑起来：脚手架 + 第一份 slides.md",
+      "goal": "用 `npm init slidev` 建项目，理解 slides.md 三段结构（headmatter/分隔符/frontmatter），本地 `slidev` 启动并翻页，确认 Node>=20.12.0 前置条件。"
+    },
+    {
+      "n": 2,
+      "title": "布局与主题：用 layout + theme 搭页面骨架",
+      "goal": "掌握 cover/center/two-cols/image-right/iframe 等内置布局与 `::right::`/`::left::` 插槽，切换 theme（seriph/default），理解封面页渐变 `<style>` 写法。"
+    },
+    {
+      "n": 3,
+      "title": "代码块全家桶：高亮 / 点击逐行 / magic-move / Monaco",
+      "goal": "写 `{1|2-3|all}` 行高亮、`twoslash` 类型悬浮、四反引号 `magic-move` 多片段变形、`{monaco}`/`{monaco-run}` 实时编辑运行，并配 `<arrow v-click>` 指向。"
+    },
+    {
+      "n": 4,
+      "title": "动画与交互：v-click / v-clicks / v-motion / transition",
+      "goal": "用 `<v-clicks>` 逐步揭晓列表、`v-motion` 做 enter/click/leave 变体、headmatter `transition: slide-left` 设翻页过渡；理解 click 相对/绝对定位（`'+1'` vs `3`）。"
+    },
+    {
+      "n": 5,
+      "title": "导出与部署：build SPA + export PDF/PPTX + 上 GitHub Pages",
+      "goal": "装 playwright-chromium 后 `slidev export --format pdf|pptx`；`slidev build --base /repo/` 产 SPA，配 hosting.md 的 deploy.yml 部署到 GitHub Pages，用 `--without-notes` 去演讲注释。"
+    },
+    {
+      "n": 6,
+      "title": "抽取可复用模板：技术分享三页式 slides.md 骨架",
+      "goal": "把第 2-4 课的封面/目录/代码/封底固化为一份带 {{THEME}}/{{TITLE}}/{{CODE_BLOCK}} 占位符的模板，配 deploy.yml/netlify.toml，落地为可一键 `npm init slidev` 复用的 HTML/Markdown 骨架。"
+    }
+  ],
+  "confidence": "high"
+}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 装好 OD 并看到第一个 artifact</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Open Design(use 模式)· 第 1 课 / 共 4 课</div>
+  <h1>装好 OD 并看到第一个 artifact</h1>
+
+  <div class="mission">
+    关联 Mission:Success 的第一条「跑通一条安装路径并产出第一个 artifact」。
+    这节课的目标 —— 从三条路径里挑一条把 Open Design 跑起来,在入口页选 skill + design system + 写一句 brief,看到第一个 HTML artifact。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清桌面应用 / 装进 agent / Docker 三条路径各自适合谁,并能选出对自己最省事的那条。</li>
+      <li>在你选的路径里把 OD 跑到 <code>http://localhost:7456</code> 看到预览。</li>
+      <li>用一句 brief 让 agent 产出第一个单页 HTML artifact(在沙箱 iframe 里流式渲染)。</li>
+    </ul>
+  </div>
+
+  <h2>1. 三条路径,先选一条</h2>
+  <p>OD 没有单一「正确」装法。桌面应用零配置但吃 GUI;装进 agent 无 UI 但最贴你已有的 coding agent 工作流;Docker 适合服务器/可复现。下面三条任选其一。</p>
+  <p class="src">来源:<a href="https://github.com/nexu-io/open-design">Open Design GitHub</a> · install 字段</p>
+
+  <h3>① 桌面应用(推荐,零配置)</h3>
+  <p>从 <code>open-design.ai</code> 或 GitHub Releases 下载 macOS / Windows 版,直接装。</p>
+
+  <h3>② 装进你已有的 coding agent(无 UI)</h3>
+  <p>一行命令把 OD 装进指定 agent(agent = claude / codex / cursor / copilot / gemini 等):</p>
+<pre><code>curl -fsSL https://open-design.ai/install.sh | sh -s &lt;agent&gt;</code></pre>
+
+  <h3>③ Docker</h3>
+<pre><code>git clone &lt;repo&gt;
+cd deploy
+cp .env.example .env
+echo OD_API_TOKEN=$(openssl rand -hex 32) >> .env
+docker compose up -d
+# 打开 http://localhost:7456</code></pre>
+  <p class="src">来源:install 字段(Docker 段)</p>
+
+  <div class="win">
+    <b>易踩的坑:</b>桌面应用最省事(零 Node/pnpm 配置);源码路径需 Node ~24 + pnpm 10.33.x,Windows 见 <code>docs/windows-troubleshooting.md</code>;Docker 必须设 <code>OD_API_TOKEN</code>。OD 不内置 agent —— 复用你 PATH 上已登录的 CLI(如 <code>claude login</code>),不重复付 API key。
+  </div>
+
+  <h2>2. 产出第一个 artifact</h2>
+  <p>无论哪条路径,产出方式都一样:在入口(或 agent 对话里)选一个 skill(产出模式)+ 一个 design system(品牌契约)+ 写一句 brief。装进 Claude Code 后,在 agent 里直接说:</p>
+<pre><code>&gt; Use open-design to generate a landing page with the Linear design system</code></pre>
+  <p>agent 会读 <code>skills/</code> 选对 SKILL.md,绑定你指定的 DESIGN.md(如 Linear 的),产出 <code>&lt;artifact&gt;</code>,可在 <code>http://localhost:7456</code> 预览。</p>
+  <p class="src">来源:minimalExample 字段</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你打开 <code>http://localhost:7456</code>,看到一句 brief 变成一个流式渲染的单页 HTML artifact —— 这就是 OD 的「agent 原生设计循环」第一次跑通的样子。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 你只想最快跑通 OD,最推荐哪条安装路径?</q>
+    <ol>
+      <li>从源码 <code>pnpm install</code> 编译运行</li>
+      <li>下载桌面应用(open-design.ai / Releases)</li>
+      <li>手写 Dockerfile 自建镜像</li>
+      <li>把 OD 的源码逐文件复制到本地</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。桌面应用零 Node/pnpm 配置,直接装;源码需 Node ~24 + pnpm 10.33.x;C/D 都是没必要的手工活。<code>gotchas</code> 明确:「桌面应用最省事(零 Node/pnpm 配置)」。</div>
+    </details>
+
+    <q>2. Docker 路径里,启动 <code>docker compose up -d</code> 之前必须做的一步是?</q>
+    <ol>
+      <li>把 daemon 绑到 0.0.0.0 暴露给 LAN</li>
+      <li>设 <code>OD_API_TOKEN</code>(写入 <code>.env</code>)</li>
+      <li>先 <code>pnpm tools-dev run web</code> 预热</li>
+      <li>给所有插件 <code>--json</code> 输出</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。install 字段里 Docker 段明确 <code>echo OD_API_TOKEN=$(openssl rand -hex 32) >> .env</code>;gotchas 也写「Docker 路径需设 OD_API_TOKEN」。A 是按需且要额外配 <code>OD_BIND_HOST</code>;C 是源码路径的事;D 与启动无关。</div>
+    </details>
+
+    <q>3. OD「不内置 agent」意味着什么?</q>
+    <ol>
+      <li>必须单独向 OD 买 API key 才能跑</li>
+      <li>复用你 PATH 上已登录的 CLI,不重复付 API key</li>
+      <li>OD 自带一个 Claude 副本,无需配置</li>
+      <li>只能在 OD 官网在线用,不能本地跑</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。gotchas 写明:「不内置 agent——复用你 PATH 上已登录的 CLI(claude login 等),不重复付 API key」。A/C/D 都与此相悖。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b> —— 比如可以问:「我用 Cursor,该选哪条路径?装完后怎么确认 MCP 装好了?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/open-design">Open Design GitHub 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Open Design 核心速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-three-layers-skill-design-plugin.html">下一课:三层组合:SKILL.md + DESIGN.md + plugin →</a>
+  </div>
+
+</article>
+</body>
+</html>

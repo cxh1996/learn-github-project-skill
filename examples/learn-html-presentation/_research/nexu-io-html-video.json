@@ -1,0 +1,35 @@
+{
+  "repo": "nexu-io/html-video",
+  "displayName": "html-video",
+  "category": "core-animation",
+  "oneLine": "把 HTML 变成视频：本地 coding agent（Claude/Cursor/Codex 等 14 种）+ 可插拔渲染引擎 + 21 个 license-clean 单文件 HTML 视频模板，本地渲染真实 MP4。",
+  "whatItDoes": "html-video 让你的本地 coding agent 把一句话/一篇文章链接/一个 GitHub 仓库 变成多帧、全动画的视频，并在本机渲染成真实 MP4。一个 agent loop + 可插拔渲染引擎 + 精选模板画廊 + 可选 AI 配乐/解说。Apache-2.0，无单次渲染费、无供应商锁定。由 Open Design 团队出品。",
+  "htmlOutputMechanism": "pipeline：prompt/链接/repo → ① 抓取并展平成 Markdown → ② agent 读材料+模板风格，输出 content-graph（多帧故事板 IR）+ 每帧一个 HTML 块 → ③ 每个节点变成一个自包含的「动画 HTML 帧」文件 → ④ Hyperframes 引擎用 headless Chromium 逐帧录制动画 HTML → webm → ⑤ ffmpeg(libx264) 编码成 mp4 并拼接，可选 MiniMax 配乐/解说混入。单帧视频走快路径跳过 content-graph。核心：每帧 = 一个 standalone 动画 HTML。",
+  "install": "需 Node 20+、pnpm 9+、ffmpeg、Chromium。git clone → pnpm install → pnpm -r build → node packages/cli/dist/bin.js studio（开 http://127.0.0.1:3071）。若无系统 Chromium：npx playwright install chromium。",
+  "minimalExample": "node packages/cli/dist/bin.js studio                 # 打开本地 studio\\nnode packages/cli/dist/bin.js doctor                  # 检测已装 agent + 引擎\\nnode packages/cli/dist/bin.js search-templates --intent 'github stars race' --top 3  # 按意图找模板\\n# studio 里：选模板(或描述视频/贴链接) → 和 agent 对话 → 逐帧改文本 → 加配乐 → 导出 MP4",
+  "keySyntaxOrApis": [
+    "CLI: studio / doctor / search-templates --intent <i> --top N",
+    "21 个模板由 template.html-video.yaml manifest 描述：category/tags/best_for/inputs(JSON schema)/resolution/aspect/fps/duration/SPDX license/attribution 标志",
+    "content-graph：多帧 IR（节点=entity/data/text，边=sequence/dependency/contrast），拓扑排序成帧序与时长",
+    "渲染引擎适配器：一个 render(input, ctx) 契约，当前 Hyperframes 实现（Chromium 录 + ffmpeg 编）；Remotion/Motion Canvas/Manim 在路线图",
+    "agent 自动探测 PATH（claude/cursor-agent/codex/gemini/grok/qwen/copilot/aider…），studio 顶栏切换；无 CLI 可用 Anthropic API BYOK",
+    "配乐：MiniMax 背景音乐 + TTS 解说，ffmpeg 混入 mp4",
+    "结构：packages/{core,content-graph,runtime,adapter-hyperframes,cli,project-studio} + templates/(21 个)"
+  ],
+  "reusablePatterns": "1) 「每个模板 = 一个 standalone 动画 HTML + 一个 yaml manifest」就是现成的可复用模板范式——直接照搬到自己的模板库。2) content-graph 故事板：把内容拆成节点+关系，每节点渲染一帧，组成多场景。3) license-clean by construction：manifest 带 SPDX 与 attribution，商用零审计。",
+  "templateExtractionStrategy": "派生模板：templates/animated-frame/ — 一个 standalone、带 CSS/JS 动画的单帧 HTML（hero 标题/数据卡/打字机/glitch 等风格），配一个简化版 manifest 注释（用途/输入槽/占位符）。直接借鉴 html-video「模板=动画 HTML + manifest」理念，作为「把一句话变成一段炫酷动画」的可复用起点。可与参考项目 AI_Animation 的单文件 HTML 动画互相印证。",
+  "officialLinks": ["https://github.com/nexu-io/html-video", "https://open-design.ai", "https://github.com/nexu-io/open-design", "https://github.com/heygen-com/hyperframes"],
+  "gotchas": [
+    "当前仅 Hyperframes 引擎真正能渲染 MP4；Remotion/Motion Canvas/Manim 适配器未完成（README「In html-video」列为唯一真相）",
+    "渲染依赖 headless Chromium + ffmpeg(libx264)，需本地具备",
+    "agent 跑在本地 CLI 无自身网络；文章抓取由 studio 服务端完成（支持微信公众号等登录态外页面）",
+    "模板 license 各自带 SPDX 与 attribution，注意商用条款"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"装好 studio + doctor 自检 + 浏览 21 模板","goal":"pnpm install/build，起 studio，doctor 看到可用 agent/引擎，浏览模板画廊。"},
+    {"n":2,"title":"一句话/一链接出视频：prompt 与 article/repo → video","goal":"用描述或贴一篇文章/仓库链接，走完抓取→agent→content-graph→渲染 MP4 全流程。"},
+    {"n":3,"title":"读懂模板范式：动画 HTML + template.html-video.yaml","goal":"理解每个模板=standalone 动画 HTML + manifest(inputs/license/best_for)，能 search-templates。"},
+    {"n":4,"title":"抽取模板：standalone 动画单帧 HTML + manifest","goal":"仿 html-video 理念做一个可复用的动画单帧 HTML 模板（带占位与简版 manifest），落地到模板库。"}
+  ],
+  "confidence": "high"
+}

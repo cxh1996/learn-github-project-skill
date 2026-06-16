@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 嵌入到任意页面:markmap-lib + markmap-view</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Markmap(use 模式) · 第 2 课 / 共 4 课</div>
+
+  <h1>嵌入到任意页面:markmap-lib + markmap-view</h1>
+
+  <div class="mission">
+    关联 Mission:对应"能把思维导图作为组件嵌入自己网页"的成功标准,也是第 4 课抽取可复用模板的基石。
+    目标——用代码(而非黑盒 CLI)把一段 Markdown 渲染到页面里的一个 <code>&lt;svg&gt;</code> 容器,并理解"解析"与"渲染"为什么是两层。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清 <code>markmap-lib</code> 与 <code>markmap-view</code> 各自的职责。</li>
+      <li>用 <code>Transformer</code> 把 Markdown 解析成数据树 <code>root</code>。</li>
+      <li>用 <code>Markmap.create</code> 把 <code>root</code> 渲染到 <code>&lt;svg&gt;</code> 容器。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么要拆成两个包</h2>
+  <p>Markmap 的渲染管线是<b>两步</b>:</p>
+  <ul>
+    <li><code>markmap-lib</code>:把 Markdown 文本 <b>transform</b> 成一棵数据树(<code>root</code>)——纯数据,可序列化、可改。</li>
+    <li><code>markmap-view</code>:基于这棵树,用 d3 在 <b>SVG</b> 上渲染并交互(缩放/折叠)。</li>
+  </ul>
+  <p>拆开的好处:数据归数据、画归画。你要做 AI 流式输出、要改树结构、要把数据发到别处渲染,都只需操纵 <code>root</code>。</p>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库(markmap-lib transform 成 root;markmap-view 基于 d3 在 SVG 渲染)</a></p>
+
+  <h2>2. 安装</h2>
+  <pre><code>npm install markmap-lib markmap-view   # 前者解析,后者渲染</code></pre>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库 install 说明</a></p>
+
+  <h2>3. 最小用法(4 行核心)</h2>
+  <pre><code>import { Transformer } from 'markmap-lib';
+import { Markmap } from 'markmap-view';
+
+const transformer = new Transformer();
+const { root } = transformer.transform('# 主题\n## 分支1\n### 子点\n## 分支2');
+
+// 容器需是 &lt;svg id='markmap'&gt;
+Markmap.create('#markmap', null, root);</code></pre>
+  <p>对应页面里要有这样一个元素(注意是 <code>svg</code> 不是 <code>div</code>):</p>
+  <pre><code>&lt;svg id="markmap"&gt;&lt;/svg&gt;</code></pre>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库 minimalExample</a></p>
+
+  <h2>3.1 关键 API 一览</h2>
+  <ul>
+    <li><code>new Transformer()</code>:创建解析器。</li>
+    <li><code>transformer.transform(mdString)</code>:返回 <code>{ root, frontmatter }</code>,<code>root</code> 就是那棵树。</li>
+    <li><code>Markmap.create(svgSelector, opts, root)</code>:渲染;<code>opts</code> 传 <code>null</code> 用默认,下一课细讲。</li>
+  </ul>
+  <p class="src">来源:<a href="https://markmap.js.org/docs">docs(Transformer / Markmap.create API)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>新建一个 HTML,引入这两个包,放一个 <code>&lt;svg id="markmap"&gt;</code>,贴上上面的 4 行代码——你已经在<b>自己</b>的页面里渲染出一张思维导图了,而且数据(<code>root</code>)完全在你手里。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. <code>Markmap.create</code> 的容器元素应该是?</q>
+    <ol>
+      <li>一个 <code>&lt;div&gt;</code></li>
+      <li>一个 <code>&lt;canvas&gt;</code></li>
+      <li>一个 <code>&lt;svg&gt;</code> 元素</li>
+      <li>一个 <code>&lt;template&gt;</code> 标签</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。markmap-view 基于 d3 在 SVG 上渲染,所以容器必须是 <code>&lt;svg&gt;</code>。<code>div</code> 不行,这是最常踩的坑。</div>
+    </details>
+
+    <q>2. 用库形式渲染思维导图,需要装几个包?</q>
+    <ol>
+      <li>只装 <code>markmap-view</code> 就够</li>
+      <li>装 <code>markmap-lib</code> 和 <code>markmap-view</code> 两个</li>
+      <li>装 <code>markmap-cli</code> 一个就够</li>
+      <li>只需要 <code>d3</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>markmap-lib</code> 负责解析(<code>Transformer</code>),<code>markmap-view</code> 负责渲染(<code>Markmap.create</code>),两个都要装。CLI 是命令行场景,不是库形式。</div>
+    </details>
+
+    <q>3. <code>transformer.transform(md)</code> 返回的对象里,真正用来渲染的那棵树叫什么?</q>
+    <ol>
+      <li><code>tree</code></li>
+      <li><code>nodes</code></li>
+      <li><code>root</code></li>
+      <li><code>svg</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。<code>transform</code> 返回 <code>{ root, frontmatter }</code>,<code>root</code> 是数据树,直接传给 <code>Markmap.create</code>。其他名字都不是真实字段。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:"如果我想把 <code>root</code> 存成 JSON 之后再渲染,可行吗?"
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/markmap/markmap">markmap/markmap 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Markmap 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-cli-markdown-to-html.html">← 上一课:CLI 一键出 HTML</a>
+    <a class="btn" href="0003-config-interaction.html">下一课:配置与交互 →</a>
+  </div>
+
+</article>
+</body>
+</html>

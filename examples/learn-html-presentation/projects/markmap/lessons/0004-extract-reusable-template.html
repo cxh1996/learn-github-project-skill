@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 抽取模板:单文件 Markdown→思维导图查看器</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Markmap(use 模式) · 第 4 课 / 共 4 课(终课)</div>
+
+  <h1>抽取模板:单文件 Markdown→思维导图查看器</h1>
+
+  <div class="mission">
+    关联 Mission:这是本套课的<b>终点</b>——把前 3 课的"会用"沉淀为"可复用资产",直接命中 Mission 里"固化一个可复用的 standalone HTML 模板"这一核心成功标准。
+    目标——产出一个 standalone HTML 模板:把占位 Markdown 换成你的内容,就得到一张思维导图页。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清这个可复用模板的"插槽"在哪(就是那段占位 Markdown)。</li>
+      <li>基于本课骨架,落地一个 <code>templates/mindmap/</code> standalone HTML。</li>
+      <li>知道"CLI 导出"与"自建模板"两条复用路径各自的取舍。</li>
+    </ul>
+  </div>
+
+  <h2>1. 模板要解决什么</h2>
+  <p>research 给出的可复用模式有三种,本课聚焦<b>第二种(嵌入式组件)</b>并固化成模板:</p>
+  <ul>
+    <li><b>CLI 导出的 standalone HTML</b>:直接复用,替换 Markdown 内容即可(第 1 课已经会了)。</li>
+    <li><b>嵌入式思维导图组件</b>:用 markmap-lib + markmap-view 在任意 HTML 挂一个 <code>&lt;svg&gt;</code> 容器——本课把它<b>固化成模板</b>。</li>
+    <li><b>AI 流式</b>:配合 <code>setData</code> 实时更新(第 3 课已铺好基础)。</li>
+  </ul>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库 reusablePatterns</a></p>
+
+  <h2>2. 模板骨架(standalone HTML)</h2>
+  <p>派生模板位置:<code>templates/mindmap/</code>。结构是一个 standalone HTML,内嵌 markmap-view + markmap-lib(用 CDN 引入),含一个 <code>&lt;svg&gt;</code> 容器和一段占位 Markdown,注释标明"把你的 Markdown 标题层级填这里"。</p>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库 templateExtractionStrategy</a></p>
+
+  <p>最小骨架(自己动手补全 CDN 版本号即用):</p>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;!-- 1) 引入 markmap-lib(解析) + markmap-view(渲染),CDN 即可 --&gt;
+  &lt;script src="https://cdn.jsdelivr.net/npm/markmap-lib"&gt;&lt;/script&gt;
+  &lt;script src="https://cdn.jsdelivr.net/npm/markmap-view"&gt;&lt;/script&gt;
+  &lt;style&gt;html,body,#mindmap{height:100%;margin:0} svg{display:block}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;!-- 2) 容器必须是 &lt;svg&gt; --&gt;
+  &lt;svg id="mindmap"&gt;&lt;/svg&gt;
+
+  &lt;script&gt;
+    // 3) ▼▼ 把你的 Markdown 标题层级填这里(模板的"插槽")▼▼
+    const MD = `# 主题
+## 分支1
+### 子点
+## 分支2`;
+
+    const { Transformer } = markmap;
+    const { Markmap } = markmap;
+    const { root } = new Transformer().transform(MD);
+    Markmap.create('#mindmap', null, root);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <p class="src">来源:基于 <a href="https://github.com/markmap/markmap">仓库 minimalExample</a> + 第 2、3 课 API 整理</p>
+  <p class="ask">📌 <b>插槽只有一处</b>:常量 <code>MD</code>。换内容时只动它,其余不动。这就是"即插即用"的含义。</p>
+
+  <h2>3. 落地步骤</h2>
+  <ol>
+    <li>新建目录 <code>templates/mindmap/</code>,把上面骨架存成 <code>index.html</code>。</li>
+    <li>补上 CDN 的具体版本号(查 <a href="https://markmap.js.org/docs">docs</a> 给出的可用版本),保证稳定。</li>
+    <li>把 <code>MD</code> 换成你自己的 Markdown(用标题表达层级)。</li>
+    <li>双击打开 <code>index.html</code>,得到一张单文件、可分享的思维导图。</li>
+    <li>(可选)按第 3 课给 <code>opts</code>、加按钮调 <code>setData</code>/<code>fit</code>,让模板更通用。</li>
+  </ol>
+
+  <h2>4. 两条复用路径的取舍</h2>
+  <ul>
+    <li><b>用 CLI(<code>npx markmap-cli x.md -o x.html</code>)</b>:零代码、一行出结果,适合"一次性导出"。</li>
+    <li><b>用本课模板</b>:适合"反复换内容、要改样式、要接动态数据"的场景——一次搭好,长期复用。</li>
+  </ul>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库(CLI standalone HTML;markmap-lib/view 嵌入式组件)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(也是整套课的终局成果):</b>你得到一个 <code>templates/mindmap/index.html</code>——往后任何结构化笔记,塞进 <code>MD</code> 这一个插槽,就秒变思维导图页。"会用 Markmap"从此沉淀成了"一个可复用资产"。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 本课模板里,用户换内容时应该改哪一处?</q>
+    <ol>
+      <li><code>&lt;svg&gt;</code> 标签的 id</li>
+      <li>占位 Markdown 常量(如 <code>MD</code>)</li>
+      <li>两个 <code>&lt;script&gt;</code> 的 src 顺序</li>
+      <li><code>Markmap.create</code> 的选择器</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。模板的"插槽"就是那段占位 Markdown,其余是固定脚手架。改 svg 的 id、选择器、script 顺序都不需要,反而可能弄坏模板。</div>
+    </details>
+
+    <q>2. 模板里渲染容器必须是?</q>
+    <ol>
+      <li>一个 <code>&lt;div&gt;</code></li>
+      <li>一个 <code>&lt;canvas&gt;</code></li>
+      <li>一个 <code>&lt;svg&gt;</code> 元素</li>
+      <li>一个 <code>&lt;iframe&gt;</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。和第 2 课一致:markmap-view 基于 d3 在 SVG 上渲染,容器必须是 <code>&lt;svg&gt;</code>,div/canvas/iframe 都不行。</div>
+    </details>
+
+    <q>3. 下面哪种说法对"CLI 导出" vs "自建模板"的取舍描述最准?</q>
+    <ol>
+      <li>CLI 适合反复换内容、改样式;自建模板适合一次性导出</li>
+      <li>两者完全等价,选哪个都一样</li>
+      <li>CLI 适合一次性导出;自建模板适合反复换内容、改样式、接动态数据</li>
+      <li>自建模板必须联网,CLI 不用</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。CLI 是零代码一行出结果,适合一次性;自建模板前期要搭,但长期复用、可定制、可接动态数据。A 把优劣说反了;B 二者定位不同;D 无此事实依据。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。恭喜你学完整套课!比如可以追问:"我想让这个模板支持从 URL 参数读 Markdown,该往哪改?"
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://markmap.js.org/repl">markmap.js.org REPL(快速验证你的 Markdown 效果)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Markmap 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-config-interaction.html">← 上一课:配置与交互</a>
+    <span>🎯 全 4 课完——你已拥有可复用的思维导图模板</span>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · API / MCP 程序化生成</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presenton(use 模式) · 第 3 课 / 共 4 课</div>
+  <h1>API / MCP 程序化生成</h1>
+
+  <div class="mission">
+    关联 Mission:学会用 Presenton 并为抽取模板铺路。这节课的目标——用 HTTP API 或 MCP 让程序 / AI agent 程序化生成演示,从「手点 UI」升级到「可集成、可批量」。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用一条 <code>curl</code> 调 <code>/api/v1/ppt/presentation/generate</code> 生成并导出演示。</li>
+      <li>说出请求体里关键字段(<code>content</code> / <code>n_slides</code> / <code>export_as</code> 等)的作用。</li>
+      <li>理解 MCP server 的定位:让 AI agent 直接生成演示。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么要走 API / MCP</h2>
+  <p>UI 适合一次性手点。但要批量生成、嵌入产品、让 AI agent 自动产出,就必须走程序化接口。Presenton 提供 HTTP API,并内置 MCP server——这意味着任何支持 MCP 的 agent 都能直接调用它生成演示。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 · API / MCP 说明</a></p>
+
+  <h2>2. 最小 API 请求</h2>
+  <p>端点:<code>POST /api/v1/ppt/presentation/generate</code>。请求体是 JSON,关键字段:</p>
+  <ul>
+    <li><code>content</code>:演示主题 / 输入文本</li>
+    <li><code>n_slides</code>:幻灯片数量</li>
+    <li><code>language</code>:输出语言(如 <code>English</code> / <code>Chinese</code>)</li>
+    <li><code>template</code>:模板名(如 <code>general</code>)</li>
+    <li><code>tone</code> / <code>verbosity</code>:语气 / 详略</li>
+    <li><code>export_as</code>:导出格式(如 <code>pptx</code>)</li>
+    <li><code>include_*</code>:各类 include 开关</li>
+  </ul>
+  <p class="src">来源:<a href="https://docs.presenton.ai">官方文档 · API</a></p>
+
+  <p>可复制的最小请求:</p>
+  <pre><code>curl -X POST http://localhost:5000/api/v1/ppt/presentation/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"机器学习入门","n_slides":5,"language":"English","template":"general","export_as":"pptx"}'
+# 返回 {presentation_id, path, edit_path}</code></pre>
+  <p>返回里带 <code>presentation_id</code>、<code>path</code>(文件路径)和 <code>edit_path</code>(可继续编辑的入口)。</p>
+
+  <h2>3. MCP server:让 agent 直接生成</h2>
+  <p>除了直接打 HTTP,Presenton 还内置 MCP server。把它接入支持 MCP 的 AI agent,agent 就能在对话里直接「生成一份演示」,无需你手写 HTTP 调用。这是把 Presenton 当成「演示生成能力」对外暴露的标准方式。</p>
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库 · MCP server</a></p>
+
+  <div class="win">
+    <b>本课的小胜利:</b>你在终端用一条 <code>curl</code> 生成了同一主题的演示,并从返回 JSON 里拿到了 <code>path</code>,确认文件确实落在了本地 <code>./app_data</code>。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 程序化生成演示的 API 端点是?</q>
+    <ol>
+      <li><code>GET /api/v1/ppt/list</code></li>
+      <li><code>POST /api/v1/ppt/presentation/generate</code></li>
+      <li><code>POST /api/generate</code></li>
+      <li><code>POST /v1/slides</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>POST /api/v1/ppt/presentation/generate</code> 是官方端点。A 是 GET 且语义是列表;C/D 都不是 Presenton 的真实路径。</div>
+    </details>
+
+    <q>2. 想让 API 直接导出 PPTX,请求体里应设?</q>
+    <ol>
+      <li><code>export_as: "pptx"</code></li>
+      <li><code>format: "office"</code></li>
+      <li><code>save: true</code></li>
+      <li><code>output: "file"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。<code>export_as</code> 字段决定导出格式,<code>pptx</code> 是主输出。B/C/D 都不是 Presenton 请求体的真实字段名。</div>
+    </details>
+
+    <q>3. 关于 MCP server,下列哪句对?</q>
+    <ol>
+      <li>它是可选的付费插件</li>
+      <li>它让 AI agent 能直接生成演示,无需手写 HTTP 调用</li>
+      <li>它替代了 PPTX 导出功能</li>
+      <li>它只能在云端运行</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。MCP server 内置于 Presenton,目的是让 agent 直接生成演示。A 错:它是内置的,不是付费插件;C 错:它不替代导出,而是另一种调用入口;D 错:Presenton 本地运行。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问:「我拿到 <code>presentation_id</code> 之后,怎么再用 API 继续编辑这份演示?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/presenton/presenton">GitHub 仓库 README</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Presenton 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-models-and-image-providers.html">← 上一课:模型与图片源</a>
+    <a class="btn" href="0004-extract-single-slide-template.html">下一课:抽取单页幻灯模板 →</a>
+  </div>
+
+</article>
+</body>
+</html>

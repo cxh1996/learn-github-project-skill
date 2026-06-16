@@ -1,0 +1,72 @@
+{
+  "repo": "stackblitz-labs/bolt.diy",
+  "displayName": "bolt.diy",
+  "category": "core-webapp",
+  "oneLine": "Bolt.new 官方开源版：浏览器内 AI 全栈网页/应用生成器，可选任意 LLM、自托管，产物是可运行的 Vite/Node 项目。",
+  "whatItDoes": "用户用自然语言描述需求，选定 LLM（支持 OpenAI、Anthropic、Ollama 等 19+ 提供商），AI 直接在浏览器里生成完整的多文件 Node.js/Web 项目并实时预览。它把\"对话→写文件→装依赖→启动 dev server→iframe 预览\"这条链路全部跑在 WebContainer（浏览器内 Node 运行时）里，无需后端服务器执行用户代码。可一键导出 ZIP、部署到 Netlify/Vercel/GitHub Pages，也有 Electron 桌面端。",
+  "htmlOutputMechanism": "核心是一套自定义的流式 XML 协议 + WebContainer 运行时，不是直接产 HTML 片段：1) LLM 在回复中输出 <boltArtifact title=... id=...> 包裹的若干 <boltAction>，action 的 type 有 file（写文件，必须给 filePath 并写【完整文件内容】，不支持 diff/patch）、shell（跑命令，如 npm install）、start（启动 dev server，如 npm run dev）、supabase。2) app/lib/runtime/message-parser.ts 的 StreamingMessageParser 边流式接收边解析这些标签，触发 onActionOpen/onActionStream/onActionClose 回调，把 file 内容写入 WebContainer 的虚拟文件系统（工作目录 /home/project，常量 WORK_DIR=/home/project）。3) WebContainer（@webcontainer/api 1.6.1，app/lib/webcontainer/index.ts，以 coep:'credentialless' boot）跑起 Vite dev server，并暴露一个预览 URL，形如 https://<id>.local-credentialless.webcontainer-api.io。4) app/components/workbench/Preview.tsx 用 <iframe sandbox=\"allow-scripts allow-forms ... allow-same-origin\" src={baseUrl}> 渲染该 URL，并注入 inspector-script.js 实现元素检查/截图。产物形态：一个完整的多文件、基于 Vite 的可运行 Node/Web 应用（React/Vue/Svelte/Astro/Remix 等 14 个 starter 模板可选），在浏览器里实时跑；可导出 ZIP 或部署。",
+  "install": "四种方式（来自 README）：\nA) 桌面应用：去 https://github.com/stackblitz-labs/bolt.diy/releases/latest 下对应平台二进制（Win/macOS/Linux）。macOS 若报\"已损坏\"执行：xattr -cr /path/to/Bolt.app\nB) Node.js 直接跑（推荐新手）：先装 Node.js LTS → npm install -g pnpm → pnpm install → pnpm run dev （默认 http://localhost:5173）\nC) Docker：cp .env.example .env 与 .env.local 并填 API key → pnpm run dockerbuild（开发镜像）或 pnpm run dockerbuild:prod（生产镜像）→ docker compose --profile development up 或 docker run --rm -p 5173:5173 --env-file .env.local bolt-ai:latest\nD) Git（开发者）：git clone -b stable https://github.com/stackblitz-labs/bolt.diy.git → cd bolt.diy → pnpm install → pnpm run dev\n注意：商用生产环境使用 WebContainer API 需向 StackBlitz 申请商业授权（POC/原型除外）。",
+  "minimalExample": "这是【发送给 bolt.diy 的一句 prompt】+【AI 实际产出的协议片段】（摘自 app/lib/common/prompts/optimized.ts 的真实示例，可直接当作\"最小样例\"理解其工作方式）：\n\n用户输入（在 http://localhost:5173 聊天框里）：\n> Build a snake game\n\nAI 回复中会包含如下结构（这就是 bolt.diy 的\"产物语言\"，message-parser 会解析它）：\n\n<boltArtifact id=\"snake-game\" title=\"Snake Game in HTML and JavaScript\">\n  <boltAction type=\"file\" filePath=\"package.json\">{\n  \"name\": \"snake\",\n  \"scripts\": { \"dev\": \"vite\" }\n}</boltAction>\n  <boltAction type=\"shell\">npm install --save-dev vite</boltAction>\n  <boltAction type=\"file\" filePath=\"index.html\"><!-- 完整 index.html 内容 --></boltAction>\n  <boltAction type=\"start\">npm run dev</boltAction>\n</boltArtifact>\n\n只要这段流式输出被解析完，WebContainer 里就会生成 package.json + index.html，跑起 vite，右侧 Preview iframe 自动显示可玩的贪吃蛇页面。\n\n快速本地验证最小步骤（终端）：\ngit clone -b stable https://github.com/stackblitz-labs/bolt.diy.git\ncd bolt.diy && pnpm install && pnpm run dev\n# 浏览器打开 http://localhost:5173 → 设置里填一个 API key（如 Anthropic）→ 输入 \"Build a snake game\"",
+  "keySyntaxOrApis": [
+    "<boltArtifact title=\"项目名\" id=\"xxx\">…</boltArtifact>：每个项目用一个 artifact 包裹（系统提示要求每项目一个综合 artifact）。",
+    "<boltAction type=\"file\" filePath=\"index.html\">完整文件内容</boltAction>：写文件。关键约束：必须写【整个文件】，因为 WebContainer 不支持 diff/patch；filePath 相对 /home/project。",
+    "<boltAction type=\"shell\">npm install</boltAction>：在 WebContainer 里执行 shell 命令（可用命令见白名单：cat/cp/ls/mkdir/node/python3/curl/jq 等，无 git/无 C 编译）。",
+    "<boltAction type=\"start\">npm run dev</boltAction>：启动 dev server，触发 Preview iframe 刷新（仅在必要时或装完依赖后用）。",
+    "<boltAction type=\"supabase\" operation=\"migration\" filePath=\"/supabase/migrations/x.sql\">…</boltAction> 与 operation=\"query\" projectId=\"…\"：数据库迁移+立即执行（成对出现）。",
+    "StreamingMessageParser（app/lib/runtime/message-parser.ts）：核心解析类，回调 onArtifactOpen/onActionOpen/onActionStream/onActionClose，是理解'AI 文本如何变成文件'的入口。",
+    "WebContainer.boot({ coep:'credentialless', workdirName:'project', forwardPreviewErrors:true })（app/lib/webcontainer/index.ts）：浏览器内 Node 运行时的启动方式；预览 URL 形如 https://<id>.local-credentialless.webcontainer-api.io。",
+    "环境变量配置 API key：.env.local 里 OPENAI_API_KEY=…、ANTHROPIC_API_KEY=…、OLLAMA_BASE_URL=http://127.0.0.1:11434、LMSTUDIO_BASE_URL=http://127.0.0.1:1234 等；也可在 UI 设置面板里填（存 cookie）。",
+    "STARTER_TEMPLATES（app/utils/constants.ts）：14 个内置启动模板（Expo/Astro/NextJS+shadcn/Vite+shadcn/Qwik/Remix/Slidev/SvelteKit/Vanilla Vite/Vite React/Vite TS/Vue/Angular/SolidJS），每个指向一个 githubRepo，新建项目时可选。"
+  ],
+  "reusablePatterns": "可抽取的核心模式是\"LLM 输出结构化动作标签 → 解析器流式消费 → 写文件/跑命令 → iframe 预览\"。具体可复用 HTML 模板方向：\n1) <boltArtifact>/<boltAction> 协议骨架：title/id/filePath/type 占位符，可作为\"让任意 LLM 产出可执行项目\"的提示词模板。\n2) Vite + index.html + 入口最小骨架：package.json(scripts.dev=vite) + index.html(挂载点) + src/main.tsx + src/App.tsx —— 这是从 optimized.ts 多个示例里反复出现的最小可跑结构，可参数化成\"组件名/样式库/数据源\"三占位符模板。\n3) iframe 沙箱预览壳（Preview.tsx）：sandbox 白名单 + allow 权限串 + 地址栏 + 端口切换 + 设备尺寸预设（iPhone SE…4K），可独立抽成\"任意本地 dev server 的安全预览容器\"。\n4) 设备外框 HTML 生成器：openInNewWindow() 用字符串拼接出一个带刘海/Home 键/圆角的 device-frame 包裹 iframe 的整页 HTML —— 这本身就是一段可直接复用的\"设备模拟外壳 HTML 模板\"。",
+  "templateExtractionStrategy": "建议从该项目派生两类模板：\nA) \"AI 项目生成协议\"提示词模板（最高价值）：抽取 optimized.ts 里 <artifact_info> + <examples> + CRITICAL RULES，做成一个可复用的 system prompt 骨架，占位符为 {{cwd}}、{{allowed_html_elements}}、{{supabase_state}}、{{example_snippets}}。骨架强制 LLM 用 <boltArtifact>/<boltAction type=file/shell/start> 输出完整文件、先装依赖后启动。任何\"用 LLM 生成可运行多文件项目\"的场景都能套。\nB) \"Vite 最小可跑 Web 应用\"产物模板：固定四文件 —— package.json（name + scripts.dev=vite + vite 依赖）、index.html（<div id=root> + <script type=module src=/src/main.tsx>）、src/main.tsx（createRoot 挂载）、src/App.tsx（业务组件）。占位符：{{app_title}}、{{component_body}}、{{style_lib}}（默认 tailwind/shadcn 可选）、{{data_source}}。配合一个简化版 iframe 预览壳（带 sandbox 白名单 + 设备尺寸下拉），即可复刻 bolt.diy 的\"生成即预览\"体验。\n关键占位符列表：{{artifact_id}}、{{artifact_title}}、{{file_path}}、{{file_content_full}}、{{shell_command}}、{{dev_server_cmd}}、{{device_frame_type}}、{{sandbox_allow_list}}。",
+  "officialLinks": [
+    "https://github.com/stackblitz-labs/bolt.diy",
+    "https://stackblitz-labs.github.io/bolt.diy/（官方文档站）",
+    "https://bolt.diy（在线 demo / 项目主页）",
+    "https://github.com/stackblitz-labs/bolt.diy/releases/latest（桌面端下载）",
+    "https://thinktank.ottomator.ai（社区）",
+    "https://studio.ottomator.ai（bolt.diy Expert 实验性 agent）",
+    "https://roadmap.sh/r/ottodev-roadmap-2ovzo（路线图）"
+  ],
+  "gotchas": [
+    "WebContainer 是浏览器内运行时，不支持 pip（仅 Python 标准库）、无 C/C++ 编译器、无 git 原生、不能跑 diff/patch —— 所以提示词强制 LLM 写【完整文件】而非增量补丁。",
+    "必须用支持 SharedArrayBuffer/COEP 的现代浏览器；WebContainer boot 用 coep:'credentialless'，老浏览器或非 HTTPS 本地可能起不来。",
+    "默认 http://localhost:5173；Docker 生产镜像也是暴露 5173，注意 0.0.0.0 绑定。",
+    "默认模型 claude-3-5-sonnet-latest（app/utils/constants.ts 的 DEFAULT_MODEL）；新手建议用 Anthropic Claude Sonnet 系列效果最好，小模型/本地模型因 system prompt 未针对优化可能效果差。",
+    "商用生产环境跑 WebContainer API 需向 StackBlift 购买商业授权（POC/原型免费），自托管做产品给客户用要留意许可。",
+    "pnpm 是硬性要求（packageManager: pnpm@9.14.4），用 npm/yarn 可能 lock 不一致；Node 需 >=18.18.0。",
+    "API key 两种存法：.env.local（生产推荐）或 UI 设置面板（存浏览器 cookie），二者都生效，cookie 方式换浏览器会丢。",
+    "stable 分支与 main 分支：README 建议普通用户用 stable（git clone -b stable），main 含 beta 功能更易出 bug。",
+    "macOS 桌面端首次打开若报'已损坏'需 xattr -cr。",
+    "STARTER_TEMPLATES 里 Sveltekit 那条的 githubRepo 写成 'bolt-sveltekit-template'（缺 owner 前缀，疑似笔误），用该模板时可能拉取失败。"
+  ],
+  "lessonsProposal": [
+    {
+      "n": 1,
+      "title": "把 bolt.diy 跑起来：本地安装与最小样例",
+      "goal": "用 pnpm install + pnpm run dev 起服务，在 http://localhost:5173 填一个 API key，输入 \"Build a snake game\" 跑通 AI→生成→预览全链路，亲眼看到 <boltAction> 协议如何变成可玩页面。"
+    },
+    {
+      "n": 2,
+      "title": "读懂产物语言：boltArtifact / boltAction 协议与 message-parser",
+      "goal": "精读 app/lib/common/prompts/optimized.ts 的 system prompt 和 app/lib/runtime/message-parser.ts 的 StreamingMessageParser，搞清 type=file/shell/start 各自如何被解析、为何必须写完整文件、file 内容如何去 markdown 代码块包裹。"
+    },
+    {
+      "n": 3,
+      "title": "WebContainer 运行时：浏览器里的 Node 与 iframe 预览",
+      "goal": "读 app/lib/webcontainer/index.ts 和 app/components/workbench/Preview.tsx，理解 WebContainer.boot 的 coep/workdirName 参数、dev server 如何暴露 *.local-credentialless.webcontainer-api.io URL、iframe 的 sandbox/allow 白名单如何设定。"
+    },
+    {
+      "n": 4,
+      "title": "多模型接入与 Starter 模板体系",
+      "goal": "看 app/lib/modules/llm（provider 注册/管理）和 app/utils/constants.ts 的 STARTER_TEMPLATES（14 个模板），掌握如何加一个新 provider、如何用模板把整个 githubRepo 灌进 WebContainer 作为起点。"
+    },
+    {
+      "n": 5,
+      "title": "动手抽取可复用模板（落点）",
+      "goal": "基于前 4 课，产出两个模板：①一套通用的 <boltArtifact>/<boltAction> system-prompt 骨架（含占位符 {{cwd}}/{{examples}}），让任意 LLM 生成可运行项目；②一个 Vite 最小可跑 Web 应用产物骨架（package.json+index.html+main.tsx+App.tsx 四文件占位符）+ 一个简化版 iframe 沙箱预览壳，复刻'生成即预览'体验。"
+    }
+  ],
+  "confidence": "high"
+}

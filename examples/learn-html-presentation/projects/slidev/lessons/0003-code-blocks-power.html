@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 代码块全家桶：高亮 / 点击逐行 / magic-move / Monaco</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slidev(use 模式) · 第 3 课 / 共 6 课</div>
+  <h1>代码块全家桶：高亮 / 点击逐行 / magic-move / Monaco</h1>
+
+  <div class="mission">
+    关联 Mission：技术分享 80% 在讲代码，而「讲代码」正是 Slidev 相对传统 PPT 的杀手锏。这节课的目标——
+    让你的代码块能逐行点击高亮、能类型悬浮、能平滑变形、甚至能在页面里直接编辑运行。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>写 <code>{1|2-3|all}</code> 行高亮，靠点击逐步讲解代码；</li>
+      <li>用四反引号 <code>magic-move</code> 让多段代码平滑变形，用 <code>twoslash</code> 悬浮类型；</li>
+      <li>用 <code>{monaco}</code>/<code>{monaco-run}</code> 把代码块变可编辑/可运行，并配 <code>&lt;arrow v-click&gt;</code> 指向。</li>
+    </ul>
+  </div>
+
+  <h2>1. 行高亮：点击逐行讲解</h2>
+  <p>代码块的语言后面加大括号，写「点击步进」的行号序列。空格分隔多步，<code>|</code> 是「这一步」，<code>-</code> 是范围，<code>all</code> 是全部：</p>
+  <pre><code>```ts {all|2|4-5}
+import { ref, computed } from 'vue'
+
+const count = ref(0)
+const double = computed(() =&gt; count.value * 2)
+```</code></pre>
+  <p>效果：第一次显示全部行（<code>all</code>），第一次点击只高亮第 2 行，再点击高亮第 4-5 行。演讲时按空格逐行推进。</p>
+  <p class="src">来源：<a href="https://sli.dev/guide/syntax">Syntax 指南（代码块增强）</a></p>
+
+  <h2>2. twoslash：TS 类型悬浮</h2>
+  <p>加 <code>twoslash</code> 标记，鼠标悬浮在变量/函数上会显示 TypeScript 类型提示：</p>
+  <pre><code>```ts twoslash
+import { ref } from 'vue'
+const count = ref(0)        // 悬浮显示 Ref&lt;number&gt;
+```</code></pre>
+
+  <h2>3. magic-move：多段代码平滑变形</h2>
+  <p>用<b>四反引号</b> <code>````</code> 包一段 <code>md magic-move</code>，里面放多个普通三反引号代码块，点击时会在它们之间做平滑变形动画（基于 shiki-magic-move）。讲代码演进时特别香：</p>
+  <pre><code>````md magic-move
+```ts
+const count = ref(0)
+```
+```ts
+const count = ref(0)
+const double = computed(() =&gt; count.value * 2)
+```
+````</code></pre>
+  <p class="src">来源：<a href="https://sli.dev/guide/syntax">Syntax 指南</a>（magic-move 写法）</p>
+
+  <h2>2 的重排：Monaco 实时编辑 / 运行</h2>
+  <p>把代码块变成浏览器里的 Monaco 编辑器，甚至能直接运行：</p>
+  <pre><code>```ts {monaco}        // 变可编辑编辑器
+const x = 1
+```
+
+```ts {monaco-run}    // 编辑后点运行按钮直接执行
+console.log(1 + 1)
+```</code></pre>
+
+  <h2>5. 配 <code>&lt;arrow v-click&gt;</code> 指向代码行</h2>
+  <p>光高亮还不够，常常想画个箭头指某一行。用内置 <code>&lt;Arrow&gt;</code> 组件配 <code>v-click</code>，在第 N 次点击时出现：</p>
+  <pre><code>```ts {all|2|4}
+const count = ref(0)
+const double = computed(() =&gt; count.value * 2)
+```
+
+&lt;arrow v-click="[1]" x1="350" y1="310" x2="195" y2="342" width="2" color="#ccc"/&gt;
+                       ↑ 第 1 次点击时画箭头，坐标指向第 2 行</code></pre>
+  <p class="src">来源：<a href="https://sli.dev/builtin/components">内置组件文档（Arrow）</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>写一段代码块，用 <code>{all|2|4-5}</code> 行高亮 + 一个 <code>&lt;arrow v-click&gt;</code>，
+    按空格能一步步把代码讲完，还自带箭头指引。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想让一段 TS 代码「全部显示 → 点击高亮第 2 行 → 再点击高亮第 4-5 行」，大括号里写什么？</q>
+    <ol>
+      <li><code>{2,4,5}</code></li>
+      <li><code>{all|2|4-5}</code></li>
+      <li><code>{2;4;5}</code></li>
+      <li><code>step: 2,4-5</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>|</code> 分隔点击步，<code>all</code> 是全部，<code>2</code> 是单行，<code>4-5</code> 是行范围。A 错：逗号不是步进分隔符。C 错：分号不是合法写法。D 错：没有 <code>step:</code> 这种语法。</div>
+    </details>
+
+    <q>2. 想让多段代码在点击时「平滑变形」（比如 ref 演进到 ref+computed），正确的包裹方式是？</q>
+    <ol>
+      <li>用三反引号 + <code>magic-move</code> 标记</li>
+      <li>用四反引号 <code>````</code> 包 <code>md magic-move</code>，里面放多个三反引号代码块</li>
+      <li>用 <code>&lt;MagicMove&gt;</code> 组件包多个 <code>&lt;pre&gt;</code></li>
+      <li>用 <code>transition: morph</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。magic-move 需要<b>四反引号</b> <code>````</code> 包 <code>md magic-move</code>，内部用三反引号写多个代码块，基于 shiki-magic-move 做变形。A 错：三反引号没法当外层包裹多块。C 错：没有 <code>&lt;MagicMove&gt;</code> 这个内置组件（动画靠 markdown 语法）。D 错：transition 是翻页过渡，不做代码变形。</div>
+    </details>
+
+    <q>3. 想在页面上让代码块<b>可编辑</b>（带 Monaco 编辑器），标记写什么？</q>
+    <ol>
+      <li><code>{editable}</code></li>
+      <li><code>{monaco}</code></li>
+      <li><code>editor: true</code></li>
+      <li><code>live: true</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>{monaco}</code> 把代码块变 Monaco 编辑器可编辑；想「编辑后还能运行」用 <code>{monaco-run}</code>。A/C/D 都不是合法标记。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如：「行高亮坐标对不上怎么办？」
+    （提示：坐标系是相对代码块容器的像素值，<code>&lt;Arrow&gt;</code> 的 x1/y1/x2/y2 要自己试。）
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://sli.dev/guide/syntax">Slidev Syntax 指南</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Slidev 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-layouts-and-themes.html">← 上一课：布局与主题</a>
+    <a class="btn" href="0004-animations-and-interactions.html">下一课：动画与交互 →</a>
+  </div>
+
+</article>
+</body>
+</html>

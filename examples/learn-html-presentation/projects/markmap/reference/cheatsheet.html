@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markmap 速查表</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; border-bottom:1px solid var(--rule); padding-bottom:.3rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  table { width:100%; border-collapse: collapse; font-size:.92rem; margin:.5rem 0; }
+  th, td { border:1px solid var(--rule); padding:.45rem .6rem; text-align:left; vertical-align:top; }
+  th { background: var(--soft); }
+  td code { font-size:.82em; }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; border-radius:0; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Markmap(use 模式) · 速查表</div>
+  <h1>Markmap 核心速查表</h1>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">markmap/markmap</a> ·
+     <a href="https://markmap.js.org/docs">docs</a> ·
+     <a href="https://markmap.js.org/repl">REPL</a></p>
+
+  <h2>1. 两个包 + 两个职责</h2>
+  <table>
+    <tr><th>包</th><th>职责</th><th>关键导出</th></tr>
+    <tr><td><code>markmap-lib</code></td><td>解析 Markdown → 数据树</td><td><code>Transformer</code></td></tr>
+    <tr><td><code>markmap-view</code></td><td>把数据树渲染到 SVG</td><td><code>Markmap</code></td></tr>
+    <tr><td><code>markmap-cli</code></td><td>命令行把 .md 导出单文件 HTML</td><td><code>npx markmap-cli</code></td></tr>
+  </table>
+  <p class="src">注意:库形式两个包都要装;<code>markmap-lib</code> 管解析,<code>markmap-view</code> 管渲染。</p>
+
+  <h2>2. CLI 一条命令</h2>
+  <pre><code>npx markmap-cli input.md -o output.html     # 生成单文件可分享
+npx markmap-cli notes.md --no-open         # 不自动打开浏览器
+npx markmap-cli notes.md --watch           # 改 .md 实时刷新</code></pre>
+  <p class="src">导出的 HTML 自带依赖(standalone),可直接发给别人。</p>
+
+  <h2>3. 库形式 API(4 个调用)</h2>
+  <pre><code>import { Transformer } from 'markmap-lib';
+import { Markmap } from 'markmap-view';
+
+// 1) 解析:Markdown → 数据树 root
+const transformer = new Transformer();
+const { root } = transformer.transform('# 主题\n## 分支1');
+
+// 2) 渲染:容器必须是 &lt;svg&gt;(不是 div!)
+Markmap.create('#markmap', null, root);     // opts 传 null 用默认
+
+// 3) 更新数据
+// mm.setData(newRoot)
+
+// 4) 自适应缩放到整图
+// mm.fit()</code></pre>
+
+  <h2>4. Markmap.create 签名与 opts</h2>
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td><code>Markmap.create(svg, opts, root)</code></td><td>返回 Markmap 实例;<code>svg</code> 是选择器或元素</td></tr>
+    <tr><td><code>opts</code></td><td>控制配色 / 间距 / duration(动画时长)等</td></tr>
+    <tr><td><code>mm.setData(root)</code></td><td>用新数据树更新渲染</td></tr>
+    <tr><td><code>mm.fit()</code></td><td>自适应缩放,让整图铺满容器</td></tr>
+  </table>
+
+  <h2>5. Markdown 怎么写 = 节点怎么排</h2>
+  <ul>
+    <li><b>标题层级</b> = 父子层级:<code>#</code> 是根,<code>##</code> 是一级子节点,以此类推。</li>
+    <li><b>列表</b> <code>-</code> 也能成节点(列表嵌套 = 节点嵌套)。</li>
+    <li>支持 Markdown 的链接、代码、图片、公式等元素。</li>
+    <li><b>frontmatter</b> 可配置 markmap 选项(放在文件顶部 <code>---</code> 之间)。</li>
+  </ul>
+
+  <h2>6. 三个坑(容易踩)</h2>
+  <ol>
+    <li>容器必须是 <code>&lt;svg&gt;</code> 元素,<b>不是 div</b>。</li>
+    <li>装库要装<b>两个</b>:<code>markmap-lib</code> + <code>markmap-view</code>。</li>
+    <li>顶层 README 简,详细 API 看 <a href="https://markmap.js.org/docs">docs</a>。</li>
+  </ol>
+
+  <h2>7. 免安装在线试</h2>
+  <p><a href="https://markmap.js.org/repl">https://markmap.js.org/repl</a> —— 左贴 Markdown,右出导图。</p>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "repo": "nexu-io/html-anything",
+  "displayName": "HTML Anything",
+  "category": "core-webapp",
+  "oneLine": "「Markdown 是草稿，HTML 才是给人读的」——agent 时代的 HTML 编辑器：本地 agent 把任意输入变成可直发的单文件 HTML，一键导微信/X/知乎。",
+  "whatItDoes": "HTML Anything 是 Open Design 团队出品的「agent HTML 编辑器」。核心理念：写作用 Markdown，但读者要的是 HTML，所以按 ⌘+Enter 后你的本地 AI agent 把任意输入（Markdown/CSV/Excel/JSON/SQL/笔记）秒变成 ship-ready 单文件 HTML，再一键发到微信/X/知乎或下载 .html/.png。零 API key（复用你已登录的 CLI 会话）。自动探测 8 个 coding-agent CLI，75 个可组合 skill 模板覆盖 9 种交付面（杂志文章/演示/简历/海报/小红书卡/推文卡/web 原型/数据报告/Hyperframes 视频）。Apache-2.0。与你的「内容→HTML 呈现」目标最直接对口。",
+  "htmlOutputMechanism": "POST /api/convert（SSE）：spawn 你的本地 coding-agent CLI，把 stdout 的 JSON-line 流解析出文本 delta，作为 SSE 事件推给前端，客户端把内容追加进 sandboxed iframe 的 srcdoc 实时渲染。技能（SKILL.md）里写死硬约束（CJK 字体栈、8px 基线网格、对比度≥4.5、必须用真实数据）防 AI slop。导出：juice 内联 CSS→微信；modern-screenshot→2× PNG→剪贴板；mjx→知乎公式图；下载 .html/.png。",
+  "install": "git clone https://github.com/nexu-io/html-anything → cd → pnpm install → pnpm -F @html-anything/next dev → http://localhost:3000。无需 API key（复用你已 claude login / cursor login / gemini auth 的会话）。",
+  "minimalExample": "pnpm -F @html-anything/next dev\\n# 浏览器开 :3000 → 顶栏自动探测已登录的 CLI → 选 skill 模板(如 deck-swiss-international / article-magazine / card-xiaohongshu) → 粘贴内容 → ⌘+Enter\\n# agent 流式产出 HTML 到右侧 iframe → 一键导出微信/X/知乎 或下载 .html/.png\\n\\n# 8 个支持 CLI(自动探测 PATH): claude / codex / cursor-agent / gemini / copilot / opencode / qwen / aider",
+  "keySyntaxOrApis": [
+    "启动：pnpm -F @html-anything/next dev（pnpm workspace；next/ 是主应用，e2e/ 是 Playwright）",
+    "9 种交付面 surface：magazine article / keynote deck / résumé / poster / Xiaohongshu card / tweet card / web prototype / data report / Hyperframes video",
+    "75 skills 是文件夹（SKILL.md + example.html），放 next/src/lib/templates/skills/，重启即被 picker 发现；mode×scenario 两个轴",
+    "SSE 流式渲染：POST /api/convert，agent stdout JSON-line → text delta → iframe srcdoc 实时追加，可随时中断",
+    "硬约束（写进每个 SKILL.md）：CJK 字体栈、8px 基线网格、圆角软阴影无纯黑白、对比度≥4.5、必须真实数据",
+    "一键导出：juice(微信) / modern-screenshot→PNG(X/微博/小红书) / mjx→data-eeimg(知乎) / 下载 .html / .png",
+    "沙箱预览：<iframe sandbox=\"allow-scripts allow-same-origin\">，第三方脚本可跑但 cookie/localStorage 隔离",
+    "输入自动识别：Markdown/CSV/TSV/JSON/SQL/纯文本，papaparse+xlsx 浏览器内解析，不上传"
+  ],
+  "reusablePatterns": "1) 「skill = 一个带 example.html 的文件夹」就是现成的模板范式——每个 skill 都是一个可复用 HTML 模板 + 硬约束 prompt。2) Markdown/CSV/JSON 输入 → agent → 单文件 HTML 输出的 pipeline。3) 硬约束防 AI slop（CJK 字体/8px 网格/对比度/真实数据）——可迁移到自己的模板注释里。4) juice 内联 CSS 实现微信/X 一键粘贴。",
+  "templateExtractionStrategy": "HTML Anything 本质就是「75 个可复用 HTML 模板 + 让 agent 填充」的集合，与你的目标完全同构。派生动作：① 借鉴其 8px 基线网格 + CJK 字体栈硬约束，强化 templates/ 现有模板的「打印友好+中文优先」；② 学其 SKILL.md 结构给每个模板配一段「填充指令 + 硬约束」注释，让 AI 填充时守规矩；③ 借鉴其导出思路（juice 内联 CSS / 截图 PNG）扩展模板的可分享性。",
+  "officialLinks": ["https://github.com/nexu-io/html-anything", "https://open-design.ai/html-anything/", "https://github.com/nexu-io/open-design"],
+  "gotchas": [
+    "复用已登录 CLI 会话（claude login 等），不另付 API key；前提是 PATH 上有并已登录",
+    "PATH 扫描包含 ~/.local/bin、~/.bun/bin、/opt/homebrew/bin、~/.npm-global/bin（GUI 启动的 Node 常漏的目录）",
+    "安全：/api/* 有 Host 头白名单防 DNS rebinding；LAN/反代需 HTML_ANYTHING_ALLOWED_HOSTS / HTML_ANYTHING_ALLOW_ANY_HOST",
+    "Hyperframes→mp4 一键交接 Remotion 尚在开发中（README 状态表）"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"30 秒跑起来：pnpm dev + 选模板 + ⌘+Enter","goal":"clone、装依赖、起 :3000，自动探测已登录 CLI，选一个 skill 模板粘贴内容，看到 agent 流式产出 HTML。"},
+    {"n":2,"title":"75 skills 的结构：SKILL.md + example.html 文件夹","goal":"理解 skill=文件夹（mode×scenario 两轴），打开 example.html 看真实产物，能照着加自己的 skill。"},
+    {"n":3,"title":"硬约束防 slop + 一键导出微信/X/知乎","goal":"读懂 8px 网格/CJK 字体/对比度/真实数据约束，用 juice/screenshot 导出到各平台。"},
+    {"n":4,"title":"抽取模板：把 skill 范式迁移到自己的模板库","goal":"借鉴「SKILL.md 填充指令+硬约束+example.html」结构，给 templates/ 每个模板配填充指令与硬约束注释。"}
+  ],
+  "confidence": "high"
+}

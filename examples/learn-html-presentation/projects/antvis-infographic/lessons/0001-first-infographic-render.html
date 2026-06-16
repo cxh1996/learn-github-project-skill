@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 5 分钟第一张信息图</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Infographic（use 模式）· 第 1 课 / 共 4 课</div>
+  <h1>5 分钟第一张信息图：Infographic 实例 + render</h1>
+
+  <div class="mission">
+    关联 Mission：<b>跑起来</b>。这节课的目标——装好 <code>@antv/infographic</code>，
+    用 <code>new Infographic + render(list-row DSL)</code> 在浏览器看到第一张 SVG 信息图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 npm 正确安装 <code>@antv/infographic</code> 包。</li>
+      <li>新建一个 Infographic 实例并挂载到页面容器。</li>
+      <li>调用 <code>render()</code> 传入最小 DSL，在浏览器看到一张水平箭头步骤信息图（SVG）。</li>
+    </ul>
+  </div>
+
+  <h2>1. 它是什么、为什么 5 分钟能出图</h2>
+  <p>
+    AntV Infographic 是 AntV 的下一代「声明式信息图可视化引擎」。它的核心套路很简单：
+    给它一个容器，再把一段<b>声明式文本 DSL</b> 喂给 <code>render()</code>，它就会在容器里渲染出一张高质量信息图，
+    默认输出 SVG（高保真、可二次编辑）。内置约 200 个模板，连模板都随包自带，所以「装包 → 渲染」就够出图了。
+  </p>
+  <p class="src">来源：<a href="https://github.com/antvis/infographic">GitHub 仓库 README</a> ·
+     <a href="https://infographic.antv.vision">官网</a></p>
+
+  <h2>2. 第一步：安装包</h2>
+  <p>包名是 <code>@antv/infographic</code>（注意是带 scope 的包名，不是 <code>antv-infographic</code>）。</p>
+  <pre><code>npm install @antv/infographic</code></pre>
+  <p class="src">来源：<a href="https://github.com/antvis/infographic">GitHub 仓库</a>（install 字段）</p>
+
+  <h2>3. 第二步：HTML 容器 + 实例 + render</h2>
+  <p>页面里放一个挂载点（如 <code>#container</code>），然后用官方最小样例把它跑起来。</p>
+  <pre><code>&lt;!-- 页面里要有这个容器 --&gt;
+&lt;div id="container"&gt;&lt;/div&gt;
+
+import { Infographic } from '@antv/infographic';
+const ig = new Infographic({
+  container: '#container', width: '100%', height: '100%', editable: true,
+});
+ig.render(`
+infographic list-row-simple-horizontal-arrow
+data
+  lists
+    - label Step 1
+      desc Start
+    - label Step 2
+      desc In Progress
+    - label Step 3
+      desc Complete
+`);</code></pre>
+  <p>几个要点先记住，后面几课会拆开讲：</p>
+  <ul>
+    <li><code>container</code> 指向页面里的挂载容器；<code>width / height</code> 控制尺寸。</li>
+    <li><code>editable: true</code> 会<b>开启内置编辑器</b>，AI 出图后还能可视化二次编辑。</li>
+    <li>DSL 第 1 行 <code>infographic &lt;模板名&gt;</code> 选模板；<code>data</code> 段里用 <code>lists</code> 放数据。</li>
+  </ul>
+  <p class="src">来源：<a href="https://infographic.antv.vision/learn">官方 Learn 教程</a>（minimalExample）</p>
+
+  <h2>4. 你应该看到什么</h2>
+  <p>
+    运行后，<code>#container</code> 里会出现一张<b>横向箭头步骤信息图</b>（list-row-simple-horizontal-arrow 模板），
+    三个步骤 Step 1 → Step 2 → Step 3 依次排列，每个步骤下方带描述文字。因为是 SVG，
+    你可以右键检查、放大不糊。如果开了 <code>editable</code>，还能点进去编辑。
+  </p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>你的浏览器里出现了一张 SVG 信息图——这是后面所有内容（语法 / 流式 / 模板）的起点。保存这个最小 HTML，它就是你以后随手出图的「种子页面」。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 安装 AntV Infographic 渲染引擎的正确 npm 命令是？</q>
+    <ol>
+      <li><code>npm install antv-infographic</code></li>
+      <li><code>npm install @antv/infographic</code></li>
+      <li><code>npm install @antvis/infographic</code></li>
+      <li><code>npm install infographic</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。包名是带 scope 的 <code>@antv/infographic</code>。
+        A 少了 <code>@antv/</code> scope；C 的 scope 写成了 <code>@antvis/</code>（组织名是 antv，仓库在 antvis 下，但 npm scope 是 <code>@antv</code>）；
+        D 是个无关的通用名字，不是本引擎。</div>
+    </details>
+
+    <q>2. 把信息图渲染到页面，关键的两个调用是？</q>
+    <ol>
+      <li><code>new Chart()</code> 然后 <code>chart.draw()</code></li>
+      <li><code>new Infographic({container,...})</code> 然后 <code>ig.render(DSL字符串)</code></li>
+      <li><code>createInfographic()</code> 然后 <code>ig.paint()</code></li>
+      <li><code>Infographic.mount()</code> 然后 <code>ig.svg()</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。官方 API 就是 <code>new Infographic({...})</code> 建实例、<code>render(语法字符串)</code> 渲染。
+        A 是别的库的写法；C/D 的方法名都是编造的，引擎里没有 <code>paint / draw / svg</code> 这些入口。</div>
+    </details>
+
+    <q>3. 想让 AI 生成完信息图后还能可视化编辑，创建实例时要怎么做？</q>
+    <ol>
+      <li>在 DSL 第一行加 <code>editable</code></li>
+      <li>调用 <code>ig.edit(true)</code></li>
+      <li>传 <code>editable: true</code> 给构造函数</li>
+      <li>渲染后调用 <code>ig.enableEditor()</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。内置编辑器由构造参数 <code>editable: true</code> 开启。
+        A 错：DSL 里没有 <code>editable</code> 关键字；B/D 错：没有 <code>edit()</code> / <code>enableEditor()</code> 这两个方法。
+        官方最小样例里就是 <code>new Infographic({..., editable: true})</code>。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以追问：「我不想用 npm，能用 CDN 引入吗？」或「<code>container</code> 可以传 DOM 元素吗？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）:</b>
+     <a class="src" href="https://infographic.antv.vision/learn">官方 Learn 教程站</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">AntV Infographic 核心速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-declarative-syntax-template-and-data.html">下一课：读懂声明式语法：模板名 + data/lists →</a>
+  </div>
+
+</article>
+</body>
+</html>

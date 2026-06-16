@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 抽取令牌化 HTML 模板(终点)</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Open Design(use 模式)· 第 4 课 / 共 4 课(终点)</div>
+  <h1>抽取模板理念:DESIGN.md 令牌化迁移到自己模板</h1>
+
+  <div class="mission">
+    关联 Mission:Success 终点条「把 9 段品牌契约迁成自己 templates/ 的设计令牌块」与本课程总目标「抽取一个可复用的 HTML 模板」。
+    这节课的目标 —— 把 OD「换 DESIGN.md 即换皮」的精髓,落成你自己模板库里「换品牌不换内容」的令牌化 HTML 模板。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清 OD 的「派生理念」为何不是搬代码,而是搬架构思路。</li>
+      <li>把 9 段品牌契约浓缩成一个 CSS 变量「设计令牌块」(配色/字体/间距/圆角)。</li>
+      <li>产出一个「换品牌只改变量、内容不动」的可复用 HTML 模板。</li>
+    </ul>
+  </div>
+
+  <h2>1. 派生理念,而非搬代码</h2>
+  <p>OD 是桌面应用,搬不动它的代码。但它的「换 DESIGN.md 即换皮」可以下沉为一个 CSS 变量块,落到你自己的 HTML 模板库里。这就是「主题令牌化」—— 也是它与 html-video / html-anything 同源的精华所在(母体提供理念,子项目各取所需)。</p>
+  <p class="src">来源:templateExtractionStrategy 字段。</p>
+
+  <h2>2. 把 9 段契约浓缩成令牌</h2>
+  <p>OD 的 DESIGN.md 有 9 段(color/typography/spacing/layout/components/motion/voice/brand/anti-patterns)。迁移到自己模板时,先把最影响「皮」的四类(color/typography/spacing/圆角)提为 CSS 自定义属性:</p>
+<pre><code>/* templates/landing/tokens.css  —— 换品牌只改这一个文件 */
+:root {
+  /* color */
+  --brand-primary:   #5e6ad2;  /* Linear 紫 */
+  --brand-bg:        #ffffff;
+  --brand-ink:       #1a1a1a;
+
+  /* typography */
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-scale: 1.067;          /* major third */
+
+  /* spacing */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+
+  /* radius */
+  --radius: 12px;
+}</code></pre>
+  <p class="src">来源:templateExtractionStrategy 字段(设计令牌块 = 配色/字体/间距/圆角 CSS 变量)。</p>
+
+  <h2>3. 内容不动,换皮只改变量</h2>
+  <p>模板正文里<b>不要写死</b>任何品牌值,全部引用令牌:</p>
+<pre><code>&lt;!-- templates/landing/index.html --&gt;
+&lt;section class="hero"&gt;
+  &lt;h1&gt;{{title}}&lt;/h1&gt;
+  &lt;p&gt;{{subtitle}}&lt;/p&gt;
+  &lt;a class="btn-primary" href="{{cta.href}}"&gt;{{cta.label}}&lt;/a&gt;
+&lt;/section&gt;
+
+&lt;style&gt;
+  .hero { background: var(--brand-bg); color: var(--brand-ink);
+          padding: var(--space-3); font-family: var(--font-sans); }
+  .btn-primary { background: var(--brand-primary); color: #fff;
+                 border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
+&lt;/style&gt;</code></pre>
+  <p>换品牌时,只替换 <code>tokens.css</code> 这一个文件(或换 <code>&lt;link&gt;</code> 指向的另一套令牌),<code>index.html</code> 一行都不用动 —— 这就是 OD「换 DESIGN.md 即换皮」在你模板里的等价物。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利(也是本课程的交付物):</b>你有了一个 <code>templates/landing/</code> 目录,内含 <code>tokens.css</code>(令牌)+ <code>index.html</code>(只引用令牌、内容占位用 <code>{{}}</code>)。复制一份 <code>tokens.css</code> 改几个变量,就是另一个品牌皮 —— 你完成了「抽取一个可复用的 HTML 模板」这个总目标。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 把 OD 的理念迁到自己模板,正确做法是?</q>
+    <ol>
+      <li>把 OD 桌面应用的源码整段复制进项目</li>
+      <li>把「9 段品牌契约」浓缩成 CSS 变量(设计令牌块),内容引用令牌</li>
+      <li>在模板里写死 Linear 的配色 hex 值</li>
+      <li>放弃 HTML,改用 OD 的 plugin API 动态生成</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。templateExtractionStrategy 明确:「派生理念(而非搬代码)……给 templates/ 每个模板配一个小的『设计令牌块』(配色/字体/间距/圆角 CSS 变量),换品牌只改变量、内容不动」。A 搬不动且没必要;C 无法换皮;D 背离「抽取静态可复用模板」目标。</div>
+    </details>
+
+    <q>2. 在令牌化模板里,「换皮」应该改哪个文件?</q>
+    <ol>
+      <li><code>index.html</code> 的正文结构</li>
+      <li><code>tokens.css</code>(或换一个令牌文件)</li>
+      <li>每处 <code>var(--brand-primary)</code> 的引用</li>
+      <li>agent 的 API key</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。令牌化的全部意义就是「换品牌只改变量、内容不动」,所以改 <code>tokens.css</code> 一处即可。A 内容应不动;C 应集中改定义而非逐处引用;D 与换皮无关。</div>
+    </details>
+
+    <q>3. OD 与 html-video / html-anything 的关系是?</q>
+    <ol>
+      <li>三者互相竞争、功能完全重叠</li>
+      <li>OD 是母体生态,HTML Anything 与 Hyperframes 各自从 OD 抽取一类能力成独立项目</li>
+      <li>OD 是 Hyperframes 的一个插件</li>
+      <li>三者毫无关系,只是名字像</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。whatItDoes 写 OD「是 html-video 与 html-anything 的『母体』生态」:HTML Anything 抽 OD 的 skill 机制成 75 skill 编辑器;Hyperframes 抽 OD 的 HTML→video 能力成独立渲染引擎。A/C/D 均与调研相悖。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b> —— 比如可以问:「我想把 voice(语气)这一段也令牌化,该用什么形式?文案模板 + CSS 类可以吗?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/open-design">Open Design GitHub 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Open Design 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-od-cli-and-mcp-server.html">← 上一课:od CLI 与 MCP</a>
+    <span>这是最后一课 · 🎓 课程完成</span>
+  </div>
+
+</article>
+</body>
+</html>

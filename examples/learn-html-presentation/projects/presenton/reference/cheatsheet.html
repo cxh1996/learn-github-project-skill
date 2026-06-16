@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenton · 核心速查表</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 760px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 2px solid var(--accent); padding-bottom:.3rem; }
+  h3 { font-size: 1rem; margin-top: 1.2rem; }
+  p, li { font-size: .95rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .9rem 1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  table { width:100%; border-collapse: collapse; font-size: .88rem; margin:.4rem 0 .8rem; }
+  th, td { border:1px solid var(--rule); padding:.4rem .55rem; text-align:left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .src { font-size: .82rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  .tip { background: var(--soft); border:1px solid var(--rule); border-radius:8px; padding:.7rem 1rem; font-size:.9rem; margin:.6rem 0; }
+  .tip b { color: var(--good); }
+  @media print { body { background:#fff; padding:0; } article { box-shadow:none; max-width:100%; } }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Presenton(use 模式) · 速查表</div>
+  <h1>Presenton 核心速查表</h1>
+  <p class="src">打印友好。所有命令/字段均引自官方文档约定,见 <a href="https://docs.presenton.ai">docs.presenton.ai</a>。</p>
+
+  <h2>1. 一行启动(Docker)</h2>
+  <pre><code>docker run -it --name presenton \
+  -p 5000:80 \
+  -v "./app_data:/app_data" \
+  ghcr.io/presenton/presenton:latest</code></pre>
+  <p>浏览器打开 <code>http://localhost:5000</code>。</p>
+  <div class="tip"><b>记住</b>:数据落在挂载的 <code>./app_data</code>;删容器不会删数据,但别删错卷。</div>
+
+  <h2>2. 环境变量(LLM 与图片源)</h2>
+  <table>
+    <tr><th>变量</th><th>取值</th><th>说明</th></tr>
+    <tr><td><code>LLM</code></td><td><code>openai</code> / <code>google</code> / <code>anthropic</code> / <code>ollama</code> / <code>custom</code></td><td>选择底层大模型 provider</td></tr>
+    <tr><td><code>*_API_KEY</code></td><td>各 provider 的 key</td><td>如 <code>OPENAI_API_KEY</code> / <code>GOOGLE_API_KEY</code> / <code>ANTHROPIC_API_KEY</code></td></tr>
+    <tr><td><code>*_MODEL</code></td><td>模型名</td><td>对应 provider 的具体模型</td></tr>
+    <tr><td><code>IMAGE_PROVIDER</code></td><td><code>dall-e-3</code> / <code>gemini_flash</code> / <code>pexels</code> / <code>pixabay</code> / <code>comfyui</code></td><td>配图来源</td></tr>
+    <tr><td><code>CAN_CHANGE_KEYS</code></td><td><code>false</code></td><td>隐藏并锁定 API Key(团队部署)</td></tr>
+  </table>
+  <p>注入示例:<code>-e LLM=ollama -e IMAGE_PROVIDER=pixabay</code></p>
+
+  <h2>3. HTTP API · 程序化生成</h2>
+  <h3>端点</h3>
+  <p><code>POST /api/v1/ppt/presentation/generate</code></p>
+  <h3>请求体字段</h3>
+  <table>
+    <tr><th>字段</th><th>含义</th></tr>
+    <tr><td><code>content</code></td><td>演示主题/输入文本</td></tr>
+    <tr><td><code>n_slides</code></td><td>幻灯片数量</td></tr>
+    <tr><td><code>language</code></td><td>输出语言,如 <code>English</code> / <code>Chinese</code></td></tr>
+    <tr><td><code>template</code></td><td>模板名,如 <code>general</code></td></tr>
+    <tr><td><code>tone</code></td><td>语气</td></tr>
+    <tr><td><code>verbosity</code></td><td>详略程度</td></tr>
+    <tr><td><code>export_as</code></td><td>导出格式,如 <code>pptx</code></td></tr>
+    <tr><td><code>include_*</code></td><td>各类 include 开关</td></tr>
+  </table>
+  <h3>最小请求</h3>
+  <pre><code>curl -X POST http://localhost:5000/api/v1/ppt/presentation/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"content":"机器学习入门","n_slides":5,"language":"English","template":"general","export_as":"pptx"}'
+# 返回 {presentation_id, path, edit_path}</code></pre>
+
+  <h2>4. MCP server</h2>
+  <p>内置 MCP server,可让 AI agent 直接生成演示(无需手点 UI)。详见 <a class="src" href="https://docs.presenton.ai">官方文档</a>。</p>
+
+  <h2>5. UI 流程速记</h2>
+  <pre><code>prompt → 生成大纲 → 审阅大纲 → 选主题 → AI 逐页填充 → 编辑 → 导出 PPTX/PDF</code></pre>
+
+  <h2>6. 坑 &amp; 提示</h2>
+  <ul>
+    <li>默认端口 <b>5000</b>;数据在 <code>./app_data</code>。</li>
+    <li><b>PPTX 是主输出</b>;PDF 走 PPTX 转换。</li>
+    <li>本地 GPU:<code>--gpus=all</code> + NVIDIA Container Toolkit,可跑本地 Ollama。</li>
+    <li>每张幻灯本质上 = <b>一段 HTML + Tailwind CSS 模板</b>,AI 填占位。</li>
+  </ul>
+
+  <h2>7. 可复用模板理念(本课最终交付)</h2>
+  <ul>
+    <li><b>单页幻灯 = 结构化 HTML</b>:标题 / 副标题 / 要点 / 配图占位。</li>
+    <li><b>大纲 → 逐页填充</b>的 pipeline。</li>
+    <li>把品牌色固化为 <b>Tailwind 主题变量</b>复用。</li>
+  </ul>
+
+  <p class="src">来源:<a href="https://github.com/presenton/presenton">GitHub 仓库</a> · <a href="https://docs.presenton.ai">官方文档</a> · <a href="https://presenton.ai">官网</a></p>
+
+</article>
+</body>
+</html>

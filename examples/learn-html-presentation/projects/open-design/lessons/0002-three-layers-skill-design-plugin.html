@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 三层组合:SKILL.md + DESIGN.md + plugin</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Open Design(use 模式)· 第 2 课 / 共 4 课</div>
+  <h1>三层组合:SKILL.md 技能 + DESIGN.md 品牌 + plugin</h1>
+
+  <div class="mission">
+    关联 Mission:Success 第二条「理解三层架构并能换 DESIGN.md 看换皮」,以及 Why 里「品牌、品味、流程各自成文件、可版本化」。
+    这节课的目标 —— 搞清 OD 的核心架构是技能/品牌/插件三件套可组合,亲手换一个 DESIGN.md 看产出换皮。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说清 SKILL.md / DESIGN.md / plugin 各管哪一层、为什么分开。</li>
+      <li>用同一句 brief + 同一个 skill,只换 DESIGN.md,看到产出从一套品牌变到另一套品牌。</li>
+      <li>解释为什么「内容 + 品牌契约分离」是 OD 可复用的关键理念。</li>
+    </ul>
+  </div>
+
+  <h2>1. 三层各管什么</h2>
+  <p>OD 的全部价值都在「品牌、品味、流程各自成文件、可版本化」。三层分别是:</p>
+  <ul>
+    <li><b>SKILL.md(技能)</b>:产出模式协议(Claude Code 同款),folder 形式,带 <code>od:</code> frontmatter,字段含 <code>mode</code> / <code>platform</code> / <code>scenario</code> / <code>preview</code> / <code>design_system.requires</code>。它决定「产出什么形态的东西」。</li>
+    <li><b>DESIGN.md(品牌契约)</b>:9 段 schema —— color / typography / spacing / layout / components / motion / voice / brand / anti-patterns。随附 150 个品牌级设计系统(如 Linear)。它决定「产出长什么样、什么品味」。</li>
+    <li><b>plugin(流程)</b>:把 brief → artifact 的步骤串成工作流,可 <code>od plugin apply</code> 跑。它决定「怎么从一句话走到交付」。</li>
+  </ul>
+  <p class="src">来源:keySyntaxOrApis 字段(核心循环 / SKILL.md / DESIGN.md / plugin)与 whatItDoes 字段。</p>
+
+  <h2>2. 把组合关系记成一个循环</h2>
+  <p>核心循环:<code>brief → plugin → direction → design system → artifact → handoff → memory</code>。plugin 负责把 brief 推进到方向锁定,再绑一个 design system,最后产出 artifact。</p>
+  <p class="src">来源:keySyntaxOrApis[0]</p>
+
+  <h2>3. 亲手换皮:换 DESIGN.md 看产出变化</h2>
+  <p>用同一句 brief、同一个 skill(比如 landing page),只换 DESIGN.md:</p>
+<pre><code># 第一次:Linear 品牌契约
+&gt; Use open-design to generate a landing page with the Linear design system
+
+# 第二次:换一个品牌契约(同 brief)
+&gt; Use open-design to generate a landing page with the Stripe design system</code></pre>
+  <p>两次产出的<b>内容结构一致</b>,但配色/字体/间距/动效/语气全换 —— 这就是「换 DESIGN.md 即换皮」。底层原理是 agent 在沙箱 iframe 里读 DESIGN.md 渲染单页 HTML artifact。</p>
+  <p class="src">来源:htmlOutputMechanism 字段;minimalExample 字段。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>同一句 brief 跑两次,只换 DESIGN.md,你拿到两个「同骨架不同皮」的 HTML artifact —— 你已经亲手验证了「内容 + 品牌契约分离」。第 4 课会把这套理念迁到你自己模板里。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. DESIGN.md 这一层主要管的是?</q>
+    <ol>
+      <li>产出什么形态(prototype / deck / video…)</li>
+      <li>品牌的视觉与语气契约(配色/字体/动效/voice…)</li>
+      <li>从 brief 到 artifact 的步骤串联</li>
+      <li>把 OD 装进哪个 agent</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。DESIGN.md 是 9 段品牌契约(color/typography/spacing/layout/components/motion/voice/brand/anti-patterns)。A 是 SKILL.md 的 <code>mode</code>;C 是 plugin;D 是 <code>od mcp install</code> 的事。</div>
+    </details>
+
+    <q>2. 同一句 brief + 同一个 skill,只把 DESIGN.md 从 Linear 换成 Stripe,产出会?</q>
+    <ol>
+      <li>整个内容结构重写一遍</li>
+      <li>内容结构不变,视觉/语气换一套(换皮)</li>
+      <li>报错,必须连 skill 一起换</li>
+      <li>没变化,DESIGN.md 不影响产出</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。这正是「内容 + 品牌契约分离」的体现,agent 读 DESIGN.md 渲染,换 DESIGN.md 即换皮。A 错(内容由 brief 决定);C 错(skill 与 design system 正交);D 错(DESIGN.md 直接决定外观)。</div>
+    </details>
+
+    <q>3. SKILL.md 的 <code>od:</code> frontmatter 里,决定产出形态的字段是?</q>
+    <ol>
+      <li><code>memory</code></li>
+      <li><code>mode</code></li>
+      <li><code>handoff</code></li>
+      <li><code>plugin</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>mode</code>(配合 platform/scenario/preview/design_system.requires)决定产出形态(prototype/web 等、deck、image、video…)。<code>memory</code>/<code>handoff</code> 是循环里的环节;<code>plugin</code> 不是 frontmatter 字段。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b> —— 比如可以问:「如果我只想换字体不换配色,DESIGN.md 里该改哪一段?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/open-design">Open Design GitHub 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Open Design 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-install-and-first-artifact.html">← 上一课:装好 OD 并看到第一个 artifact</a>
+    <a class="btn" href="0003-od-cli-and-mcp-server.html">下一课:从 agent 里用 od CLI 与 MCP →</a>
+  </div>
+
+</article>
+</body>
+</html>

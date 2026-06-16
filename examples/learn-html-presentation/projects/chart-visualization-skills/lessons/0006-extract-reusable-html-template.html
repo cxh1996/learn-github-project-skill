@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课 · 抽取可复用 HTML 模板</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  table { width:100%; border-collapse: collapse; font-size: .88rem; margin: .6rem 0 1rem; }
+  th, td { border: 1px solid var(--rule); padding: .4rem .55rem; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">AntV Chart Visualization Skills(use 模式) · 第 6 课 / 共 6 课（终点）</div>
+  <h1>抽取可复用 HTML 模板</h1>
+
+  <div class="mission">
+    关联 Mission：把一次性产物变成可复用资产——这是整套课程的终点。这节课的目标——把第 5 课的 HTML 固化成模板：定下占位符，配一张「模板名 → 主数据字段 → 单条 schema」查表，让以后任何一份数据往里一填就出图；再附带一份 T8 叙事报告 HTML 模板。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出模板里的占位符（<code>{{TITLE}}/{{TEMPLATE_NAME}}/{{DSL}}/palette/字体/stylize</code>）各自管什么。</li>
+      <li>用查表把模板名映射到正确的主数据字段（lists/sequences/values/nodes+relations/root）。</li>
+      <li>独立产出一份「AntV 信息图可复用 HTML 模板」，并知道怎么派生出 T8 报告模板。</li>
+    </ul>
+  </div>
+
+  <h2>1. 把第 5 课的 HTML 固化成模板</h2>
+  <p>骨架几乎不变，把可变部分换成占位符即可：</p>
+  <pre><code>&lt;!DOCTYPE html&gt;&lt;meta charset="utf-8"&gt;
+&lt;title&gt;{{TITLE}} - Infographic&lt;/title&gt;
+&lt;body&gt;&lt;div id="container"&gt;&lt;/div&gt;
+&lt;script src="https://unpkg.com/@antv/infographic@latest/dist/infographic.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const ig = new AntVInfographic.Infographic({ container:'#container', width:'100%', height:'100%' });
+document.fonts?.ready.then(() =&gt; ig.render(`{{DSL}}`));
+&lt;/script&gt;</code></pre>
+  <p class="src">来源：<a href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库 · 模板抽取策略</a></p>
+
+  <p>关键占位符：</p>
+  <ul>
+    <li><code>{{TITLE}}</code>：标题，也用作文件名。</li>
+    <li><code>{{DSL}}</code>：整段 infographic DSL——第一行是 <code>infographic {{TEMPLATE_NAME}}</code>，随后 <code>data/theme</code> 块。</li>
+    <li><code>{{TEMPLATE_NAME}}</code>：54 个内置模板之一（list-* / sequence-* / hierarchy-* / compare-* / chart-* / relation-*）。</li>
+    <li>data 块里的 <code>title/desc/主数据数组</code>，theme 块里的 <code>palette（1-3 色）/ font-family / stylize（rough/pattern/linear-gradient）</code>。</li>
+  </ul>
+
+  <h2>2. 查表：模板名 → 主数据字段 → 单条 schema</h2>
+  <p>不同模板主数据字段名不同，配错就不渲染。这张表让模板能按所选模板自动填正确字段：</p>
+  <table>
+    <tr><th>模板族</th><th>主数据字段</th><th>单条 schema 示例</th></tr>
+    <tr><td>list-*（列表类）</td><td><code>lists</code></td><td><code>- label 技术A / icon star / fill</code></td></tr>
+    <tr><td>sequence-*（时序类）</td><td><code>sequences</code></td><td><code>- time 2023 / label 大模型</code></td></tr>
+    <tr><td>chart-*（图表类）</td><td><code>values</code></td><td><code>- category A / value 10</code></td></tr>
+    <tr><td>relation-*（关系类）</td><td><code>nodes + relations</code></td><td><code>nodes / - name X；relations / - source X / target Y</code></td></tr>
+    <tr><td>hierarchy-*（层级类）</td><td><code>root</code></td><td>树形嵌套结构</td></tr>
+  </table>
+  <p class="src">来源：<a href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库 · 可复用模式与抽取策略</a></p>
+
+  <h2>3. 派生 T8 叙事报告 HTML 模板（补充）</h2>
+  <p>把渲染目标换成 <code>t8.min.js</code> + <code>new Text().render()</code>：</p>
+  <pre><code>&lt;script src="https://unpkg.com/@antv/t8/dist/t8.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+new Text('#container').theme('light').render(`{{T8}}`);
+&lt;/script&gt;</code></pre>
+  <p>可参数化：主题（<code>light/dark</code>）、整段 T8 文本（内含实体标注，如 <code>[¥1.5M](metric_value, origin=1500000)</code>）。T8 数据须来自公开权威来源、不少于 800 字、所有数值都要做实体标注。</p>
+  <p class="src">来源：<a href="https://github.com/antvis/T8/blob/main/site/en/tutorial/quick-start.md">T8 Quick Start</a></p>
+
+  <h2>4. 三类可复用产物总览</h2>
+  <ul>
+    <li><b>(A) Infographic 单文件骨架</b>：纯前端、离线可跑、可导出 SVG——<b>主推这个</b>。</li>
+    <li><b>(B) T8 叙事报告骨架</b>：叙事文本，同样单文件 HTML。</li>
+    <li><b>(C) 核心图表即时嵌入</b>：没有 HTML 模板，只有一行 Markdown 图片 + 一份请求体 JSON 模板 <code>{type, source:'chart-visualization-skills', data, title, theme, width, height, style}</code>，按 type 切换 data schema。</li>
+  </ul>
+
+  <div class="win">
+    <b>🎉 本课的小胜利（也是整套课程的终点产物）：</b>你手里有了一份带占位符的「AntV 信息图可复用 HTML 模板」+ 一张「模板名 → 主数据字段 → 单条 schema」查表，外加一份 T8 报告模板。以后任何一份数据，往模板里一填、把 DSL 拼出来，浏览器一开就是一张可导出 SVG 的成品信息图。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 在「AntV 信息图可复用 HTML 模板」里，<code>{{DSL}}</code> 占位符代表什么？</q>
+    <ol>
+      <li>一个 JSON 配置对象</li>
+      <li>整段 infographic DSL（第一行 <code>infographic &lt;模板&gt;</code> + data/theme 块）</li>
+      <li>CSS 样式表</li>
+      <li>CDN 脚本地址</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>{{DSL}}</code> 是整段 infographic DSL，第一行必须是 <code class="inl">infographic {{TEMPLATE_NAME}}</code>，随后是 <code>data/theme</code> 两段缩进块。DSL 严禁输出 JSON 或额外解释。CDN 地址是固定的，不放进占位符。</div>
+    </details>
+
+    <q>2. 选了 <code>relation-*</code> 关系类模板时，主数据字段应是？</q>
+    <ol>
+      <li><code>lists</code></li>
+      <li><code>sequences</code></li>
+      <li><code>nodes + relations</code></li>
+      <li><code>root</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。按查表：list→lists、sequence→sequences、chart→values、relation→nodes+relations、hierarchy→root。relation 类是节点 + 关系，所以是 nodes + relations。</div>
+    </details>
+
+    <q>3. 下列哪一类<b>没有</b>真正的 HTML 模板，只有「一行 Markdown 图片 + 一份请求体 JSON 模板」？</q>
+    <ol>
+      <li>Infographic 单文件骨架</li>
+      <li>T8 叙事报告骨架</li>
+      <li>核心图表即时嵌入（chart-visualization 核心技能）</li>
+      <li>以上三者都有完整 HTML 模板</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">C</span>。核心 chart-visualization 技能产物是图片 URL（不是 HTML），所以它没有 HTML 模板，只有一份可参数化的请求体 JSON 模板 <code class="inl">{type, source, data, ...}</code>。A、B 才是真正的单文件 HTML 模板。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>恭喜走完整套课程。</b>有不清楚的就直接问我——比如可以追问：「我想把模板里的 palette 做成可切换的 3 套主题色，DSL 里怎么写？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料（课后读）：</b>
+     <a class="src" href="https://github.com/antvis/chart-visualization-skills">GitHub 仓库主页</a></p>
+  <p><b>🔖 配套速查表：</b>
+     <a class="src" href="../reference/cheatsheet.html">核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0005-infographic-single-file-html.html">← 第 5 课：Infographic 单文件骨架</a>
+    <span>这是第 6 课（终点）· 回到 <a class="btn" href="../OUTLINE.md">大纲</a></span>
+  </div>
+
+</article>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slidev 核心语法 / API / CLI 速查表(打印友好)">
+<title>Slidev 速查表 · 核心 Markdown / 组件 / CLI</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 780px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; border-bottom: 2px solid var(--accent); padding-bottom:.3rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: .9rem 1.05rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .8rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  ol, ul { padding-left: 1.3rem; } li { margin: .2rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  table { width:100%; border-collapse: collapse; margin:.6rem 0; font-size:.9rem; }
+  th, td { border:1px solid var(--rule); padding:.35rem .55rem; text-align:left; vertical-align:top; }
+  th { background: var(--soft); }
+  td code { font-size:.82em; }
+  .tag { display:inline-block; background:var(--soft); border:1px solid var(--rule);
+         border-radius:4px; padding:.05rem .4rem; font-size:.78rem; color:var(--muted); margin-right:.25rem; }
+  .foot { font-size:.8rem; color:var(--muted); margin-top:2rem; }
+  @media print {
+    body { background:#fff; padding:0; }
+    article { box-shadow:none; max-width:none; }
+    pre, table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slidev(use 模式) · 速查表 / 6 课共用</div>
+  <h1>Slidev 速查表</h1>
+  <p class="src">所有事实取自本地 research（
+     <a href="https://sli.dev/guide/syntax">Syntax</a> ·
+     <a href="https://sli.dev/builtin/cli">CLI</a> ·
+     <a href="https://sli.dev/guide/exporting">Exporting</a> ·
+     <a href="https://sli.dev/guide/hosting">Hosting</a>）。
+     打印友好：<em>Ctrl/Cmd + P → 保存为 PDF</em>。</p>
+
+  <h2>0. 前置 & 装包</h2>
+  <table>
+    <tr><th>项</th><th>要点</th></tr>
+    <tr><td>Node 版本</td><td><code>&gt;= 20.12.0</code>（硬要求）</td></tr>
+    <tr><td>建项目</td><td><code>npm init slidev</code>（等价 <code>npx create-slidev</code>，包名 create-slidev）</td></tr>
+    <tr><td>在线秒开</td><td><a class="src" href="https://sli.dev/new">https://sli.dev/new</a>（StackBlitz）</td></tr>
+    <tr><td>导出依赖</td><td><code>pnpm/npm i -D playwright-chromium</code>（peer，optional；不装则 export 报错）</td></tr>
+    <tr><td>⚠️ 坑</td><td><code>npx slidev</code> 通常<b>不可用</b>——CLI 包名是 <code>@slidev/cli</code></td></tr>
+  </table>
+
+  <h2>1. Markdown 结构</h2>
+  <pre><code>---
+theme: seriph            # headmatter：配整套 deck
+title: 我的演讲
+class: text-center       # UnoCSS 类
+transition: slide-left
+---
+
+# 第一页标题
+
+正文（Markdown）
+
+<!-- 演讲注释：必须放每页结尾，放中间不算 -->
+
+---
+layout: two-cols         # 单页 frontmatter
+layoutClass: gap-16
+---
+
+左栏
+
+::right::                # 插槽：分隔右栏
+
+右栏</code></pre>
+  <table>
+    <tr><th>语法</th><th>作用</th></tr>
+    <tr><td><code>---</code>（前后空行）</td><td>分页；每页开头可带 YAML frontmatter</td></tr>
+    <tr><td>首块 frontmatter</td><td>headmatter，配整套 deck（theme/transition/title）</td></tr>
+    <tr><td><code>::right::</code></td><td>two-cols 右栏插槽</td></tr>
+    <tr><td><code>::left::</code> / <code>::right::</code></td><td>two-cols-header 双插槽</td></tr>
+    <tr><td><code>&lt;!-- --&gt;</code>（页尾）</td><td>该页演讲注释（notes）</td></tr>
+  </table>
+
+  <h2>2. 布局 layout</h2>
+  <table>
+    <tr><th>layout</th><th>用途</th></tr>
+    <tr><td><code>cover</code></td><td>封面</td></tr>
+    <tr><td><code>center</code></td><td>居中（封底/强调）</td></tr>
+    <tr><td><code>two-cols</code></td><td>两栏，右栏用 <code>::right::</code></td></tr>
+    <tr><td><code>two-cols-header</code></td><td>两栏带头，<code>::left::</code> / <code>::right::</code></td></tr>
+    <tr><td><code>image-right</code> / <code>image-left</code></td><td>图文，<code>image:</code> 配图</td></tr>
+    <tr><td><code>iframe</code> / <code>iframe-right</code></td><td>内嵌网页，<code>url:</code></td></tr>
+    <tr><td><code>quote</code> / <code>fact</code> / <code>section</code></td><td>引用 / 数据强调 / 章节分隔</td></tr>
+  </table>
+
+  <h2>3. 代码块增强</h2>
+  <table>
+    <tr><th>写法</th><th>效果</th></tr>
+    <tr><td><code>```ts {1|2-3|all}</code></td><td>逐行点击高亮（点击步进）</td></tr>
+    <tr><td><code>```ts {monaco}</code></td><td>变可编辑 Monaco 编辑器</td></tr>
+    <tr><td><code>```ts {monaco-run}</code></td><td>编辑后可直接运行</td></tr>
+    <tr><td><code>```ts twoslash</code></td><td>TS 类型悬浮提示</td></tr>
+    <tr><td>四反引号 <code>````md magic-move</code></td><td>多代码块平滑变形（shiki-magic-move）</td></tr>
+  </table>
+  <p class="src">来源：<a href="https://sli.dev/guide/syntax">Syntax 指南</a></p>
+
+  <h2>4. 点击动画</h2>
+  <table>
+    <tr><th>写法</th><th>效果</th></tr>
+    <tr><td><code>&lt;v-click&gt;...&lt;/v-click&gt;</code></td><td>组件：包一段内容点击出现</td></tr>
+    <tr><td><code>v-click="3"</code></td><td>指令：绝对位 3 出现</td></tr>
+    <tr><td><code>v-click="'+1'"</code></td><td>指令：相对当前位 +1（带引号+号才相对）</td></tr>
+    <tr><td><code>v-click.hide</code></td><td>点击后<b>隐藏</b></td></tr>
+    <tr><td><code>&lt;v-clicks&gt;</code></td><td>批量：包裹列表/表格逐项出现（支持 <code>every</code>/<code>depth</code>）</td></tr>
+    <tr><td><code>v-after</code></td><td>随上一个 click 一起出现</td></tr>
+  </table>
+  <p class="src">⚠️ v0.48.0 重写了 click 系统；<code>1</code>/<code>'1'</code> 都是绝对位，<code>'+1'</code> 才相对。</p>
+
+  <h2>5. Motion / 过渡</h2>
+  <table>
+    <tr><th>写法</th><th>作用</th></tr>
+    <tr><td><code>v-motion :initial="{x:-80}" :enter="{x:0}"</code></td><td>@vueuse/motion 进场动画</td></tr>
+    <tr><td><code>:click-N</code> / <code>:leave</code></td><td>第 N 次点击/离场变体</td></tr>
+    <tr><td>headmatter <code>transition: slide-left</code></td><td>整套翻页过渡</td></tr>
+    <tr><td>内置过渡</td><td><code>fade</code> <code>fade-out</code> <code>slide-left/right/up/down</code> <code>view-transition</code></td></tr>
+    <tr><td>双向</td><td><code>transition: go-forward | go-backward</code></td></tr>
+  </table>
+
+  <h2>6. 内置组件</h2>
+  <table>
+    <tr><th>组件</th><th>用途</th></tr>
+    <tr><td><code>&lt;Toc minDepth="1" maxDepth="2"/&gt;</code></td><td>自动目录（配合 frontmatter <code>level</code>/<code>hideInToc</code>）</td></tr>
+    <tr><td><code>&lt;Arrow x1 y1 x2 y2/&gt;</code></td><td>画箭头（常配 <code>v-click</code> 指向代码行）</td></tr>
+    <tr><td><code>&lt;Link to="42"/&gt;</code></td><td>跳到第 42 页</td></tr>
+    <tr><td><code>&lt;Tweet id="..."/&gt;</code> / <code>&lt;Youtube id="..."/&gt;</code></td><td>嵌入推文 / YouTube</td></tr>
+    <tr><td><code>&lt;SlidevVideo controls&gt;</code></td><td>嵌入视频</td></tr>
+    <tr><td><code>&lt;LightOrDark&gt;</code></td><td>按明暗主题分叉渲染</td></tr>
+    <tr><td><code>&lt;Transform :scale="1.2"&gt;</code></td><td>缩放内容</td></tr>
+    <tr><td><code>&lt;SlideCurrentNo/&gt;</code> / <code>&lt;SlidesTotal/&gt;</code></td><td>当前页号 / 总页数</td></tr>
+    <tr><td><code>&lt;PoweredBySlidev/&gt;</code></td><td>封底 logo</td></tr>
+    <tr><td>全局上下文</td><td><code>$slidev.nav.next</code> / <code>$slidev.nav.openInEditor()</code></td></tr>
+    <tr><td>单页逻辑</td><td>页面内可写 <code>&lt;script setup lang="ts"&gt;</code></td></tr>
+  </table>
+  <p class="src">来源：<a href="https://sli.dev/builtin/components">内置组件</a></p>
+
+  <h2>7. CLI（包 <code>@slidev/cli</code>，bin <code>slidev</code>）</h2>
+  <h3>开发</h3>
+  <pre><code>slidev [entry]            # 起 dev server，默认 http://localhost:3030
+  -p, --port 3030
+  -o, --open
+  --remote [密码]          # 远程控制(手机翻页)
+  -t, --theme &lt;name&gt;</code></pre>
+  <h3>构建 SPA</h3>
+  <pre><code>slidev build [entry]
+  -o, --out dist
+  --base /repo/           # GitHub Pages 子路径必须设
+  --download              # 在线提供 PDF 下载
+  --without-notes         # 公开分享去掉演讲注释</code></pre>
+  <h3>导出（需先装 playwright-chromium）</h3>
+  <pre><code>slidev export [...entry]
+  --format pdf|png|pptx|md
+  --range 1,6-8           # 只导部分页
+  --with-clicks, -c       # 含点击动画分页(默认开于 PPTX)
+  --dark                  # 暗色导出
+  --timeout &lt;ms&gt;</code></pre>
+  <h3>其它</h3>
+  <pre><code>slidev format             # 格式化 slides.md
+slidev theme eject        # 把当前主题弹出到本地自定义</code></pre>
+  <p class="src">来源：<a href="https://sli.dev/builtin/cli">CLI 文档</a></p>
+
+  <h2>8. 部署速记（SPA fallback）</h2>
+  <table>
+    <tr><th>平台</th><th>关键</th></tr>
+    <tr><td>GitHub Pages</td><td><code>slidev build --base /&lt;repo&gt;/</code> + <code>deploy.yml</code>（hosting.md 有原文）</td></tr>
+    <tr><td>Netlify</td><td><code>netlify.toml</code> SPA rewrite，否则刷新子路由 404</td></tr>
+    <tr><td>Vercel</td><td><code>vercel.json</code> rewrite 规则</td></tr>
+  </table>
+  <p class="src">来源：<a href="https://sli.dev/guide/hosting">Hosting 指南</a>。PPTX 导出是「每页截图成图片」，文字不可选。</p>
+
+  <p class="foot">Slidev use 模式速查表 · 与 6 课 lessons/ 配套使用。</p>
+
+</article>
+</body>
+</html>

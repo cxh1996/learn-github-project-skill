@@ -1,0 +1,36 @@
+{
+  "repo": "microsoft/lida",
+  "displayName": "LIDA",
+  "category": "core-data-chart",
+  "oneLine": "微软的库：用 LLM 从数据自动生成可视化图表与数据保真的信息图（grammar-agnostic，matplotlib/seaborn/altair 等均可）。",
+  "whatItDoes": "LIDA 是一个生成数据可视化与「数据保真」信息图的库。grammar-agnostic（可与任何语言/可视化库搭配：matplotlib、seaborn、altair、d3 等），支持多家 LLM（OpenAI、Azure OpenAI、PaLM、Cohere、HuggingFace）。把「可视化当作代码」：生成、执行、编辑、解释、评估、修复可视化代码。ACL 2023 论文。",
+  "htmlOutputMechanism": "LIDA 让 LLM 生成「可视化代码」（如 matplotlib/altair Python 代码）并在沙箱执行，产出图表图片。pipeline：summarize 数据 → goals 生成可视化目标 → visualize 生成并执行代码出图 → edit/explain/evaluate/repair/recommend。信息图(实验)用 stable diffusion(peacasso)。也提供 Web API + UI（lida ui --port 8080）。产物多为图片/SVG，可嵌入 HTML。",
+  "install": "pip install -U lida（Python 3.10+，建议 Conda）；依赖 llmx 与 openai：pip install -U llmx openai；设 export OPENAI_API_KEY=<key>。可选信息图：pip install lida[infographics]。或 docker compose up 起 Web API+UI。",
+  "minimalExample": "from lida import Manager, llm\\nlida = Manager(text_gen=llm('openai'))\\nsummary = lida.summarize('data/cars.csv')\\ngoals = lida.goals(summary, n=2)              # 自动生成可视化目标\\ncharts = lida.visualize(summary=summary, goal=goals[0])  # 生成并执行可视化代码出图\\n# 进阶：lida.edit / lida.explain / lida.evaluate / lida.recommend / lida.infographics",
+  "keySyntaxOrApis": [
+    "Manager(text_gen=llm('openai'))：创建管理器，可换 provider",
+    "lida.summarize(data)：生成数据紧凑摘要（≤10 列数据效果好）",
+    "lida.goals(summary, n=N, persona=...)：生成可视化目标，可带 persona",
+    "lida.visualize(summary, goal, library='matplotlib')：生成并执行可视化代码，library 可换 seaborn/ggplot/altair",
+    "lida.edit(code, summary, instructions)：自然语言改图（换类型/颜色/标题/翻译）",
+    "lida.explain(code, summary)：生成图表的可访问性/数据变换/代码解释",
+    "lida.evaluate / lida.recommend：评估修复 / 推荐更多图",
+    "lida.infographics(visualization.raster, n=3, style_prompt)：实验性，stable diffusion 出数据保真信息图"
+  ],
+  "reusablePatterns": "1) 「summarize→goals→visualize」三段式数据叙事 pipeline：数据进、故事出。2) 把可视化当代码生成+执行：LLM 写图代码，沙箱执行，可 edit/repair。3) grammar-agnostic：同一套流程换不同图表库。",
+  "templateExtractionStrategy": "派生模板：templates/data-dashboard/ — 不直接搬 LIDA（Python 出图），而是借鉴其「数据摘要→可视化目标→多图组合」理念，做一个 standalone HTML 数据看板模板：用 ECharts/Chart.js 把多张图（趋势/对比/占比）组织成一个可分享的 HTML 报告页，配占位数据与标题。教学侧重 LIDA pipeline 与「可视化即代码」思想。",
+  "officialLinks": ["https://github.com/microsoft/lida", "https://microsoft.github.io/lida/", "https://arxiv.org/abs/2303.02927", "notebooks/tutorial.ipynb"],
+  "gotchas": [
+    "LIDA 会生成并执行代码，务必在安全沙箱环境运行",
+    "对列数多的数据集效果差（≤10 列为佳），大表需预处理取子集",
+    "小 OSS LLM 指令遵循弱，建议用 GPT-3.5+/GPT-4",
+    "信息图功能实验性，需 pip install lida[infographics] + GPU"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"装好 LIDA + 跑通 summarize/goals/visualize","goal":"pip 装 lida、设 key、对一份 csv 跑出第一张自动生成的图。"},
+    {"n":2,"title":"可视化即代码：edit / explain / evaluate / repair","goal":"用自然语言改图、生成解释、评估并修复，理解「可视化为代码」范式。"},
+    {"n":3,"title":"Web UI 与 API：lida ui / docker compose","goal":"起本地 Web UI 与 API，理解如何把 LIDA 嵌入应用。"},
+    {"n":4,"title":"迁移理念：数据叙事三段式 → HTML 看板模板","goal":"把 summarize→goals→visualize 的思路迁移成一个可复用的多图 HTML 数据看板模板。"}
+  ],
+  "confidence": "high"
+}

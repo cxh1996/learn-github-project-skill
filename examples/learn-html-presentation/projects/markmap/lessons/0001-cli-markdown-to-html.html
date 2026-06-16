@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 最快路径:用 CLI 把 Markdown 一键变思维导图 HTML</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Markmap(use 模式) · 第 1 课 / 共 4 课</div>
+
+  <h1>最快路径:用 CLI 把 Markdown 一键变思维导图 HTML</h1>
+
+  <div class="mission">
+    关联 Mission:本课对应"能跑通一条命令出 HTML"这一首要成功标准。
+    目标——30 秒内把一个 <code>.md</code> 文件渲染成可在浏览器打开、可分享的单文件思维导图。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>npx markmap-cli</code> 把任意 Markdown 一键导出为单文件 HTML。</li>
+      <li>说清"标题层级 = 节点层级"这条核心映射规则。</li>
+      <li>用 <code>--watch</code> 让导图随 .md 改动实时刷新。</li>
+    </ul>
+  </div>
+
+  <h2>1. 它在做什么</h2>
+  <p>Markmap 把 Markdown 文档可视化为思维导图:Markdown 的标题嵌套层级(<code>#</code>、<code>##</code>、<code>###</code>)直接映射为思维导图的父子节点,还支持链接、代码、图片、公式等 Markdown 元素。</p>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">markmap/markmap 仓库说明</a></p>
+
+  <h2>2. 一条命令出 HTML</h2>
+  <p>不需要全局安装,用 <code>npx</code> 直接跑:</p>
+  <pre><code>npx markmap-cli input.md -o output.html</code></pre>
+  <p>这条命令会读 <code>input.md</code>,生成一个 <b>自带依赖的单文件</b> <code>output.html</code>——可以直接双击打开,也可以发给没有装任何东西的人。</p>
+  <p class="src">来源:<a href="https://github.com/markmap/markmap">仓库 install 说明(CLI 一步出 HTML)</a></p>
+
+  <h2>3. 标题层级 = 节点层级</h2>
+  <p>写一段这样的 Markdown:</p>
+  <pre><code># 主题
+## 分支1
+### 子点
+## 分支2</code></pre>
+  <p>渲染出来就是:<code>主题</code> 为根,<code>分支1</code>/<code>分支2</code> 是它的两个子节点,<code>子点</code> 又挂在 <code>分支1</code> 下面。除了标题,列表 <code>-</code> 也能成节点。</p>
+  <p class="src">来源:<a href="https://markmap.js.org/docs">markmap.js.org/docs(Markdown 用标题层级表达父子)</a></p>
+
+  <h2>4. 常用 CLI 选项</h2>
+  <pre><code>npx markmap-cli notes.md -o notes.html   # 基本导出
+npx markmap-cli notes.md --no-open       # 不要自动打开浏览器
+npx markmap-cli notes.md --watch         # 改 .md 实时刷新</code></pre>
+  <p class="src">来源:<a href="https://markmap.js.org/docs">docs(CLI: <code>--no-open</code> / <code>--watch</code> 选项)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>新建一个 <code>notes.md</code>(随便写几层标题),跑 <code>npx markmap-cli notes.md -o notes.html</code>,浏览器打开——你已经有了一张可折叠、可缩放的思维导图,而且是单文件可分享的。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想把 <code>notes.md</code> 导出成可分享的单文件 HTML,正确的命令是?</q>
+    <ol>
+      <li>npx markmap notes.md -o notes.html</li>
+      <li>npx markmap-cli notes.md -o notes.html</li>
+      <li>npm run markmap notes.md --out notes.html</li>
+      <li>markmap build notes.md notes.html</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。CLI 的包名/命令是 <code>markmap-cli</code>,用 <code>-o</code> 指定输出文件。A 缺了 <code>-cli</code>;C/D 不是真实的命令形式。</div>
+    </details>
+
+    <q>2. Markmap 里,Markdown 的父子节点关系由什么决定?</q>
+    <ol>
+      <li>段落的先后顺序</li>
+      <li>标题的嵌套层级(# / ## / ###)</li>
+      <li>文件名里的数字编号</li>
+      <li>代码块的缩进</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>#</code> 是根,<code>##</code> 是子节点,层级嵌套即父子关系。段落顺序和文件名都不参与,代码块缩进也不是节点结构(列表 <code>-</code> 才是)。</div>
+    </details>
+
+    <q>3. 导出的 <code>notes.html</code> 有什么特点?</q>
+    <ol>
+      <li>只是一段 HTML 片段,要再装依赖才能跑</li>
+      <li>自带依赖的单文件(standalone),可直接双击打开、可分享</li>
+      <li>必须联网从 CDN 加载,否则空白</li>
+      <li>必须搭配本地 Node 服务才能打开</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。CLI 导出的 HTML 是自带依赖的单文件,便于直接分享。A/C/D 都与"自带依赖单文件"的事实相悖。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如:"我想让默认就自动展开到第二层,CLI 有这个选项吗?"
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/markmap/markmap">markmap/markmap 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Markmap 核心速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-embed-lib-view.html">下一课:嵌入到任意页面 →</a>
+  </div>
+
+</article>
+</body>
+</html>

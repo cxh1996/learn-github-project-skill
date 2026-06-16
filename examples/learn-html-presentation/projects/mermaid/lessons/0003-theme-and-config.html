@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 美化与配置</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Mermaid(use 模式) · 第 3 课 / 共 4 课</div>
+  <h1>美化与配置：theme / themeVariables / 初始化</h1>
+
+  <div class="mission">
+    关联 Mission:「调到满意」是出文档/汇报时的必备能力。所有配置的入口是 <code>mermaid.initialize</code>。这节课的目标——用 <code>initialize</code> 切主题、用 <code>themeVariables</code> 改配色，把图调到符合品牌。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用一行 <code>theme</code> 把所有图切到暗色/forest 风格。</li>
+      <li>用 <code>themeVariables</code> 覆盖具体配色（如主色）。</li>
+      <li>知道 <code>securityLevel</code> 在什么场景下要设 <code>sandbox</code>。</li>
+    </ul>
+  </div>
+
+  <h2>1. initialize：所有配置的入口</h2>
+  <p>前两课我们只用了 <code>startOnLoad: true</code>。其实 <code>mermaid.initialize(config)</code> 接受一个配置对象，常用键有 <code>theme</code> / <code>themeVariables</code> / <code>startOnLoad</code> / <code>securityLevel</code>。</p>
+  <p class="src">来源:<a href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考</a></p>
+
+  <h2>2. 切主题：一行换风格</h2>
+  <p>内置主题通过 <code>theme</code> 切换。把第 1 课的 initialize 改成下面这样，所有图都会变成深色：</p>
+<pre><code>mermaid.initialize({
+  startOnLoad: true,
+  theme: 'dark'
+});</code></pre>
+
+  <h2>3. 改配色：themeVariables</h2>
+  <p>想要品牌色？用 <code>themeVariables</code> 覆盖具体变量。下面把主色（<code>primaryColor</code>）等几个常见变量改掉：</p>
+<pre><code>mermaid.initialize({
+  startOnLoad: true,
+  theme: 'base',
+  themeVariables: {
+    primaryColor: '#3b82f6',
+    primaryTextColor: '#ffffff',
+    primaryBorderColor: '#1d4ed8',
+    lineColor: '#6b7280'
+  }
+});</code></pre>
+  <p>提示：<code>theme:'base'</code> 是最干净的底子，适合在上面用 <code>themeVariables</code> 做品牌定制。</p>
+
+  <h2>4. 安全：securityLevel</h2>
+  <p>公共站点渲染<strong>不可信</strong>用户输入时有 XSS 风险。这时设 <code>securityLevel:'sandbox'</code>，mermaid 会在 iframe 沙箱里渲染（代价是损失部分交互）。</p>
+<pre><code>mermaid.initialize({
+  startOnLoad: true,
+  securityLevel: 'sandbox'
+});</code></pre>
+  <p class="src">来源:<a href="https://github.com/mermaid-js/mermaid">GitHub 仓库(安全说明)</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>把第 1 课的 <code>flow.html</code> 复制一份，加上 <code>theme:'dark'</code>，刷新浏览器——同一张流程图变成了深色风格。再换 <code>themeVariables</code> 里的 <code>primaryColor</code>，节点颜色跟着变。你已掌握品牌定制。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 想把所有图一次性切到暗色主题，<code>initialize</code> 里设哪个键？</q>
+    <ol>
+      <li><code>dark: true</code></li>
+      <li><code>theme: 'dark'</code></li>
+      <li><code>mode: 'night'</code></li>
+      <li><code>background: '#000'</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>theme</code> 接受内置主题名（如 <code>default</code> / <code>dark</code> / <code>forest</code> / <code>base</code>），<code>'dark'</code> 一次性切换暗色风格。A、C 不是合法键；D 只改背景色，不会切换整套主题变量。</div>
+    </details>
+
+    <q>2. 要做品牌色定制（覆盖具体颜色），下面哪种组合最合适？</q>
+    <ol>
+      <li><code>theme:'dark'</code> 单独使用</li>
+      <li><code>theme:'base'</code> + <code>themeVariables:{ primaryColor:... }</code></li>
+      <li>只设 <code>background</code></li>
+      <li>在每张图文本里手写颜色</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>theme:'base'</code> 是最干净的底子，<code>themeVariables</code> 在其上覆盖具体变量（如 <code>primaryColor</code>），最适合品牌定制。A 是固定暗色风格不易定制；C 只改背景；D 把颜色硬编码进图文本，不可复用。</div>
+    </details>
+
+    <q>3. 你的网站允许用户提交 mermaid 文本并渲染，为了防 XSS，应设？</q>
+    <ol>
+      <li><code>securityLevel:'loose'</code></li>
+      <li><code>securityLevel:'sandbox'</code></li>
+      <li><code>xss:false</code></li>
+      <li>不配置，默认就安全</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。渲染不可信输入有 XSS 风险，<code>securityLevel:'sandbox'</code> 会在 iframe 沙箱里渲染（损失部分交互但更安全）。A 的 <code>loose</code> 反而更宽松、更不安全；C 不是合法配置；默认值不能抵御恶意输入。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以问「themeVariables 还能改哪些颜色变量」。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考(含 Theme/配置章节)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Mermaid 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-core-diagram-types.html">← 上一课:核心图类型速成</a>
+    <a class="btn" href="0004-export-and-reusable-template.html">下一课:导出与复用 →</a>
+  </div>
+
+</article>
+</body>
+</html>

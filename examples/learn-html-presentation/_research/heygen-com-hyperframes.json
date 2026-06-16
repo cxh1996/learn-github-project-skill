@@ -1,0 +1,35 @@
+{
+  "repo": "heygen-com/hyperframes",
+  "displayName": "Hyperframes",
+  "category": "core-animation",
+  "oneLine": "「写 HTML，渲染视频，为 agent 而生」——把 HTML/CSS/媒体/可寻址动画变成确定性 MP4 的开源框架（headless Chrome + FFmpeg）。",
+  "whatItDoes": "Hyperframes 是 HeyGen 开源的 HTML 原生视频框架：把 HTML + CSS + 媒体 + 可寻址（seekable）动画定义成确定性 MP4。用 CLI 本地跑、用 AI coding agent（skills）驱动、或作为托管创作工作流的渲染内核。与 Remotion 的区别：Remotion 押注 React 组件，Hyperframes 押注「人和 agent 都能轻松写的纯 HTML」，无构建步骤，index.html 直接播。Apache-2.0。是 html-video 实际搭载的渲染引擎，也是 Open Design/html-anything 的视频层。",
+  "htmlOutputMechanism": "把视频定义成 HTML：composition 是带 data-* 属性的 HTML 文件（data-composition-id/data-start/data-duration/data-width/data-height/data-track-index/data-volume），用 GSAP/CSS/Lottie/Three.js/Anime.js/WAAPI 做可寻址动画（GSAP timeline 注册到 window.__timelines）。渲染器在 headless Chrome 里逐帧 seek 并用 FFmpeg 编码，同样输入→同样输出（确定性，可 CI/回归测试）。无构建步骤，index.html 即可在浏览器预览。",
+  "install": "需 Node.js 22+ 与 FFmpeg。手动 CLI：npx hyperframes init my-video → cd my-video → npx hyperframes preview（浏览器实时预览）→ npx hyperframes render（出 MP4）。用 AI agent：npx skills add heygen-com/hyperframes（装技能，然后描述视频）。装 catalog 块：npx hyperframes add <block>（如 flash-through-white / instagram-follow / data-chart）。",
+  "minimalExample": "npx hyperframes init my-video && cd my-video\\nnpx hyperframes preview     # 浏览器实时预览\\nnpx hyperframes render      # 出 MP4\\n\\n# composition 骨架(HTML + data-* + GSAP):\\n<div id=\"stage\" data-composition-id=\"launch\" data-start=\"0\" data-width=\"1920\" data-height=\"1080\">\\n  <video class=\"clip\" data-start=\"0\" data-duration=\"6\" data-track-index=\"0\" src=\"intro.mp4\" muted playsinline></video>\\n  <h1 id=\"title\" class=\"clip\" data-start=\"1\" data-duration=\"4\" data-track-index=\"1\">Launch day</h1>\\n  <audio data-start=\"0\" data-duration=\"6\" data-track-index=\"2\" data-volume=\"0.5\" src=\"music.wav\"></audio>\\n  <script src=\"https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js\"></script>\\n  <script>\\n    const tl = gsap.timeline({ paused: true });\\n    tl.from(\"#title\", { opacity: 0, y: 40, duration: 0.8 }, 1);\\n    window.__timelines = window.__timelines || {};\\n    window.__timelines.launch = tl;\\n  </script>\\n</div>",
+  "keySyntaxOrApis": [
+    "CLI：npx hyperframes init <name> / preview（实时预览）/ render（出 MP4）/ add <block>（装 catalog 块）/ lint",
+    "composition：HTML 文件，根元素 data-composition-id/data-start/data-width/data-height；每个 .clip 元素带 data-start/data-duration/data-track-index",
+    "音视频轨道：<video class=clip data-...> 与 <audio data-start data-duration data-track-index data-volume>",
+    "可寻址动画：GSAP timeline({paused:true})，注册到 window.__timelines[<composition-id>]；也支持 CSS/Lottie/Three.js/Anime.js/WAAPI/自定义 frame adapter",
+    "catalog 块：npx hyperframes add <block>（转场/overlay/字幕/图表/地图/特效），浏览 hyperframes.heygen.com/catalog",
+    "确定性渲染：headless Chrome 逐帧 seek + FFmpeg 编码，same input→same output",
+    "包：hyperframes(CLI) / @hyperframes/core / engine / producer / studio / player(<hyperframes-player>) / shader-transitions / aws-lambda"
+  ],
+  "reusablePatterns": "1) 「composition = 一个带 data-* 时序属性的 HTML 文件」就是视频模板的最小单位——和 html-video 的「单帧动画 HTML + manifest」同构。2) GSAP timeline 注册到 window.__timelines[composition-id] 做可寻址（可逐帧 seek）动画。3) catalog 块（npx hyperframes add）= 可复用的动画片段库。",
+  "templateExtractionStrategy": "派生模板：强化 templates/animated-frame.html——借鉴 Hyperframes 的「data-start/data-duration/data-track-index 时序属性 + GSAP timeline 注册到 window.__timelines」模式，把现有的单帧动画升级成一个可逐帧 seek 的 composition 骨架，注释说明如何用 npx hyperframes render 出 MP4。这是「单文件 HTML 动画→可确定性渲染成视频」的关键拼图，正好补上 html-video 课程的渲染引擎这一环。",
+  "officialLinks": ["https://github.com/heygen-com/hyperframes", "https://hyperframes.heygen.com/introduction", "https://hyperframes.heygen.com/quickstart", "https://hyperframes.heygen.com/showcase", "https://www.hyperframes.dev/", "https://hyperframes.heygen.com/catalog/blocks/data-chart"],
+  "gotchas": [
+    "需 Node.js 22+ 与 FFmpeg；clone 全仓开发要用 Git LFS（240MB 测试 mp4），仅取源码可 GIT_LFS_SKIP_SMUDGE=1",
+    "动画必须「可寻址(seekable)」——用 GSAP paused timeline 注册到 window.__timelines，而非 wall-clock，否则逐帧渲染会错",
+    "与 Remotion 区别：纯 HTML 无构建 vs React 组件；Apache-2.0 vs source-available",
+    "catalog 缩略图 © HeyGen，框架本身 Apache-2.0"
+  ],
+  "lessonsProposal": [
+    {"n":1,"title":"init + preview + render：第一个 HTML→MP4","goal":"npx hyperframes init/preview/render 跑通，理解 composition=HTML、确定性渲染。"},
+    {"n":2,"title":"composition 时序：data-start/duration/track-index + 音视频轨","goal":"掌握 composition 骨架与 data-* 时序属性，能组织多 clip 与 audio track。"},
+    {"n":3,"title":"可寻址动画：GSAP timeline → window.__timelines","goal":"用 GSAP paused timeline 注册到 window.__timelines，理解 seekable 为何是确定性渲染的关键，装 catalog 块。"},
+    {"n":4,"title":"抽取模板：把 animated-frame 升级成可渲染 composition","goal":"把 templates/animated-frame.html 按 Hyperframes 模式升级成可逐帧 seek 的 composition 骨架，配 npx hyperframes render 说明。"}
+  ],
+  "confidence": "high"
+}

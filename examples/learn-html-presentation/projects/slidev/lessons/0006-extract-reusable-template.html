@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课 · 抽取可复用模板：技术分享三页式 slides.md 骨架</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .78rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+  .ph { color:#7dd3fc; }   /* 占位符高亮 */
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slidev(use 模式) · 第 6 课 / 共 6 课（终课）</div>
+  <h1>抽取可复用模板：技术分享三页式 slides.md 骨架</h1>
+
+  <div class="mission">
+    关联 Mission：本课程的<b>最终交付</b>就是把前 5 课的能力固化成一份「可复用资产」。这节课的目标——
+    把封面/目录/代码/封底凝练成一份带 <code>{{占位符}}</code> 的 slides.md 骨架模板，配 deploy.yml，下次开新分享直接填空。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>说出三页式技术分享骨架：封面 / 目录+两栏 / 代码讲解 / 封底；</li>
+      <li>把 frontmatter 字段、代码块高亮、<code>&lt;arrow&gt;</code> 坐标全部参数化为 <code>{{KEY}}</code> 占位符；</li>
+      <li>产出一份可直接 <code>npm init slidev</code> 复用的 slides.md 模板 + 部署配置。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么能抽成模板：frontmatter 全是字段</h2>
+  <p>Slidev 的可复用性有个关键事实：<b>theme、transition、layout、background、class（UnoCSS）、exportFilename、clicks 总数全部是 frontmatter 字段</b>。这意味着任何一份 slides.md 都可以被「参数化」——把具体值换成 <code>{{KEY}}</code> 占位符，下次填空即可。</p>
+  <p>研究给出的抽取策略：从 demo/starter/slides.md 派生一个「通用技术分享 slides.md 骨架模板」，三页式（封面/目录/代码/封底）覆盖 90% 技术演讲。</p>
+  <p class="src">来源：research 的 <code>templateExtractionStrategy</code>（基于 <a href="https://sli.dev/guide/syntax">Syntax</a> + 官方 starter slides.md）</p>
+
+  <h2>2. 三页式可复用 slides.md 骨架（直接抄）</h2>
+  <p>把下面这份保存为 <code>template-slides.md</code>，所有 <code class="ph">{{...}}</code> 都是填空位：</p>
+  <pre><code>---
+theme: <span class="ph">{{THEME|seriph}}</span>              # default / seriph / @slidev-theme-xxx
+title: <span class="ph">{{TITLE}}</span>
+info: <span class="ph">{{ABSTRACT_MARKDOWN}}</span>
+class: text-center
+transition: <span class="ph">{{TRANSITION|slide-left}}</span>
+exportFilename: <span class="ph">{{SLUG}}</span>
+drawings: { persist: false }
+---
+
+# <span class="ph">{{COVER_TITLE}}</span>
+
+<span class="ph">{{COVER_SUBTITLE}}</span>
+
+---
+layout: two-cols
+layoutClass: gap-16
+---
+
+## <span class="ph">{{AGENDA_TITLE}}</span>
+
+&lt;Toc maxDepth="2"/&gt;
+
+::right::
+
+&lt;div class="pt-12"&gt;
+<span class="ph">{{KEY_POINTS_MARKDOWN}}</span>
+&lt;/div&gt;
+
+---
+layout: <span class="ph">{{CODE_LAYOUT|image-right}}</span>
+image: <span class="ph">{{IMAGE_URL}}</span>
+---
+
+## <span class="ph">{{SECTION_TITLE}}</span>
+
+```<span class="ph">{{LANG|ts}}</span> {all|<span class="ph">{{HIGHLIGHT_LINES}}</span>} <span class="ph">{{EXTRA|twoslash}}</span>
+<span class="ph">{{CODE_BLOCK}}</span>
+```
+
+&lt;arrow v-click="<span class="ph">{{CLICK_RANGE}}</span>" x1="350" y1="310" x2="195" y2="342"/&gt;
+
+---
+layout: center
+class: text-center
+---
+
+# <span class="ph">{{THANKS_TITLE}}</span>
+
+<span class="ph">{{CONTACT_LINKS}}</span>
+
+&lt;PoweredBySlidev /&gt;</code></pre>
+
+  <h2>3. 抽取要点（四条纪律）</h2>
+  <ol>
+    <li><b>frontmatter 全字段化</b>：theme/title/transition/exportFilename 全做成 <code>{{KEY}}</code>，带默认值的用 <code>{{KEY|默认}}</code> 记法。</li>
+    <li><b>三页式骨架</b>：two-cols + <code>&lt;Toc&gt;</code> 做目录、image-right 做图文/代码页、center 做封底。覆盖大部分技术演讲。</li>
+    <li><b>代码块参数化</b>：<code>{all|N}</code> 的高亮行号、<code>&lt;arrow&gt;</code> 的坐标，都留成 <code>{{HIGHLIGHT_LINES}}</code> / <code>{{CLICK_RANGE}}</code>。</li>
+    <li><b>配套部署</b>：搭一份 deploy.yml / netlify.toml / vercel.json（hosting.md 有原文），让模板一键上 GitHub Pages。</li>
+  </ol>
+
+  <h2>4. 怎么用这份模板</h2>
+  <pre><code># 1. 用脚手架建项目
+npm init slidev
+
+# 2. 用模板覆盖 slides.md
+cp template-slides.md slides.md
+
+# 3. 把所有 {{...}} 占位符替换成你的内容（编辑器全局替换即可）
+
+# 4. 本地预览 → 构建 → 部署
+slidev
+slidev build --base /&lt;repo&gt;/ --without-notes</code></pre>
+
+  <div class="win">
+    <b>🎉 本课的小胜利（= 课程终交付）：</b>把上面的骨架存成 <code>template-slides.md</code>，
+    用你最近一次技术分享的真实内容填一遍占位符，<code>slidev</code> 跑起来——你拿到了一份<b>可永久复用的 HTML/Markdown 幻灯片骨架</b>。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 为什么 Slidev 的 slides.md 适合抽成可复用模板？最核心的原因是？</q>
+    <ol>
+      <li>因为 slides.md 是纯文本</li>
+      <li>因为 theme/transition/layout/class 等关键配置都是 frontmatter 字段，可直接参数化为占位符</li>
+      <li>因为 Slidev 支持导出 HTML</li>
+      <li>因为可以用 Vue 组件</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。theme/transition/layout/background/class/exportFilename 等全是 frontmatter 字段，意味着任何值都能换成 <code>{{KEY}}</code> 占位符——这是可参数化的根本。A 虽然也对但不是核心（纯文本不等于可参数化）。C/D 是 Slidev 的能力，但不是「能抽模板」的直接原因。</div>
+    </details>
+
+    <q>2. 三页式技术分享骨架里，<b>目录页</b>推荐用哪种 layout + 组件组合？</q>
+    <ol>
+      <li><code>layout: center</code> + <code>&lt;PoweredBySlidev/&gt;</code></li>
+      <li><code>layout: two-cols</code> + <code>&lt;Toc maxDepth="2"/&gt;</code>，右栏用 <code>::right::</code> 放要点</li>
+      <li><code>layout: cover</code> + 渐变 <code>&lt;style&gt;</code></li>
+      <li><code>layout: iframe</code> + <code>url:</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。目录页用 two-cols，左栏 <code>&lt;Toc&gt;</code> 自动生成目录，右栏 <code>::right::</code> 放关键要点。A 是封底；C 是封面；D 是内嵌网页，都不是目录页。</div>
+    </details>
+
+    <q>3. 模板里的代码讲解页，<code>&lt;arrow&gt;</code> 的点击出现时机和代码块行高亮怎么协同？</q>
+    <ol>
+      <li>二者互不相关，各点各的</li>
+      <li>把 <code>&lt;arrow v-click="N"&gt;</code> 的 N 和代码块 <code>{...|行|...}</code> 的步进对齐到同一次点击，箭头随高亮行一起出现</li>
+      <li>必须用 magic-move 才能协同</li>
+      <li>箭头不能配 v-click</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。代码块的 <code>{all|2|4-5}</code> 每一段对应一次点击步进；<code>&lt;arrow v-click="N"&gt;</code> 用相同的步次 N，箭头就和那一行高亮同步出现，这是代码讲解页的标准套路。A 错：二者共用同一套点击步进序列。C 错：magic-move 是另一回事（代码变形）。D 错：<code>&lt;Arrow&gt;</code> 完全支持 <code>v-click</code>。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>恭喜走完全部 6 课！</b>你现在有了一份可复用的 slides.md 骨架。
+    有不清楚的就直接问我——比如：「我想给模板加一页 <code>section</code> 章节分隔页，该插在哪？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/slidevjs/slidev">slidevjs/slidev（看 starter/demo 的 slides.md 原文，是最权威的模板范本）</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Slidev 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0005-export-and-deploy.html">← 上一课：导出与部署</a>
+    <span>全部 6 课完成 🎉</span>
+  </div>
+
+</article>
+</body>
+</html>

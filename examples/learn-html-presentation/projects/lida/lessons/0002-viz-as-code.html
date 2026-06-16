@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 可视化即代码：edit / explain / evaluate / repair</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">LIDA(use 模式) · 第 2 课 / 共 4 课</div>
+  <h1>可视化即代码:edit / explain / evaluate / repair</h1>
+
+  <div class="mission">
+    关联 Mission:对应 Success #2「用自然语言改图、解释、评估并修复」。
+    目标——理解并亲手操作「可视化为代码」范式,这是 LIDA 区别于普通图表库的核心。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>edit</code> 以自然语言改图(换图表类型/配色/标题/翻译)。</li>
+      <li>用 <code>explain</code> 为一张图生成可访问性/数据变换/代码解释。</li>
+      <li>用 <code>evaluate</code> / <code>repair</code> 评估并修复生成的图。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么说「可视化即代码」</h2>
+  <p>上一课 <code>visualize</code> 的产物,本质是一段绘图代码(如 matplotlib/altair Python 代码),
+     在沙箱里执行后产出图片。正因为图=代码,所以它可以被 LLM <b>二次处理</b>:
+     改写、解释、评估、修复。普通图表库给不了你这种「生成之后还能改/能修」的能力。</p>
+  <p class="src">来源:<a href="https://github.com/microsoft/lida">README · whatItDoes</a></p>
+
+  <h2>2. edit:用自然语言改图</h2>
+  <p>拿上一课 <code>visualize</code> 返回的代码,加一句自然语言指令就能改图。常见用途:换图表类型、换配色、改标题、翻译。</p>
+<pre><code># charts = lida.visualize(summary=summary, goal=goals[0])
+code = charts[0].code          # 取出可视化代码
+edited = lida.edit(code, summary,
+                   instructions="把柱状图改成散点图,标题译成中文")</code></pre>
+  <p class="src">来源:<a href="https://microsoft.github.io/lida/">官方文档站 · edit</a></p>
+
+  <h2>3. explain:给图生成解释</h2>
+  <p><code>explain</code> 会为图表生成多种解释:可访问性描述、底层数据变换、代码本身的说明——便于分享与无障碍使用。</p>
+<pre><code>explanations = lida.explain(code, summary)</code></pre>
+  <p class="src">来源:<a href="https://microsoft.github.io/lida/">官方文档站 · explain</a></p>
+
+  <h2>4. evaluate / repair:评估并修复</h2>
+  <p>LLM 生成的图不一定对。<code>evaluate</code> 对图做评估,挑出问题;<code>repair</code> 据此修复。
+     再配合 <code>recommend</code> 可以让 LIDA 推荐更多类型的图。</p>
+<pre><code>eval_result = lida.evaluate(code, summary)     # 评估
+repaired    = lida.repair(code, summary, eval_result)  # 修复</code></pre>
+  <p class="src">来源:<a href="https://github.com/microsoft/lida">README · keySyntaxOrApis</a></p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>挑一张上一课生成的图,用 <code>edit</code> 改成另一种图表类型,
+    再用 <code>evaluate</code> 看它挑出什么问题——你会真切体会到「图是可被 LLM 改写的代码」。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. <code>lida.edit(code, summary, instructions)</code> 的第三个参数 <code>instructions</code> 用来做什么?</q>
+    <ol>
+      <li>指定要使用的 LLM provider 名字</li>
+      <li>用自然语言描述如何改图(如换类型/颜色/标题)</li>
+      <li>传入新的数据文件路径</li>
+      <li>指定输出的图片分辨率</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>instructions</code> 是自然语言改图指令。
+        provider 在创建 <code>Manager</code> 时就指定了;新数据应该重新 <code>summarize</code>;分辨率不是该参数职责。</div>
+    </details>
+
+    <q>2. 关于「可视化即代码」的说法,下面哪一项最准确地描述了 LIDA 的做法?</q>
+    <ol>
+      <li>LLM 直接输出一张位图,不经过任何代码</li>
+      <li>LLM 生成绘图代码并在沙箱执行,因此图可被 edit/repair/evaluate</li>
+      <li>用户必须手写 matplotlib 代码,LIDA 只负责渲染</li>
+      <li>LIDA 把图转成 SVG 后再交给 LLM 修改</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。LIDA 让 LLM 生成可视化代码、在沙箱执行产出图;
+        正因为图=代码,所以可 edit/explain/evaluate/repair。A/C/D 都偏离了它的范式。</div>
+    </details>
+
+    <q>3. 当 <code>visualize</code> 生成的图存在问题时,推荐的「评估→修复」组合是?</q>
+    <ol>
+      <li>先 <code>recommend</code> 推荐新图,再 <code>edit</code> 改色</li>
+      <li>先 <code>evaluate</code> 评估,再 <code>repair</code> 据评估结果修复</li>
+      <li>先 <code>explain</code> 解释,再 <code>goals</code> 重新生成目标</li>
+      <li>先 <code>summarize</code> 重做摘要,再 <code>visualize</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>evaluate</code> 挑问题、<code>repair</code> 据此修复,是评估→修复的正路。
+        recommend 是「再推荐几张不同类型的图」,explain 只是解释,都不解决「这张图本身错了」的问题。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。例如可以问:
+    「edit 改完的图,我还能再 evaluate 一次吗?」「repair 之后怎么把它存成图片文件?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/microsoft/lida">microsoft/lida(README · API 列表)</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">LIDA 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-install-and-first-chart.html">← 上一课:跑通 pipeline</a>
+    <a class="btn" href="0003-web-ui-and-api.html">下一课:Web UI 与 API →</a>
+  </div>
+
+</article>
+</body>
+</html>

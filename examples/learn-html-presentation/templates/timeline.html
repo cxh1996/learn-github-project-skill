@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!--
+  可复用模板 · 时间线 (Timeline)
+  灵感来源: Infographic list/timeline 类模板
+  特性: 零依赖、纯 CSS、纵向时间线、打印友好
+  ───────────────────────────────────────────────
+  如何使用:
+    1) 替换 TITLE / 每个 .event 的 time / h3 / p
+    2) 增删 .event 数量随意
+    3) 双击打开; Ctrl+P 导 PDF; 或丢给 AI 填充
+─────────────────────────────────────────────── -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{时间线标题}}</title>
+<style>
+  :root{--accent:#3b82f6;--ink:#1a1a1a;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f6f8;--paper:#fff;--node:#3b82f6}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:2rem 1rem;line-height:1.7}
+  .wrap{max-width:820px;margin:0 auto;background:var(--paper);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:2.4rem 2.8rem}
+  .eyebrow{font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:1.9rem;margin:.4rem 0 .3rem}
+  .lede{color:var(--muted);margin-bottom:2.2rem;max-width:60ch}
+  .tl{position:relative;padding-left:2.2rem}
+  /* 竖线 */
+  .tl::before{content:"";position:absolute;left:.5rem;top:.4rem;bottom:.4rem;width:3px;background:linear-gradient(var(--accent),#c7d2fe);border-radius:2px}
+  .event{position:relative;padding:0 0 2rem 0}
+  .event:last-child{padding-bottom:0}
+  /* 节点圆点 */
+  .event::before{content:"";position:absolute;left:-2.05rem;top:.45rem;width:1rem;height:1rem;border-radius:50%;background:var(--paper);border:3px solid var(--node);box-shadow:0 0 0 4px rgba(59,130,246,.12)}
+  .event .time{display:inline-block;font-size:.8rem;font-weight:700;color:#fff;background:var(--accent);padding:.15rem .7rem;border-radius:20px;margin-bottom:.5rem}
+  .event h3{font-size:1.2rem;margin-bottom:.3rem}
+  .event p{color:#4b5563;font-size:.98rem;max-width:62ch}
+  footer{margin-top:2.2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+  @media print{body{background:#fff;padding:0}.wrap{box-shadow:none;max-width:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">{{历程 / 阶段}}</div>
+  <h1>{{时间线标题}}</h1>
+  <p class="lede">{{一句话说明这条时间线讲的是什么故事。}}</p>
+
+  <!-- ▼▼▼ 替换区:增删 .event ▼▼▼ -->
+  <div class="tl">
+    <div class="event">
+      <span class="time">{{2024 · Q1}}</span>
+      <h3>{{里程碑标题一}}</h3>
+      <p>{{发生了什么、为什么重要。一两句话讲清楚。}}</p>
+    </div>
+    <div class="event">
+      <span class="time">{{2024 · Q3}}</span>
+      <h3>{{里程碑标题二}}</h3>
+      <p>{{发生了什么、为什么重要。}}</p>
+    </div>
+    <div class="event">
+      <span class="time">{{2025 · Q1}}</span>
+      <h3>{{里程碑标题三}}</h3>
+      <p>{{发生了什么、为什么重要。}}</p>
+    </div>
+    <div class="event">
+      <span class="time">{{2025 · Q4}}</span>
+      <h3>{{里程碑标题四}}</h3>
+      <p>{{发生了什么、为什么重要。}}</p>
+    </div>
+    <div class="event">
+      <span class="time">{{今天}}</span>
+      <h3>{{当前 / 下一步}}</h3>
+      <p>{{现在在哪里、接下来要做什么。}}</p>
+    </div>
+  </div>
+  <!-- ▲▲▲ 替换区结束 ▲▲▲ -->
+
+  <footer>{{来源 / 署名}}</footer>
+</div>
+</body>
+</html>

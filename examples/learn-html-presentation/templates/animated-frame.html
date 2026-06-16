@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+  可复用模板 · 动画单帧 (Animated Frame / Hero)
+  灵感来源: html-video 单帧模板(glitch/typewriter/liquid) · AI_Animation
+  特性: 单帧、纯 CSS/JS 动画、适合标题/数据卡/开场、可录屏成短视频
+  ───────────────────────────────────────────────
+  如何使用:
+    1) 替换 HEADLINE / SUB; 切 STYLE 变量换风格(见 styleSelect)
+    2) 双击打开即自动播放动画; 可录屏/截图; Ctrl+P 导图
+    3) 或丢给 AI:「做一个开场标题动画,参考这个模板的风格」
+  进阶:多帧串成视频 → 参考 projects/html-video 的 content-graph 思路
+─────────────────────────────────────────────── -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{标题动画}}</title>
+<style>
+  :root{--accent:#3b82f6;--accent2:#8b5cf6}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    overflow:hidden;background:#0b1020;color:#fff;
+  }
+  .frame{position:relative;width:100vw;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;overflow:hidden}
+  /* 流动渐变背景 */
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(circle at 20% 30%,rgba(59,130,246,.35),transparent 45%),
+    radial-gradient(circle at 80% 70%,rgba(139,92,246,.35),transparent 45%),
+    radial-gradient(circle at 50% 50%,rgba(236,72,153,.18),transparent 60%);
+    filter:blur(10px);animation:drift 14s ease-in-out infinite alternate}
+  @keyframes drift{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.15) translate(-3%,-3%)}}
+  .content{position:relative;z-index:2}
+  .eyebrow{font-size:.85rem;letter-spacing:.35em;text-transform:uppercase;color:#a5b4fc;margin-bottom:1.4rem;opacity:0;animation:fade .8s .2s forwards}
+  .headline{font-size:clamp(2.4rem,8vw,6rem);font-weight:900;line-height:1.1;margin-bottom:1rem;
+    background:linear-gradient(120deg,#fff,#a5b4fc 40%,#f0abfc 70%,#fff);
+    background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 4s linear infinite}
+  @keyframes shine{to{background-position:200% center}}
+  .sub{font-size:clamp(1rem,2.4vw,1.6rem);color:#cbd5e1;max-width:30ch;min-height:1.6em}
+  .caret{display:inline-block;width:.08em;background:#a5b4fc;margin-left:.05em;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  @keyframes fade{to{opacity:1}}
+  /* 数据卡风格 */
+  .stat{display:none;margin-top:2.2rem;font-size:clamp(3rem,12vw,9rem);font-weight:900;color:#fff;text-shadow:0 0 40px rgba(59,130,246,.6);animation:pop .8s .4s both}
+  .stat .lbl{display:block;font-size:1rem;font-weight:600;letter-spacing:.2em;color:#a5b4fc;margin-top:.5rem}
+  @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+  /* 工具条 */
+  .tools{position:fixed;top:14px;right:14px;z-index:5;display:flex;gap:.5rem;opacity:.55;transition:opacity .2s}
+  .tools:hover{opacity:1}
+  .tools button{font:inherit;font-size:.8rem;padding:.3rem .7rem;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:6px;cursor:pointer;backdrop-filter:blur(6px)}
+</style>
+</head>
+<body>
+<div class="tools">
+  <button id="replay">重播</button>
+  <button id="style">换风格</button>
+</div>
+<div class="frame">
+  <div class="bg"></div>
+  <div class="content">
+    <div class="eyebrow">{{类别 / 主题词}}</div>
+    <h1 class="headline">{{主标题}}</h1>
+    <p class="sub" id="sub"></p>
+    <div class="stat" id="stat">{{42}}<span class="lbl">{{单位/标签}}</span></div>
+  </div>
+</div>
+
+<script>
+  // ▼▼▼ 替换区 ▼▼▼
+  const SUB_TEXT = '{{这是一句副标题,会用打字机效果逐字出现。}}';
+  // ▲▲▲ 替换区结束 ▲▲▲
+
+  let mode = 0; // 0:typewriter标题 1:数据卡
+  const subEl = document.getElementById('sub');
+  const statEl = document.getElementById('stat');
+
+  function typeWriter(text){
+    subEl.innerHTML = '<span class="txt"></span><span class="caret"></span>';
+    const txt = subEl.querySelector('.txt'); let i=0;
+    clearInterval(subEl._t);
+    subEl._t = setInterval(()=>{ txt.textContent = text.slice(0,++i); if(i>=text.length) clearInterval(subEl._t); }, 45);
+  }
+  function play(){
+    if(mode===0){ statEl.style.display='none'; subEl.style.display='block'; typeWriter(SUB_TEXT); }
+    else { subEl.style.display='none'; statEl.style.display='block'; statEl.style.animation='none'; void statEl.offsetWidth; statEl.style.animation=''; }
+  }
+  document.getElementById('replay').onclick = play;
+  document.getElementById('style').onclick = ()=>{ mode = 1-mode; play(); };
+  play();
+</script>
+</body>
+</html>

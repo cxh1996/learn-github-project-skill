@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课 · 5 分钟跑起来：脚手架 + 第一份 slides.md</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Slidev(use 模式) · 第 1 课 / 共 6 课</div>
+  <h1>5 分钟跑起来：脚手架 + 第一份 slides.md</h1>
+
+  <div class="mission">
+    关联 Mission：学 Slidev 的第一关就是「把它跑起来」。这节课的目标——
+    用官方脚手架建一个项目，看到浏览器里能翻页的幻灯片，建立从 Markdown 到画面的最小心智回路。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能：</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>npm init slidev</code> 建一个可运行的 Slidev 项目；</li>
+      <li>说清 <code>slides.md</code> 的三段结构：headmatter / 分隔符 <code>---</code> / 单页 frontmatter；</li>
+      <li>本地 <code>slidev</code> 启动 dev server 并用空格键翻页。</li>
+    </ul>
+  </div>
+
+  <h2>1. 前置：Node 版本 & 正确的装包姿势</h2>
+  <p>Slidev 硬要求 <b>Node &gt;= 20.12.0</b>（见 <code>packages/slidev/package.json</code> 的 engines 字段）。先确认：</p>
+  <pre><code>node -v   # 必须 &gt;= 20.12.0</code></pre>
+  <p>官方推荐的建项目方式是脚手架 <code>npm init slidev</code>（等价于 <code>npx create-slidev</code>，脚手架包名是 <code>create-slidev</code>）。它会帮你生成 <code>slides.md</code> 和本地脚本。</p>
+  <p>⚠️ 一个高频坑：<code>npx slidev</code> 通常<b>不可用</b>——CLI 的包名是 <code>@slidev/cli</code>，不是 <code>slidev</code>。所以要么用脚手架建项目后走本地脚本，要么全局装 <code>@slidev/cli</code>。</p>
+  <p class="src">来源：<a href="https://github.com/slidevjs/slidev">slidevjs/slidev README</a> ·
+     <a href="https://sli.dev/builtin/cli">CLI 文档</a></p>
+
+  <h2>2. 三步建项目</h2>
+  <pre><code># 1. 进一个空目录
+mkdir my-deck &amp;&amp; cd my-deck
+
+# 2. 跑官方脚手架（会问你装哪个包管理器、要不要装依赖）
+npm init slidev
+
+# 3. 起本地 dev server（默认 http://localhost:3030）
+npm run dev          # 或 npx slidev，前提是装了 @slidev/cli</code></pre>
+  <p>不想本地装？也可以在浏览器秒开：<a class="src" href="https://sli.dev/new">https://sli.dev/new</a>（StackBlitz）。</p>
+
+  <h2>3. slides.md 的三段结构</h2>
+  <p>脚手架生成的 <code>slides.md</code> 就是入口。它的结构记住三件事：</p>
+  <ul>
+    <li><b>headmatter</b>：第一块 frontmatter（<code>---</code> 包裹的 YAML），配整套 deck，比如 <code>theme</code>/<code>transition</code>/<code>title</code>。</li>
+    <li><b>分隔符 <code>---</code></b>（前后要空行）：分页，每个 <code>---</code> 之后就是新一页。</li>
+    <li><b>单页 frontmatter</b>：每页开头可再放一块 YAML，配这一页，最常用的是 <code>layout</code>。</li>
+  </ul>
+  <p>最小可跑样例（手动建一个 <code>slides.md</code> 写下面内容也能跑）：</p>
+  <pre><code>---
+theme: seriph            # headmatter：整套 deck 的主题
+title: 我的第一个 Slidev
+class: text-center       # UnoCSS 类，应用到封面
+transition: slide-left   # 翻页过渡
+---
+
+# 欢迎来到 Slidev
+
+按空格键翻页 · 用 Markdown 写内容
+
+---
+
+# 第二页
+
+就这么简单，用 <code>---</code> 分页。
+
+---
+layout: center
+class: text-center
+---
+
+# 谢谢
+
+&lt;PoweredBySlidev /&gt;</code></pre>
+  <p class="src">来源：<a href="https://sli.dev/guide/syntax">Syntax 指南</a>（headmatter / 分隔符 / layout 写法）</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利：</b>浏览器里打开 <code>http://localhost:3030</code>，看到你的封面页，
+    按 <b>空格键</b> 翻到第二页——你已经会用 Markdown 写幻灯片了。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 在空目录里启动一个新 Slidev 项目，官方推荐的命令是？</q>
+    <ol>
+      <li><code>npx slidev</code> 直接拉起</li>
+      <li><code>npm init slidev</code></li>
+      <li><code>npm install slidev</code></li>
+      <li><code>npm create vite slidev</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。<code>npm init slidev</code>（等价 <code>npx create-slidev</code>，脚手架包名是 create-slidev）是官方推荐姿势，会生成 slides.md 和本地脚本。A 错：<code>npx slidev</code> 通常不可用，CLI 包名是 <code>@slidev/cli</code> 不是 <code>slidev</code>。C 错：<code>slidev</code> 不是包名，装不到。D 错：那是 Vite 通用脚手架，跟 Slidev 无关。</div>
+    </details>
+
+    <q>2. slides.md 里，配「整套 deck 主题/过渡」的 frontmatter 放在哪里？</q>
+    <ol>
+      <li>每一页开头的 YAML 里</li>
+      <li>文件最开头的第一块 frontmatter（headmatter）里</li>
+      <li>每页结尾的 <code>&lt;!-- --&gt;</code> 注释里</li>
+      <li>单独的 <code>config.yml</code> 文件里</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。最开头的第一块 frontmatter 叫 headmatter，配整套 deck（theme/transition/title）。A 描述的是「单页 frontmatter」，只配这一页（最常用 layout）。C 错：页尾注释是演讲注释（notes），不配主题。D 错：Slidev 没有 <code>config.yml</code>，配置都在 slides.md 里。</div>
+    </details>
+
+    <q>3. 想新建一页幻灯片，正确的做法是？</q>
+    <ol>
+      <li>按 <code>&lt;hr&gt;</code> 标签</li>
+      <li>写一个前后带空行的 <code>---</code> 分隔符</li>
+      <li>新建一个 <code>slide-2.md</code> 文件</li>
+      <li>用 <code>pagebreak</code> 关键字</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案：<span class="ok">B</span>。Slidev 用前后空行包裹的 <code>---</code> 分页，每个 <code>---</code> 之后是新页。A 错：<code>&lt;hr&gt;</code> 只是 HTML 水平线。C 错：整个 deck 只有一个 <code>slides.md</code> 入口。D 错：没有这个关键字。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以问：
+    「我想把封面的渐变标题改个颜色，该改哪？」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://sli.dev/guide/syntax">Slidev Syntax 指南</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Slidev 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <span>← 这是第 1 课</span>
+    <a class="btn" href="0002-layouts-and-themes.html">下一课：布局与主题 →</a>
+  </div>
+
+</article>
+</body>
+</html>

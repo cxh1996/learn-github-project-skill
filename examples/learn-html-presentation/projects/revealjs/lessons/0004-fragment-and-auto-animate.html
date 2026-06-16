@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课 · 动画:Fragment 与 Auto-Animate</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">reveal.js(use 模式) · 第 4 课 / 共 6 课</div>
+  <h1>动画:Fragment 与 Auto-Animate</h1>
+
+  <div class="mission">
+    关联 Mission:演讲节奏感靠动画;Auto-Animate 是 reveal.js 的招牌特性,也是抽模板时最值得沉淀的「页型」。这节课的目标——掌握逐条显示与跨页连续动画。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>class="fragment"</code> + 动画类做逐条出现,用 <code>data-fragment-index</code> 控制顺序。</li>
+      <li>用相邻 <code>&lt;section&gt;</code> 的 <code>data-auto-animate</code> + 元素 <code>data-id</code> 做跨页连续插值。</li>
+      <li>避开 Auto-Animate 的常见断链坑。</li>
+    </ul>
+  </div>
+
+  <h2>1. Fragment:页内逐条显示</h2>
+  <p>给元素加 <code>class="fragment"</code>,空格/右键逐个展开。可叠加动画类,用 <code>data-fragment-index</code> 控制顺序:</p>
+  <pre><code>&lt;p class="fragment fade-out"&gt;先出现再淡出&lt;/p&gt;
+&lt;p class="fragment grow"&gt;放大&lt;/p&gt;
+&lt;p class="fragment highlight-red"&gt;高亮变红&lt;/p&gt;
+&lt;p class="fragment" data-fragment-index="2"&gt;第二个出现&lt;/p&gt;</code></pre>
+  <p>常用动画类:<code>fade-in / fade-out / grow / shrink / rotate / fade-up / fade-down / highlight-red / highlight-green / highlight-blue / current-visible</code>。</p>
+  <p class="src">来源:<a href="https://revealjs.com">revealjs.com 官方文档</a>(Fragments 节)</p>
+
+  <h2>2. Auto-Animate:跨页连续插值(招牌特性)</h2>
+  <p>让相邻 <code>&lt;section&gt;</code> 都加 <code>data-auto-animate</code>,并用 <code>data-id="xxx"</code> 让两页里同名元素自动插值过渡(位置/尺寸/颜色/字号等):</p>
+  <pre><code>&lt;section data-auto-animate&gt;
+  &lt;h1 data-id="title"&gt;小标题&lt;/h1&gt;
+&lt;/section&gt;
+&lt;section data-auto-animate&gt;
+  &lt;h1 data-id="title" style="font-size: 4em"&gt;大标题&lt;/h1&gt;
+&lt;/section&gt;
+&lt;!-- 翻页时 h1 会从「小」平滑插值到「大」 --&gt;</code></pre>
+  <p>微调项:<code>data-auto-animate-duration</code> / <code>data-auto-animate-easing</code> / <code>data-auto-animate-unmatched</code>。典型场景:代码块逐行生长、图形位移变形、标题从小到大。</p>
+  <p class="src">来源:<a href="https://revealjs.com/auto-animate/">revealjs.com/auto-animate</a></p>
+
+  <h2>3. 易踩坑:别让动画链断掉</h2>
+  <p>Auto-Animate 靠相邻 section 都带 <code>data-auto-animate</code> + 元素 <code>data-id</code> 匹配;<strong>中间插一张不带该属性的 section 会断开动画链</strong>。要多组互不干扰的动画,用 <code>data-auto-animate-id</code> 分组。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你做出了一个 Auto-Animate 序列——同一行标题在三页之间从左上角的小字,平滑位移并放大到屏幕中央的大字。这是 reveal.js 最让人眼前一亮的效果。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 让一个元素在第 2 步才出现(改变默认出现顺序),应加?</q>
+    <ol>
+      <li><code>class="fragment-2"</code></li>
+      <li><code>data-fragment-index="2"</code></li>
+      <li><code>order="2"</code></li>
+      <li><code>data-step="2"</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。控制 fragment 出现顺序用 <code>data-fragment-index</code>;A/C/D 都是编造的属性。<code>class="fragment"</code> 本身只表示「这是一个 fragment」,顺序靠 index。</div>
+    </details>
+
+    <q>2. Auto-Animate 要求两页怎样设置才能匹配同一元素做插值?</q>
+    <ol>
+      <li>两页 <code>&lt;section&gt;</code> 都加 <code>data-auto-animate</code>,且元素 <code>data-id</code> 相同</li>
+      <li>两页 <code>&lt;section&gt;</code> 都加 <code>class="animate"</code></li>
+      <li>两页 <code>&lt;section&gt;</code> 用相同 <code>id</code></li>
+      <li>在 <code>initialize</code> 里设 <code>autoAnimate:true</code> 即可,section 不用加属性</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。Auto-Animate 靠「相邻 section 都带 <code>data-auto-animate</code> + 元素 <code>data-id</code> 匹配」工作;B/C/D 都不对。注意「相邻」很关键,中间插一张不带该属性的 section 会断链。</div>
+    </details>
+
+    <q>3. 下列哪个动画类不是 fragment 的有效动画类?</q>
+    <ol>
+      <li><code>fade-out</code></li>
+      <li><code>grow</code></li>
+      <li><code>highlight-red</code></li>
+      <li><code>slide-left</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">D</span>。<code>fade-out / grow / highlight-red</code> 都是调研 JSON 列出的真实 fragment 动画类;<code>slide-left</code> 不在其中(翻页过渡里有 <code>slide</code>,但 fragment 动画类没有 <code>slide-left</code>)。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——比如可以问:「我的 Auto-Animate 不动,是不是中间那张 section 漏了属性?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://revealjs.com/auto-animate/">revealjs.com/auto-animate 官方文档</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">reveal.js 核心语法 / API / CLI 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0003-theme-background-layout.html">← 上一课:主题、背景与布局参数化</a>
+    <a class="btn" href="0005-plugins-and-runtime-api.html">下一课:插件化与运行期 API →</a>
+  </div>
+
+</article>
+</body>
+</html>

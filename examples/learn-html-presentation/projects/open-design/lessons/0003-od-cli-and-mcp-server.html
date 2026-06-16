@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课 · 从 agent 里用:od CLI 与 MCP server</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Open Design(use 模式)· 第 3 课 / 共 4 课</div>
+  <h1>从 agent 里用:<code>od</code> CLI 与 MCP server</h1>
+
+  <div class="mission">
+    关联 Mission:Success 第三条「会用 od mcp install / search-files / get-file / plugin apply 程序化产出」。
+    这节课的目标 —— 把 OD 的 MCP server 装进某个 agent,用 <code>od</code> 命令程序化地搜文件、读 DESIGN.md、跑插件产出。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>od mcp install &lt;agent&gt;</code> 把 OD 的 MCP server 装进某个 agent 配置。</li>
+      <li>用 <code>od search-files</code> / <code>od get-file</code> 程序化读到某个 DESIGN.md。</li>
+      <li>用 <code>od plugin apply</code> 带一句 brief 程序化产出 artifact,而非在 GUI 里点选。</li>
+    </ul>
+  </div>
+
+  <h2>1. 为什么需要 CLI / MCP</h2>
+  <p>GUI 模式逐次点选不可复现。CLI / MCP 才能把 OD 嵌进脚本、CI、或你自己的 agent 流水线 —— 让产出可批量、可抽取。OD 的 MCP server 让其它 agent 能直接读 live 文件,避免每次导出 zip 再贴。</p>
+  <p class="src">来源:htmlOutputMechanism 字段;reusablePatterns 字段。</p>
+
+  <h2>2. 一行把 MCP server 装进 agent</h2>
+<pre><code>od mcp install claude          # 把 OD 的 MCP server 装进 Claude Code</code></pre>
+  <p>该命令支持 <code>--print</code>(预览将写入的配置,不落盘)与 <code>--uninstall</code>(移除)。</p>
+  <p class="src">来源:keySyntaxOrApis 字段(<code>od mcp install</code> 段);minimalExample 字段。</p>
+
+  <h2>3. 程序化读 live 文件</h2>
+<pre><code># 按关键词搜
+od search-files "primary button"
+
+# 直接读某个 DESIGN.md
+od get-file design-systems/linear-app/DESIGN.md
+
+# 列可用技能
+od skill list</code></pre>
+  <p class="src">来源:keySyntaxOrApis 字段(MCP 读取段);minimalExample 字段。</p>
+
+  <h2>4. 程序化产出 artifact</h2>
+<pre><code>od plugin apply od-default --input brief="a one-page pitch for our seed round"</code></pre>
+  <p>所有 <code>od plugin</code> 子命令(<code>list</code> / <code>search</code> / <code>info</code> / <code>install</code> / <code>apply</code> / <code>upgrade</code> / <code>uninstall</code>)都支持 <code>--json</code>,便于脚本解析。</p>
+  <p class="src">来源:keySyntaxOrApis 字段(plugin 命令行段)。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>你在终端里跑 <code>od get-file design-systems/linear-app/DESIGN.md</code>,看到了 Linear 品牌契约的 9 段真实内容 —— 这正是第 4 课要迁到自己模板的素材来源。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 把 OD 的 MCP server 装进某个 agent 的命令是?</q>
+    <ol>
+      <li><code>od plugin install mcp</code></li>
+      <li><code>od mcp install &lt;agent&gt;</code></li>
+      <li><code>docker compose up od-mcp</code></li>
+      <li><code>od get-file mcp.json</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。keySyntaxOrApis 写明 <code>od mcp install &lt;agent&gt;</code>,<code>--print</code> 预览、<code>--uninstall</code> 移除。A 混淆了 plugin 子命令;C 是 Docker 启动;D 只是读文件。</div>
+    </details>
+
+    <q>2. 想在脚本里拿到结构化的插件列表,应加哪个参数?</q>
+    <ol>
+      <li><code>--json</code></li>
+      <li><code>--print</code></li>
+      <li><code>--uninstall</code></li>
+      <li><code>--bind-host</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">A</span>。keySyntaxOrApis 写明「<code>od plugin list/search/info/install/apply/upgrade/uninstall</code>:插件命令行(都支持 <code>--json</code>)」。<code>--print</code> 属 mcp install;C 是移除;D 与插件无关。</div>
+    </details>
+
+    <q>3. OD 的 MCP server 解决了什么问题?</q>
+    <ol>
+      <li>让 agent 能调用 OD 的 API key 付费</li>
+      <li>让其它 agent 直接读 live 文件,避免每次导出 zip 再贴</li>
+      <li>把 OD 的 GUI 复制到浏览器里</li>
+      <li>给 OD 内置一个新 agent</li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。htmlOutputMechanism 写:「MCP server 让其它 agent 直接读 live 文件(<code>od search-files</code> / <code>od get-file</code> / <code>od get-artifact</code>)」,reusablePatterns 第 3 条也强调避免导出 zip。A/C/D 均无依据。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b> —— 比如可以问:「我想在 CI 里每天自动产出一份 landing page,该用 plugin apply 还是 mcp?」
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://github.com/nexu-io/open-design">Open Design GitHub 仓库</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Open Design 核心速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0002-three-layers-skill-design-plugin.html">← 上一课:三层组合</a>
+    <a class="btn" href="0004-extract-tokenized-html-template.html">下一课:抽取令牌化 HTML 模板(终点) →</a>
+  </div>
+
+</article>
+</body>
+</html>

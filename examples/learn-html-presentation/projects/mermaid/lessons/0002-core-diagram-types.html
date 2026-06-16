@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课 · 核心图类型速成</title>
+<style>
+  :root {
+    --ink:#1a1a1a; --muted:#6b7280; --accent:#3b82f6; --rule:#e5e7eb;
+    --paper:#ffffff; --soft:#f8f9fa; --good:#16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+    color: var(--ink); background:#eceff1; margin:0;
+    padding: 2rem 1rem 5rem; line-height: 1.7;
+  }
+  article {
+    max-width: 740px; margin: 0 auto; background: var(--paper);
+    padding: 2.5rem 3rem; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 40px rgba(0,0,0,.06);
+  }
+  .crumb { color: var(--muted); font-size: .8rem; letter-spacing: .03em; }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: .3rem 0 .2rem; }
+  .mission { color: var(--muted); font-style: italic; font-size: .95rem;
+             border-left: 3px solid var(--accent); padding-left: .8rem; margin: 1.2rem 0; }
+  h2 { font-size: 1.18rem; margin-top: 2.2rem; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  p, li { font-size: 1rem; }
+  code, pre { font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  code { background:#eef2f7; padding: .1rem .35rem; border-radius: 4px; color:#be185d; font-size: .85em; }
+  pre { background:#0d1117; color:#e6edf3; padding: 1rem 1.1rem; border-radius: 8px;
+        overflow:auto; line-height: 1.55; font-size: .82rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  .win { background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+         padding: .8rem 1.1rem; margin: 1rem 0; }
+  .win b { color: var(--good); }
+  ol, ul { padding-left: 1.3rem; } li { margin: .25rem 0; }
+  .src { font-size: .85rem; color: var(--muted); }
+  .src a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .quiz q { display:block; font-weight: 600; margin: 1rem 0 .5rem; }
+  .quiz ol { list-style: upper-alpha; padding-left: 1.6rem; } .quiz li { font-size: .95rem; }
+  details { background: var(--soft); border: 1px solid var(--rule); border-radius: 6px;
+            padding: .6rem .9rem; margin: .7rem 0; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+  details[open] summary { margin-bottom: .5rem; }
+  .ans { font-size: .9rem; } .ans .ok { color: var(--good); font-weight: 600; }
+  .ask { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:.8rem 1.1rem; font-size:.92rem; }
+  .nav { display:flex; justify-content:space-between; margin-top:2.5rem; font-size:.85rem; color:var(--muted); }
+  a.btn { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<article>
+
+  <div class="crumb">Mermaid(use 模式) · 第 2 课 / 共 4 课</div>
+  <h1>核心图类型速成：时序图 / 甘特图 / 饼图 / 状态图</h1>
+
+  <div class="mission">
+    关联 Mission:「写出主流图」是核心能力之一。流程图只是入口，真实场景里「谁对谁说了什么」「任务时间线」「占比」「状态转移」才是大头。这节课的目标——一次掌握四类图的语法骨架，能照着写。
+  </div>
+
+  <div class="win">
+    <b>学完这节课你能:</b>
+    <ul style="margin:.4rem 0 0">
+      <li>用 <code>sequenceDiagram</code> 画出两个角色之间的消息往来（含 loop）。</li>
+      <li>用 <code>gantt</code> 画出带分段和状态的任务时间线。</li>
+      <li>用 <code>pie</code> 和 <code>stateDiagram-v2</code> 各出一张图。</li>
+    </ul>
+  </div>
+
+  <p>沿用第 1 课的 HTML 外壳（CDN + <code>startOnLoad</code>），只换 <code>&lt;pre class="mermaid"&gt;</code> 里的文本即可。下面四段骨架都来自官方语法。</p>
+  <p class="src">来源:<a href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考</a></p>
+
+  <h2>1. 时序图 sequenceDiagram</h2>
+  <p>表达「谁对谁说了什么」。实线箭头 <code>-&gt;&gt;</code>，虚线箭头 <code>--&gt;&gt;</code>；控制块有 <code>loop</code> / <code>alt</code> / <code>opt</code> / <code>Note</code>。</p>
+<pre><code>sequenceDiagram
+    Alice-&gt;&gt;John: 你好
+    John--&gt;&gt;Alice: 收到
+    loop 每分钟
+        Alice-&gt;&gt;John: 心跳
+    end</code></pre>
+
+  <h2>2. 甘特图 gantt</h2>
+  <p>表达任务时间线。<code>section</code> 分段，任务行格式 <code>任务名 :状态,id,起止</code>；状态有 <code>done</code> / <code>active</code>。</p>
+<pre><code>gantt
+    title 项目计划
+    section 设计
+    需求分析 :done, a1, 2024-01-01, 7d
+    原型设计 :active, a2, after a1, 5d
+    section 开发
+    编码 : a3, after a2, 10d</code></pre>
+
+  <h2>3. 饼图 pie</h2>
+  <p>表达占比。每行 <code>"标签" : 数值</code>。</p>
+<pre><code>pie title 浏览器占比
+    "Chrome" : 60
+    "Safari" : 20
+    "其它" : 20</code></pre>
+
+  <h2>4. 状态图 stateDiagram-v2</h2>
+  <p>表达状态转移。<code>[*]</code> 是起止态，<code>A--&gt;B: 事件</code> 是转移。</p>
+<pre><code>stateDiagram-v2
+    [*] --&gt; 待支付
+    待支付 --&gt; 已支付: 付款
+    已支付 --&gt; 已发货: 发货
+    已发货 --&gt; [*]</code></pre>
+
+  <p>提示：mermaid 还支持 <code>classDiagram</code>、<code>gitGraph</code>、<code>journey</code>、<code>C4Context</code>，以及实验性的 <code>mindmap</code>。需要时去官方文档查对应语法。</p>
+
+  <div class="win">
+    <b>🎉 本课的小胜利:</b>把上面四段文本各放进一个 <code>&lt;pre class="mermaid"&gt;</code>，一个 HTML 页面同时渲染出时序图、甘特图、饼图、状态图四张 SVG。你已经覆盖了日常 80% 的画图需求。
+  </div>
+
+  <hr>
+
+  <h2>📝 课末自测</h2>
+  <div class="quiz">
+    <p class="src">点开每题下方的「显示答案与讲解」。</p>
+
+    <q>1. 时序图里，表示「虚线箭头返回消息」的写法是？</q>
+    <ol>
+      <li><code>A-&gt;&gt;B: 消息</code></li>
+      <li><code>A--&gt;&gt;B: 消息</code></li>
+      <li><code>A ==&gt; B: 消息</code></li>
+      <li><code>A -.- B: 消息</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。<code>--&gt;&gt;</code> 是虚线箭头，常用于返回/异步回应。A 的 <code>-&gt;&gt;</code> 是实线箭头；C、D 不是 mermaid 时序图的合法箭头写法。</div>
+    </details>
+
+    <q>2. 甘特图里把任务标记为「进行中」，状态关键字是？</q>
+    <ol>
+      <li><code>running</code></li>
+      <li><code>active</code></li>
+      <li><code>progress</code></li>
+      <li><code>now</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">B</span>。mermaid 甘特图的状态关键字是 <code>done</code> / <code>active</code> / <code>crit</code>（关键路径）等。<code>active</code> 表示进行中。A、C、D 都不是合法状态关键字。</div>
+    </details>
+
+    <q>3. 状态图里表示「初始态 / 终止态」，用的符号是？</q>
+    <ol>
+      <li><code>START</code> / <code>END</code></li>
+      <li><code>(start)</code> / <code>(end)</code></li>
+      <li><code>[*]</code></li>
+      <li><code>::begin</code></li>
+    </ol>
+    <details><summary>显示答案与讲解</summary>
+      <div class="ans">正确答案:<span class="ok">C</span>。mermaid 状态图（<code>stateDiagram-v2</code>）用 <code>[*]</code> 同时表示起点和终点：<code>[*] --&gt; A</code> 是从起点进入，<code>A --&gt; [*]</code> 是结束。A、B、D 都不是 mermaid 的写法。</div>
+    </details>
+  </div>
+
+  <div class="ask">
+    💬 <b>有不清楚的就直接问我</b>——我是你的老师。比如可以问「甘特图的时间能不能用相对值（after a1）而不是固定日期」。
+  </div>
+
+  <hr>
+  <p><b>📚 推荐首要资料(课后读):</b>
+     <a class="src" href="https://mermaid.js.org/intro/syntax-reference.html">官方语法参考</a></p>
+  <p><b>🔖 配套速查表:</b>
+     <a class="src" href="../reference/cheatsheet.html">Mermaid 速查表</a></p>
+
+  <div class="nav">
+    <a class="btn" href="0001-first-flowchart-cdn.html">← 上一课:5 分钟出第一张图</a>
+    <a class="btn" href="0003-theme-and-config.html">下一课:美化与配置 →</a>
+  </div>
+
+</article>
+</body>
+</html>
